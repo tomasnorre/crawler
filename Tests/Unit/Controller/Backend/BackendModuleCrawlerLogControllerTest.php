@@ -20,15 +20,14 @@ namespace AOE\Crawler\Tests\Unit\Controller\Backend;
  */
 
 use AOE\Crawler\Controller\Backend\BackendModuleCrawlerLogController;
+use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlPriority;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
-use Doctrine\DBAL\Result;
+use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
-use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -279,84 +278,120 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
         $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
         (new \ReflectionProperty($subject, 'showResultLog'))->setValue($subject, $showResultLog);
 
-        $decoded = (new \ReflectionMethod($subject, 'decodeQueueEntry'))->invoke($subject, [
-            'qid' => 12,
-            'parameters' => '{"url":"https:\\/\\/example.com\\/"}',
-            'result_data' => $resultData,
-        ]);
+        $decoded = (new \ReflectionMethod($subject, 'decodeQueueEntry'))->invoke(
+            $subject,
+            $this->createQueueEntry($resultData)
+        );
 
-        self::assertSame([[
-            'qid' => 12,
-            'parameters' => [
-                'url' => 'https://example.com/',
-            ],
-            'result_data' => $expectedResultData,
-        ], $expectedStatus], $decoded);
+        self::assertSame([$this->getExpectedRow($expectedResultData), $expectedStatus], $decoded);
+    }
+
+    #[Test]
+    public function decodeQueueEntryHasNoParametersIfTheyAreInvalid(): void
+    {
+        $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
+        (new \ReflectionProperty($subject, 'showResultLog'))->setValue($subject, '1');
+
+        [$row] = (new \ReflectionMethod($subject, 'decodeQueueEntry'))->invoke($subject, new QueueEntry(
+            qid: 12,
+            parameters: 'invalid',
+        ));
+
+        self::assertNull($row['parameters']);
     }
 
     #[Test]
     public function getQueueEntryReturnsNoEntryAndNotCrawledStatusIfQueueEntryDoesNotExist(): void
     {
-        $subject = $this->createSubjectWithQueryBuilder($this->createQueryBuilder('12', false), '1');
+        $subject = $this->createSubjectWithQueueRepository($this->createQueueRepository(12, null), '1');
 
-        self::assertSame([[], '-'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, '12'));
+        self::assertSame([[], '-'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, 12));
     }
 
     #[Test]
     public function getQueueEntryReturnsDecodedQueueEntryAndItsStatus(): void
     {
-        $subject = $this->createSubjectWithQueryBuilder($this->createQueryBuilder('12', [
-            'qid' => 12,
-            'parameters' => '{"url":"https:\\/\\/example.com\\/"}',
-            'result_data' => json_encode([
-                'content' => json_encode([
-                    'errorlog' => ['404 Not Found'],
-                ]),
+        $resultData = (string) json_encode([
+            'content' => json_encode([
+                'errorlog' => ['404 Not Found'],
             ]),
-        ]), '1');
+        ]);
+        $subject = $this->createSubjectWithQueueRepository(
+            $this->createQueueRepository(12, $this->createQueueEntry($resultData)),
+            '1'
+        );
 
-        self::assertSame([[
+        self::assertSame([$this->getExpectedRow([
+            'content' => [
+                'errorlog' => ['404 Not Found'],
+            ],
+        ]), '404 Not Found'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, 12));
+    }
+
+    private function createQueueEntry(string $resultData): QueueEntry
+    {
+        return new QueueEntry(
+            qid: 12,
+            pageId: 5,
+            parameters: '{"url":"https:\\/\\/example.com\\/"}',
+            parametersHash: 'parameters-hash',
+            configurationHash: 'configuration-hash',
+            scheduled: 100,
+            execTime: 200,
+            setId: 34,
+            resultData: $resultData,
+            configuration: 'default',
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function getExpectedRow(?array $expectedResultData): array
+    {
+        return [
             'qid' => 12,
+            'page_id' => 5,
             'parameters' => [
                 'url' => 'https://example.com/',
             ],
-            'result_data' => [
-                'content' => [
-                    'errorlog' => ['404 Not Found'],
-                ],
-            ],
-        ], '404 Not Found'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, '12'));
+            'parameters_hash' => 'parameters-hash',
+            'configuration_hash' => 'configuration-hash',
+            'scheduled' => 100,
+            'exec_time' => 200,
+            'set_id' => 34,
+            'result_data' => $expectedResultData,
+            'configuration' => 'default',
+        ];
     }
 
-    private function createSubjectWithQueryBuilder(
-        QueryBuilder $queryBuilder,
+    private function createSubjectWithQueueRepository(
+        QueueRepository $queueRepository,
         string $showResultLog
     ): BackendModuleCrawlerLogController {
         $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
-        (new \ReflectionProperty($subject, 'queryBuilder'))->setValue($subject, $queryBuilder);
+        \Closure::bind(
+            static function (BackendModuleCrawlerLogController $subject) use ($queueRepository): void {
+                $subject->queueRepository = $queueRepository;
+            },
+            null,
+            BackendModuleCrawlerLogController::class
+        )($subject);
         (new \ReflectionProperty($subject, 'showResultLog'))->setValue($subject, $showResultLog);
         return $subject;
     }
 
     /**
-     * A query builder that selects the queue entry with the given qid and returns the given row
-     *
-     * @param array<string, mixed>|false $row
+     * A queue repository that returns the given entry for the qid, also if it is crawled already
      */
-    private function createQueryBuilder(string $queueId, array|false $row): QueryBuilder
+    private function createQueueRepository(int $queueId, ?QueueEntry $queueEntry): QueueRepository
     {
-        $expressionBuilder = $this->createMock(ExpressionBuilder::class);
-        $expressionBuilder->expects(self::once())->method('eq')->with('qid', ':qid')->willReturn('qid = :qid');
-        $result = $this->createStub(Result::class);
-        $result->method('fetchAssociative')->willReturn($row);
-        $queryBuilder = $this->createMock(QueryBuilder::class);
-        $queryBuilder->method('expr')->willReturn($expressionBuilder);
-        $queryBuilder->expects(self::once())->method('createNamedParameter')->with($queueId)->willReturn(':qid');
-        $queryBuilder->expects(self::once())->method('from')->with('tx_crawler_queue')->willReturnSelf();
-        $queryBuilder->expects(self::once())->method('select')->with('*')->willReturnSelf();
-        $queryBuilder->expects(self::once())->method('where')->with('qid = :qid')->willReturnSelf();
-        $queryBuilder->expects(self::once())->method('executeQuery')->willReturn($result);
-        return $queryBuilder;
+        $queueRepository = $this->createMock(QueueRepository::class);
+        $queueRepository->expects(self::once())
+            ->method('getQueueEntriesByQid')
+            ->with($queueId, true)
+            ->willReturn($queueEntry);
+        return $queueRepository;
     }
 
     private function createSubjectWithDispatcher(

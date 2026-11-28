@@ -266,7 +266,7 @@ class QueueRepository implements LoggerAwareInterface
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return list<QueueEntry>
      */
     public function getQueueEntriesForPageId(int $id, int $itemsPerPage, QueueFilter $queueFilter): array
     {
@@ -289,7 +289,7 @@ class QueueRepository implements LoggerAwareInterface
                 ->setMaxResults($itemsPerPage);
         }
 
-        return $queryBuilder->executeQuery()->fetchAllAssociative();
+        return array_map(QueueEntry::fromRow(...), $queryBuilder->executeQuery()->fetchAllAssociative());
     }
 
     /**

@@ -6,6 +6,7 @@ namespace AOE\Crawler\Tests\Functional\Service;
 
 use AOE\Crawler\Service\BackendModuleLogService;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
+use AOE\Crawler\Value\QueueEntry;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -39,7 +40,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         array $expected
     ): void {
         [$result, $CSVData] = $this->subject->addRows(
-            $logEntries,
+            array_map(QueueEntry::fromRow(...), $logEntries),
             $setId,
             $title,
             $showResultLog,
@@ -80,7 +81,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         array $expected
     ): void {
         [$result, $CSVData] = $this->subject->addRows(
-            $logEntries,
+            array_map(QueueEntry::fromRow(...), $logEntries),
             $setId,
             $title,
             $showResultLog,
@@ -122,7 +123,14 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             ],
         ];
 
-        [, $csvData] = $this->subject->addRows($logEntries, $setId, 'Testing', '0', '0', true);
+        [, $csvData] = $this->subject->addRows(
+            array_map(QueueEntry::fromRow(...), $logEntries),
+            $setId,
+            'Testing',
+            '0',
+            '0',
+            true
+        );
 
         self::assertCount(2, $csvData);
         self::assertSame([20, 21], array_column($csvData, 'qid'));
