@@ -28,6 +28,8 @@ namespace AOE\Crawler\Domain\Model;
  *  This copyright notice MUST APPEAR in all copies of the script!
  */
 
+use AOE\Crawler\Utility\ArrayUtility;
+
 /**
  * @internal since v9.2.5
  *
@@ -61,12 +63,12 @@ class Reason
      */
     public function __construct(array $row = [])
     {
-        $this->uid = $this->intValue($row, 'uid');
-        $this->creationDate = $this->intValue($row, 'crdate');
-        $this->backendUserId = $this->intValue($row, 'cruser_id');
-        $this->reason = $this->stringValue($row, 'reason');
-        $this->detailText = $this->stringValue($row, 'detail_text');
-        $this->queueEntryUid = $this->intValue($row, 'queue_entry_uid');
+        $this->uid = ArrayUtility::getInt($row, 'uid');
+        $this->creationDate = ArrayUtility::getInt($row, 'crdate');
+        $this->backendUserId = ArrayUtility::getInt($row, 'cruser_id');
+        $this->reason = ArrayUtility::getString($row, 'reason');
+        $this->detailText = ArrayUtility::getString($row, 'detail_text');
+        $this->queueEntryUid = ArrayUtility::getInt($row, 'queue_entry_uid');
     }
 
     public function setUid(int $uid): void
@@ -149,23 +151,5 @@ class Reason
     public function getQueueEntryUid(): int
     {
         return $this->queueEntryUid;
-    }
-
-    /**
-     * @param array<string, mixed> $row
-     */
-    private function intValue(array $row, string $key): int
-    {
-        $value = $row[$key] ?? 0;
-        return is_numeric($value) ? (int) $value : 0;
-    }
-
-    /**
-     * @param array<string, mixed> $row
-     */
-    private function stringValue(array $row, string $key): string
-    {
-        $value = $row[$key] ?? '';
-        return is_scalar($value) ? (string) $value : '';
     }
 }

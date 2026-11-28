@@ -22,6 +22,7 @@ namespace AOE\Crawler\Tests\Unit\Queue;
 use AOE\Crawler\Queue\CrawlPriority;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
+use Doctrine\DBAL\Result;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,13 +30,19 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
+use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use TYPO3\CMS\Core\Database\Query\Restriction\QueryRestrictionContainerInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
- * Covers the dispatching without a page and without EXT:seo,
- * the priority of pages from their sitemap_priority is covered by the functional test.
+ * The sitemap_priority is read from a query builder test double,
+ * reading it from the database is covered by the functional test.
  */
 #[CoversClass(CrawlUrlMessageDispatcher::class)]
 class CrawlUrlMessageDispatcherTest extends UnitTestCase
@@ -195,6 +202,59 @@ class CrawlUrlMessageDispatcherTest extends UnitTestCase
     {
         yield 'Default page id' => [null];
         yield 'Page id 0' => [0];
+    }
+
+    #[DataProvider('sitemapPriorityDataProvider')]
+    #[Test]
+    public function dispatchSendsMessageOfPageToTransportOfItsSitemapPriority(
+        string|false $sitemapPriority,
+        string $expectedTransport
+    ): void {
+        $this->setSeoLoaded(true);
+        $this->addConnectionPoolReturningSitemapPriority(5, $sitemapPriority);
+
+        $this->subject->dispatch(new CrawlUrlMessage(12), 5);
+
+        self::assertNotNull($this->dispatchedEnvelope);
+        self::assertSame(
+            [$expectedTransport],
+            $this->dispatchedEnvelope->last(TransportNamesStamp::class)?->getTransportNames()
+        );
+    }
+
+    public static function sitemapPriorityDataProvider(): iterable
+    {
+        yield 'High priority' => ['0.8', 'crawler_high'];
+        yield 'Low priority' => ['0.2', 'crawler_low'];
+        yield 'Page not found' => [false, 'crawler'];
+    }
+
+    private function addConnectionPoolReturningSitemapPriority(int $pageId, string|false $sitemapPriority): void
+    {
+        $restrictions = $this->createMock(QueryRestrictionContainerInterface::class);
+        $restrictions->expects(self::once())->method('removeAll')->willReturnSelf();
+
+        $expressionBuilder = $this->createMock(ExpressionBuilder::class);
+        $expressionBuilder->expects(self::once())->method('eq')->with('uid', ':uid')->willReturn('uid = :uid');
+
+        $result = $this->createStub(Result::class);
+        $result->method('fetchOne')->willReturn($sitemapPriority);
+
+        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder->method('getRestrictions')->willReturn($restrictions);
+        $queryBuilder->method('expr')->willReturn($expressionBuilder);
+        $queryBuilder->expects(self::once())->method('createNamedParameter')
+            ->with($pageId, Connection::PARAM_INT)
+            ->willReturn(':uid');
+        $queryBuilder->expects(self::once())->method('select')->with('sitemap_priority')->willReturnSelf();
+        $queryBuilder->expects(self::once())->method('from')->with('pages')->willReturnSelf();
+        $queryBuilder->expects(self::once())->method('where')->with('uid = :uid')->willReturnSelf();
+        $queryBuilder->method('executeQuery')->willReturn($result);
+
+        $connectionPool = $this->createMock(ConnectionPool::class);
+        $connectionPool->expects(self::once())->method('getQueryBuilderForTable')->with('pages')
+            ->willReturn($queryBuilder);
+        GeneralUtility::addInstance(ConnectionPool::class, $connectionPool);
     }
 
     private function setSeoLoaded(bool $loaded): void

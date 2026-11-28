@@ -20,6 +20,7 @@ namespace AOE\Crawler\Service;
  */
 use AOE\Crawler\Controller\Backend\BackendModuleCrawlerLogController;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
+use AOE\Crawler\Utility\ArrayUtility;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueParameters;
@@ -177,8 +178,7 @@ class BackendModuleLogService
         if ($url !== '') {
             return $url;
         }
-        $alternativeUrl = $parameters?->toArray()['alturl'] ?? '';
-        return is_scalar($alternativeUrl) ? (string) $alternativeUrl : '';
+        return $parameters instanceof QueueParameters ? ArrayUtility::getString($parameters->toArray(), 'alturl') : '';
     }
 
     private function formatDateTime(int $timestamp): string

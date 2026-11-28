@@ -286,6 +286,16 @@ class RequestHelperTest extends UnitTestCase
     }
 
     #[Test]
+    public function getIntFromRequestReturnsDefaultForNonNumericValue(): void
+    {
+        $serverRequest = (new ServerRequest())->withQueryParams([
+            'value' => '12abc',
+        ]);
+
+        self::assertSame(30, RequestHelper::getIntFromRequest($serverRequest, 'value', 30));
+    }
+
+    #[Test]
     public function getStringFromRequestReturnsDefaultForArrayValue(): void
     {
         $serverRequest = (new ServerRequest())->withQueryParams([

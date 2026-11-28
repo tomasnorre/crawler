@@ -19,6 +19,7 @@ namespace AOE\Crawler\Configuration;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
 /**
@@ -61,50 +62,35 @@ final readonly class ExtensionSettings
     {
         $defaults = new self();
         return new self(
-            frontendBasePath: self::getString($settings, 'frontendBasePath', $defaults->frontendBasePath),
-            crawlHiddenPages: self::getBool($settings, 'crawlHiddenPages', $defaults->crawlHiddenPages),
-            makeDirectRequests: self::getBool($settings, 'makeDirectRequests', $defaults->makeDirectRequests),
+            frontendBasePath: ArrayUtility::getString($settings, 'frontendBasePath', $defaults->frontendBasePath),
+            crawlHiddenPages: ArrayUtility::getBool($settings, 'crawlHiddenPages', $defaults->crawlHiddenPages),
+            makeDirectRequests: ArrayUtility::getBool(
+                $settings,
+                'makeDirectRequests',
+                $defaults->makeDirectRequests
+            ),
             maxCompileUrls: MathUtility::forceIntegerInRange(
                 $settings['maxCompileUrls'] ?? self::DEFAULT_MAX_COMPILE_URLS,
                 1,
                 self::MAX_COMPILE_URLS_LIMIT,
                 self::DEFAULT_MAX_COMPILE_URLS
             ),
-            enableTimeslot: self::getBool($settings, 'enableTimeslot', $defaults->enableTimeslot),
-            cleanUpOldQueueEntries: self::getBool(
+            enableTimeslot: ArrayUtility::getBool($settings, 'enableTimeslot', $defaults->enableTimeslot),
+            cleanUpOldQueueEntries: ArrayUtility::getBool(
                 $settings,
                 'cleanUpOldQueueEntries',
                 $defaults->cleanUpOldQueueEntries
             ),
-            cleanUpProcessedAge: self::getInt($settings, 'cleanUpProcessedAge', $defaults->cleanUpProcessedAge),
-            cleanUpScheduledAge: self::getInt($settings, 'cleanUpScheduledAge', $defaults->cleanUpScheduledAge),
+            cleanUpProcessedAge: ArrayUtility::getInt(
+                $settings,
+                'cleanUpProcessedAge',
+                $defaults->cleanUpProcessedAge
+            ),
+            cleanUpScheduledAge: ArrayUtility::getInt(
+                $settings,
+                'cleanUpScheduledAge',
+                $defaults->cleanUpScheduledAge
+            ),
         );
-    }
-
-    /**
-     * @param array<array-key, mixed> $settings
-     */
-    private static function getString(array $settings, string $key, string $default): string
-    {
-        $value = $settings[$key] ?? null;
-        return is_scalar($value) ? (string) $value : $default;
-    }
-
-    /**
-     * @param array<array-key, mixed> $settings
-     */
-    private static function getBool(array $settings, string $key, bool $default): bool
-    {
-        $value = $settings[$key] ?? null;
-        return is_scalar($value) ? (bool) $value : $default;
-    }
-
-    /**
-     * @param array<array-key, mixed> $settings
-     */
-    private static function getInt(array $settings, string $key, int $default): int
-    {
-        $value = $settings[$key] ?? null;
-        return is_numeric($value) ? (int) $value : $default;
     }
 }
