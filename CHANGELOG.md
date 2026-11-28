@@ -51,6 +51,8 @@
 * `QueueRepository::getQueueEntriesByQid()` returns `AOE\Crawler\Value\QueueEntry` or `null` instead of an array or `false`
 * `QueueExecutor::executeQueueItem()` takes `AOE\Crawler\Value\QueueEntry` instead of an array
 * `CrawlRun::addQueueEntry()` and `CrawlRun::getQueueEntries()` use `AOE\Crawler\Value\QueueEntry` instead of arrays
+* `QueueRepository::getQueueEntriesForPageId()` returns `AOE\Crawler\Value\QueueEntry` objects instead of arrays
+* `BackendModuleLogService::addRows()` takes `AOE\Crawler\Value\QueueEntry` objects instead of arrays
 * The parameters of queue entries are built and read by `AOE\Crawler\Value\QueueParameters`, their JSON is unchanged
 * The queue record of `BeforeQueueItemAddedEvent` holds the fields of `tx_crawler_queue` the crawler knows, columns added by other extensions are left out
 * A queue entry whose parameters cannot be read gets the error "The parameters of the queue entry could not be read" as result instead of `"ERROR"`
@@ -149,6 +151,7 @@
 * `QueueRepository`: all process related methods, `getUnprocessedItems()`, `countAllPendingItems()`, `countAllAssignedPendingItems()`, `cleanupQueue()`, `fetchRecordsToBeCrawled()`
 * `Reason::getRow()`
 * `Reason::$row`
+* `BackendModuleCrawlerLogController::setQueryBuilder()`, the crawler log reads queue entries with `QueueRepository`
 
 ## Crawler 13.0.1
 Crawler 13.0.1 was released on October 23rd, 2026

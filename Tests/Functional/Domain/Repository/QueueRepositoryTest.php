@@ -21,6 +21,7 @@ namespace AOE\Crawler\Tests\Functional\Domain\Repository;
 
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
+use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -171,7 +172,10 @@ class QueueRepositoryTest extends FunctionalTestCase
         QueueFilter $queueFilter,
         array $expected
     ): void {
-        self::assertEquals($expected, $this->subject->getQueueEntriesForPageId($id, $itemsPerPage, $queueFilter));
+        self::assertEquals($expected, array_map(
+            static fn (QueueEntry $queueEntry): array => $queueEntry->toRow(),
+            $this->subject->getQueueEntriesForPageId($id, $itemsPerPage, $queueFilter)
+        ));
     }
 
     #[DataProvider('flushQueueDataProvider')]

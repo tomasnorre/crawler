@@ -30,18 +30,16 @@ use AOE\Crawler\Service\BackendModuleLogService;
 use AOE\Crawler\Service\BackendModuleScriptUrlService;
 use AOE\Crawler\Utility\MessageUtility;
 use AOE\Crawler\Value\CrawlResult;
+use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
 use AOE\Crawler\Writer\FileWriter\CsvWriter\Interface\CsvWriterInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
-use Symfony\Contracts\Service\Attribute\Required;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Utility\DebugUtility;
@@ -56,7 +54,6 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
 {
     public const BACKEND_MODULE = 'web_site_crawler_log';
 
-    private QueryBuilder $queryBuilder;
     private bool $CSVExport = false;
     /**
      * @var array<string, array<array-key, string>>
@@ -86,14 +83,6 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         $this->backendModuleMenu = $this->getModuleMenu();
     }
 
-    #[Required]
-    public function setQueryBuilder(): void
-    {
-        $this->queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(
-            QueueRepository::TABLE_NAME
-        );
-    }
-
     #[\Override]
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
     {
@@ -114,33 +103,27 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     /**
      * @return array{array<string, mixed>, string} The queue entry with decoded parameters and result data, and its result status
      */
-    private function getQueueEntry(mixed $queueId): array
+    private function getQueueEntry(int $queueId): array
     {
-        $q_entry = $this->queryBuilder
-            ->from(QueueRepository::TABLE_NAME)
-            ->select('*')->where(
-                $this->queryBuilder->expr()->eq('qid', $this->queryBuilder->createNamedParameter($queueId))
-            )->executeQuery()
-            ->fetchAssociative();
-
-        if ($q_entry === false) {
+        $queueEntry = $this->queueRepository->getQueueEntriesByQid($queueId, true);
+        if (!$queueEntry instanceof QueueEntry) {
             return [[], BackendModuleLogService::STATUS_NOT_CRAWLED];
         }
-        return $this->decodeQueueEntry($q_entry);
+        return $this->decodeQueueEntry($queueEntry);
     }
 
     /**
-     * @param array<string, mixed> $q_entry
      * @return array{array<string, mixed>, string} The queue entry with decoded parameters and result data, and its result status
      */
-    private function decodeQueueEntry(array $q_entry): array
+    private function decodeQueueEntry(QueueEntry $queueEntry): array
     {
-        $q_entry['parameters'] = json_decode((string) $q_entry['parameters'], true);
-        $result = CrawlResult::fromResultData((string) $q_entry['result_data']);
-        $q_entry['result_data'] = $result instanceof CrawlResult ? [
+        $row = $queueEntry->toRow();
+        $row['parameters'] = $queueEntry->getQueueParameters()?->toArray();
+        $result = CrawlResult::fromResultData($queueEntry->resultData);
+        $row['result_data'] = $result instanceof CrawlResult ? [
             'content' => $this->getDisplayedContent($result),
         ] : null;
-        return [$q_entry, $result?->getStatus() ?? BackendModuleLogService::STATUS_NOT_CRAWLED];
+        return [$row, $result?->getStatus() ?? BackendModuleLogService::STATUS_NOT_CRAWLED];
     }
 
     /**
@@ -268,7 +251,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
 
         if ($this->queueId) {
             // Get entry record:
-            [$q_entry, $resStatus] = $this->getQueueEntry($this->queueId);
+            [$q_entry, $resStatus] = $this->getQueueEntry((int) $this->queueId);
             $this->moduleTemplate->assignMultiple([
                 'queueStatus' => $resStatus,
                 'queueDetails' => DebugUtility::viewArray($q_entry),

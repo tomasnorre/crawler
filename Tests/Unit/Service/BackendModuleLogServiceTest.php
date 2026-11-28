@@ -21,6 +21,7 @@ namespace AOE\Crawler\Tests\Unit\Service;
 
 use AOE\Crawler\Service\BackendModuleLogService;
 use AOE\Crawler\Value\CrawlResult;
+use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -146,6 +147,49 @@ class BackendModuleLogServiceTest extends UnitTestCase
                 'procInstructions' => '',
             ],
         ];
+        yield 'alternative URL if the URL is empty' => [
+            'parameters' => [
+                'url' => '',
+                'alturl' => '/alternative',
+            ],
+            'expected' => [
+                'url' => '/alternative',
+                'feUserGroupList' => '',
+                'procInstructions' => '',
+            ],
+        ];
+        yield 'alternative URL is a number' => [
+            'parameters' => [
+                'alturl' => 5,
+            ],
+            'expected' => [
+                'url' => '5',
+                'feUserGroupList' => '',
+                'procInstructions' => '',
+            ],
+        ];
+        yield 'alternative URL is no string' => [
+            'parameters' => [
+                'alturl' => ['/alternative'],
+            ],
+            'expected' => [
+                'url' => '',
+                'feUserGroupList' => '',
+                'procInstructions' => '',
+            ],
+        ];
+        yield 'frontend user groups and processing instructions' => [
+            'parameters' => [
+                'url' => '/',
+                'feUserGroupList' => '1,2',
+                'procInstructions' => ['tx_indexedsearch_reindex', 'tx_other'],
+            ],
+            'expected' => [
+                'url' => '/',
+                'feUserGroupList' => '1,2',
+                'procInstructions' => 'tx_indexedsearch_reindex; tx_other',
+            ],
+        ];
         yield 'processing instructions are no array' => [
             'parameters' => [
                 'url' => '/',
@@ -245,11 +289,9 @@ class BackendModuleLogServiceTest extends UnitTestCase
         ?CrawlResult $result,
         array $parameters = []
     ): array {
-        return (new \ReflectionMethod($this->subject, 'buildRowData'))->invoke($this->subject, [
-            'parameters' => json_encode($parameters),
-            'scheduled' => 0,
-            'exec_time' => 0,
-            'set_id' => 34,
-        ], $showResultLog, $resStatus, $result);
+        return (new \ReflectionMethod($this->subject, 'buildRowData'))->invoke($this->subject, new QueueEntry(
+            parameters: (string) json_encode($parameters),
+            setId: 34,
+        ), $showResultLog, $resStatus, $result);
     }
 }

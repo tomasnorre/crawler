@@ -21,6 +21,8 @@ namespace AOE\Crawler\Service;
 use AOE\Crawler\Controller\Backend\BackendModuleCrawlerLogController;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Value\CrawlResult;
+use AOE\Crawler\Value\QueueEntry;
+use AOE\Crawler\Value\QueueParameters;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -49,7 +51,7 @@ class BackendModuleLogService
      * @throws RouteNotFoundException
      *
      * @return array{0: non-empty-list<array<string, mixed>>, 1: list<array<string, mixed>>}
-     * @param array<array-key, array<string, mixed>> $logEntriesOfPage
+     * @param list<QueueEntry> $logEntriesOfPage
      */
     public function addRows(
         array $logEntriesOfPage,
@@ -70,7 +72,7 @@ class BackendModuleLogService
         $refreshIcon = $this->iconFactory->getIcon('actions-system-refresh', IconSize::SMALL);
         $resultArray = [];
         $csvExport = [];
-        foreach (array_values($logEntriesOfPage) as $index => $logEntry) {
+        foreach ($logEntriesOfPage as $index => $logEntry) {
             // Only the first row carries the page title, spanning all rows of the page
             $contentArray['title'] = $index === 0 ? $titleString : '';
             $contentArray['titleRowSpan'] = $index === 0 ? count($logEntriesOfPage) : 1;
@@ -107,19 +109,18 @@ class BackendModuleLogService
 
     /**
      * @throws RouteNotFoundException
-     * @param array<string, mixed> $logEntry
      * @param array<string, mixed> $contentArray
      * @return array<string, mixed>
      */
     private function buildRow(
-        array $logEntry,
+        QueueEntry $logEntry,
         array $contentArray,
         int $setId,
         string $showResultLog,
         string $showFeVars,
         Icon $refreshIcon,
     ): array {
-        $result = CrawlResult::fromResultData((string) $logEntry['result_data']);
+        $result = CrawlResult::fromResultData($logEntry->resultData);
         $resStatus = $result?->getStatus() ?? self::STATUS_NOT_CRAWLED;
         $isError = str_contains($resStatus, 'Error');
 
@@ -128,11 +129,11 @@ class BackendModuleLogService
 
         $contentArray['trClass'] = $isError ? 'bg-danger' : '';
         $contentArray['qid'] = [
-            'link' => $this->getModuleUrl('qid_details', $logEntry['qid'], $setId),
-            'link-text' => htmlspecialchars((string) $logEntry['qid'], ENT_QUOTES | ENT_HTML5),
+            'link' => $this->getModuleUrl('qid_details', $logEntry->qid, $setId),
+            'link-text' => (string) $logEntry->qid,
         ];
         $contentArray['refresh'] = [
-            'link' => $this->getModuleUrl('qid_read', $logEntry['qid'], $setId),
+            'link' => $this->getModuleUrl('qid_read', $logEntry->qid, $setId),
             'link-text' => $refreshIcon,
             'warning' => $isError ? $this->iconFactory->getIcon('actions-ban', IconSize::SMALL) : '',
         ];
@@ -141,36 +142,43 @@ class BackendModuleLogService
     }
 
     /**
-     * @param array<string, mixed> $logEntry
      * @return array<string, mixed>
      */
     private function buildRowData(
-        array $logEntry,
+        QueueEntry $logEntry,
         string $showResultLog,
         string $resStatus,
         ?CrawlResult $result
     ): array {
-        $parameters = json_decode((string) $logEntry['parameters'], true);
+        $parameters = $logEntry->getQueueParameters();
 
         $rowData = [];
         if ($showResultLog) {
             $rowData['result_log'] = $this->getResultLog($result);
         } else {
-            $rowData['scheduled'] = $this->formatDateTime((int) $logEntry['scheduled']);
-            $rowData['exec_time'] = $this->formatDateTime((int) $logEntry['exec_time']);
+            $rowData['scheduled'] = $this->formatDateTime($logEntry->scheduled);
+            $rowData['exec_time'] = $this->formatDateTime($logEntry->execTime);
         }
         $rowData['result_status'] = GeneralUtility::fixed_lgd_cs($resStatus, 50);
-        $rowData['url'] = htmlspecialchars(
-            (string) ($parameters['url'] ?? $parameters['alturl'] ?? ''),
-            ENT_QUOTES | ENT_HTML5
-        );
-        $rowData['feUserGroupList'] = $parameters['feUserGroupList'] ?? '';
-        $rowData['procInstructions'] = is_array($parameters['procInstructions'] ?? null)
-            ? implode('; ', $parameters['procInstructions'])
-            : '';
-        $rowData['set_id'] = (string) $logEntry['set_id'];
+        $rowData['url'] = htmlspecialchars($this->getUrl($parameters), ENT_QUOTES | ENT_HTML5);
+        $rowData['feUserGroupList'] = $parameters?->getFeUserGroupList() ?? '';
+        $rowData['procInstructions'] = implode('; ', $parameters?->getProcessingInstructions() ?? []);
+        $rowData['set_id'] = (string) $logEntry->setId;
 
         return $rowData;
+    }
+
+    /**
+     * The URL of the entry, or the alternative URL ("alturl") an integrator added to its parameters
+     */
+    private function getUrl(?QueueParameters $parameters): string
+    {
+        $url = $parameters?->getUrl() ?? '';
+        if ($url !== '') {
+            return $url;
+        }
+        $alternativeUrl = $parameters?->toArray()['alturl'] ?? '';
+        return is_scalar($alternativeUrl) ? (string) $alternativeUrl : '';
     }
 
     private function formatDateTime(int $timestamp): string
@@ -181,7 +189,7 @@ class BackendModuleLogService
     /**
      * @throws RouteNotFoundException
      */
-    private function getModuleUrl(string $parameterName, mixed $queueId, int $setId): UriInterface
+    private function getModuleUrl(string $parameterName, int $queueId, int $setId): UriInterface
     {
         return UrlBuilder::getBackendModuleUrl(
             [
@@ -198,24 +206,23 @@ class BackendModuleLogService
     }
 
     /**
-     * @param array<string, mixed> $vv
      * @param array<string, mixed> $columns
      * @return array<string, mixed>
      */
-    private function extractCsvExport(array $vv, array $columns): array
+    private function extractCsvExport(QueueEntry $logEntry, array $columns): array
     {
-        $resLog = $this->getResultLog(CrawlResult::fromResultData((string) ($vv['result_data'] ?? '')));
+        $resLog = $this->getResultLog(CrawlResult::fromResultData($logEntry->resultData));
         $csvExport = [];
         // Only for CSV (adding qid and scheduled/exec_time if needed):
-        $csvExport['scheduled'] = BackendUtility::datetime($vv['scheduled']);
-        $csvExport['exec_time'] = $vv['exec_time'] ? BackendUtility::datetime($vv['exec_time']) : '-';
+        $csvExport['scheduled'] = BackendUtility::datetime($logEntry->scheduled);
+        $csvExport['exec_time'] = $this->formatDateTime($logEntry->execTime);
         $csvExport['result_status'] = $columns['result_status'];
         $csvExport['url'] = $columns['url'];
         $csvExport['feUserGroupList'] = $columns['feUserGroupList'];
         $csvExport['procInstructions'] = $columns['procInstructions'];
         $csvExport['set_id'] = $columns['set_id'];
         $csvExport['result_log'] = str_replace(chr(10), '// ', $resLog);
-        $csvExport['qid'] = $vv['qid'];
+        $csvExport['qid'] = $logEntry->qid;
         return $csvExport;
     }
 
