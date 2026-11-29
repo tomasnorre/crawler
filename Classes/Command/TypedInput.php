@@ -19,12 +19,14 @@ namespace AOE\Crawler\Command;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Utility\ArrayUtility;
 use Symfony\Component\Console\Input\InputInterface;
 
 /**
  * Reads arguments and options of a console command with a fixed type.
  *
- * Values that are not scalar (null, or an array for multi-value inputs) are replaced by the given default.
+ * Values that cannot be converted (null, an array for multi-value inputs, or a non-numeric value for integers)
+ * are replaced by the given default.
  *
  * @internal
  */
@@ -37,31 +39,45 @@ final readonly class TypedInput
 
     public function getStringArgument(string $name, string $default = ''): string
     {
-        return $this->toString($this->input->getArgument($name), $default);
+        return ArrayUtility::getString($this->getArgument($name), $name, $default);
     }
 
     public function getIntArgument(string $name, int $default = 0): int
     {
-        return $this->toInt($this->input->getArgument($name), $default);
+        return ArrayUtility::getInt($this->getArgument($name), $name, $default);
     }
 
     public function getStringOption(string $name, string $default = ''): string
     {
-        return $this->toString($this->input->getOption($name), $default);
+        return ArrayUtility::getString($this->getOption($name), $name, $default);
     }
 
     public function getIntOption(string $name, int $default = 0): int
     {
-        return $this->toInt($this->input->getOption($name), $default);
+        return ArrayUtility::getInt($this->getOption($name), $name, $default);
     }
 
-    private function toString(mixed $value, string $default): string
+    /**
+     * Reads a single argument, so undefined arguments still throw
+     *
+     * @return array<string, mixed>
+     */
+    private function getArgument(string $name): array
     {
-        return is_scalar($value) ? (string) $value : $default;
+        return [
+            $name => $this->input->getArgument($name),
+        ];
     }
 
-    private function toInt(mixed $value, int $default): int
+    /**
+     * Reads a single option, so undefined options still throw
+     *
+     * @return array<string, mixed>
+     */
+    private function getOption(string $name): array
     {
-        return is_scalar($value) ? (int) $value : $default;
+        return [
+            $name => $this->input->getOption($name),
+        ];
     }
 }

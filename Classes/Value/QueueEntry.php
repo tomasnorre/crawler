@@ -19,6 +19,8 @@ namespace AOE\Crawler\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Utility\ArrayUtility;
+
 /**
  * A record of tx_crawler_queue
  *
@@ -56,16 +58,16 @@ final readonly class QueueEntry
     public static function fromRow(array $row): self
     {
         return new self(
-            qid: self::getInt($row, 'qid'),
-            pageId: self::getInt($row, 'page_id'),
-            parameters: self::getString($row, 'parameters'),
-            parametersHash: self::getString($row, 'parameters_hash'),
-            configurationHash: self::getString($row, 'configuration_hash'),
-            scheduled: self::getInt($row, 'scheduled'),
-            execTime: self::getInt($row, 'exec_time'),
-            setId: self::getInt($row, 'set_id'),
-            resultData: self::getString($row, 'result_data'),
-            configuration: self::getString($row, 'configuration'),
+            qid: ArrayUtility::getInt($row, 'qid'),
+            pageId: ArrayUtility::getInt($row, 'page_id'),
+            parameters: ArrayUtility::getString($row, 'parameters'),
+            parametersHash: ArrayUtility::getString($row, 'parameters_hash'),
+            configurationHash: ArrayUtility::getString($row, 'configuration_hash'),
+            scheduled: ArrayUtility::getInt($row, 'scheduled'),
+            execTime: ArrayUtility::getInt($row, 'exec_time'),
+            setId: ArrayUtility::getInt($row, 'set_id'),
+            resultData: ArrayUtility::getString($row, 'result_data'),
+            configuration: ArrayUtility::getString($row, 'configuration'),
         );
     }
 
@@ -123,23 +125,5 @@ final readonly class QueueEntry
     public function getCrawlerId(string $encryptionKey): string
     {
         return $this->qid . ':' . $this->getCrawlerHash($encryptionKey);
-    }
-
-    /**
-     * @param array<array-key, mixed> $row
-     */
-    private static function getInt(array $row, string $field): int
-    {
-        $value = $row[$field] ?? 0;
-        return is_numeric($value) ? (int) $value : 0;
-    }
-
-    /**
-     * @param array<array-key, mixed> $row
-     */
-    private static function getString(array $row, string $field): string
-    {
-        $value = $row[$field] ?? '';
-        return is_scalar($value) ? (string) $value : '';
     }
 }
