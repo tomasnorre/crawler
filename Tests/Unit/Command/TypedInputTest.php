@@ -150,7 +150,8 @@ final class TypedInputTest extends UnitTestCase
         yield 'negative numeric string' => ['-3', -3];
         yield 'integer' => [99, 99];
         yield 'non numeric string' => ['abc', 0];
-        yield 'numeric prefix' => ['12abc', 12];
+        yield 'numeric prefix' => ['12abc', 0];
+        yield 'float string' => ['2.5', 2];
         yield 'empty string' => ['', 0];
     }
 

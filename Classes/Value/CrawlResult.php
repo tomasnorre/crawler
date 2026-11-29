@@ -19,6 +19,8 @@ namespace AOE\Crawler\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Utility\ArrayUtility;
+
 /**
  * The result of crawling a queue entry: the crawler data the crawled page reported
  * (fx. "errorlog", "log", "vars" and "parameters"), or the return value of a queue callback.
@@ -68,8 +70,8 @@ final readonly class CrawlResult
         if (empty($resultData)) {
             return null;
         }
-        $content = is_array($resultData) ? ($resultData['content'] ?? null) : null;
-        return new self(is_scalar($content) ? json_decode((string) $content, true) : null);
+        $content = is_array($resultData) ? ArrayUtility::getString($resultData, 'content') : '';
+        return new self(json_decode($content, true));
     }
 
     /**
@@ -103,7 +105,7 @@ final readonly class CrawlResult
      */
     public function getErrorLog(): array
     {
-        return $this->getStringList('errorlog');
+        return ArrayUtility::getStringList($this->getCrawlerData(), 'errorlog');
     }
 
     /**
@@ -111,7 +113,7 @@ final readonly class CrawlResult
      */
     public function getLog(): array
     {
-        return $this->getStringList('log');
+        return ArrayUtility::getStringList($this->getCrawlerData(), 'log');
     }
 
     /**
@@ -121,8 +123,7 @@ final readonly class CrawlResult
      */
     public function getVars(): array
     {
-        $vars = $this->getCrawlerData()['vars'] ?? [];
-        return is_array($vars) ? $vars : [];
+        return ArrayUtility::getArray($this->getCrawlerData(), 'vars');
     }
 
     /**
@@ -143,17 +144,5 @@ final readonly class CrawlResult
     private function getCrawlerData(): array
     {
         return is_array($this->content) ? $this->content : [];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function getStringList(string $key): array
-    {
-        $values = $this->getCrawlerData()[$key] ?? [];
-        if (!is_array($values)) {
-            return [];
-        }
-        return array_values(array_map(strval(...), array_filter($values, is_scalar(...))));
     }
 }

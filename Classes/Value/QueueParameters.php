@@ -19,6 +19,8 @@ namespace AOE\Crawler\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Utility\ArrayUtility;
+
 /**
  * The parameters of a queue entry, stored JSON encoded in the "parameters" field of tx_crawler_queue:
  * the URL to crawl with its frontend user groups and processing instructions, or the queue callback to call.
@@ -106,7 +108,7 @@ final readonly class QueueParameters
 
     public function getUrl(): string
     {
-        return $this->getString('url');
+        return ArrayUtility::getString($this->parameters, 'url');
     }
 
     /**
@@ -114,7 +116,7 @@ final readonly class QueueParameters
      */
     public function getFeUserGroupList(): string
     {
-        return $this->getString('feUserGroupList');
+        return ArrayUtility::getString($this->parameters, 'feUserGroupList');
     }
 
     /**
@@ -122,11 +124,7 @@ final readonly class QueueParameters
      */
     public function getProcessingInstructions(): array
     {
-        $processingInstructions = $this->parameters['procInstructions'] ?? [];
-        if (!is_array($processingInstructions)) {
-            return [];
-        }
-        return array_values(array_map(strval(...), array_filter($processingInstructions, is_scalar(...))));
+        return ArrayUtility::getStringList($this->parameters, 'procInstructions');
     }
 
     public function isCallback(): bool
@@ -136,7 +134,7 @@ final readonly class QueueParameters
 
     public function getCallbackClassName(): string
     {
-        return $this->getString(self::CALLBACK_PARAMETER);
+        return ArrayUtility::getString($this->parameters, self::CALLBACK_PARAMETER);
     }
 
     /**
@@ -149,11 +147,5 @@ final readonly class QueueParameters
         $parameters = $this->parameters;
         unset($parameters[self::CALLBACK_PARAMETER]);
         return $parameters;
-    }
-
-    private function getString(string $key): string
-    {
-        $value = $this->parameters[$key] ?? '';
-        return is_scalar($value) ? (string) $value : '';
     }
 }
