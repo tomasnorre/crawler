@@ -63,4 +63,6 @@ routeEnhancers:
           pages: pages
           news: news
           my_other_sitemap: my_other_sitemap
+    _arguments:
+      sitemap: 'tx_seo/sitemap'
 
