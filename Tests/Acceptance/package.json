@@ -4,8 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-      "test-v13": "npx playwright test --grep @v13",
-      "test-v14": "npx playwright test --grep @v14",
+      "test": "npx playwright test",
       "test-wip": "npx playwright test --grep @wip"
   },
   "keywords": [],

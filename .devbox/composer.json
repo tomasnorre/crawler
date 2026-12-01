@@ -39,7 +39,8 @@
         "typo3/cms-scheduler": "^14.3",
         "typo3/cms-tstemplate": "^14.3",
         "typo3/minimal": "^14.3",
-	    "typo3/cms-core": "^14.3"
+	    "typo3/cms-core": "^14.3",
+        "typo3/cms-seo": "^14.3"
     },
     "require-dev": {
         "roave/security-advisories": "dev-latest"
