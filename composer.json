@@ -139,7 +139,6 @@
             "rm -rf Build",
             "rm -rf Tests/",
             "rm -f .gitignore",
-            "rm -f Build/rector/rector-ci.php",
             "rm -f crowdin.yml"
         ],
         "psalm": [
