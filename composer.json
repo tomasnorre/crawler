@@ -141,8 +141,6 @@
             "rm -f .gitignore",
             "rm -f infection.json.dist",
             "rm -f Build/rector/rector-ci.php",
-            "rm -f psalm.xml",
-            "rm -f psalm-baseline.xml",
             "rm -f crowdin.yml"
         ],
         "psalm": [
