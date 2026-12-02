@@ -7,11 +7,11 @@ includes:
 parameters:
     level: 8
     paths:
-        - "Classes/"
-        - "Configuration/"
+        - "../../Classes/"
+        - "../../Configuration/"
     excludePaths:
-        - Classes/CrawlStrategy/GuzzleExecutionStrategy.php
-        - Documentation
+        - "../../Classes/CrawlStrategy/GuzzleExecutionStrategy.php"
+        - "../../Documentation"
 
     inferPrivatePropertyTypeFromConstructor: true
 

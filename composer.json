@@ -132,7 +132,7 @@
         ],
         "phpstan-baseline": [
             "[ -e .Build/bin/phpstan ] || composer update",
-            ".Build/bin/phpstan analyse --generate-baseline"
+            ".Build/bin/phpstan analyse -c Build/phpstan/phpstan.neon --generate-baseline Build/phpstan/phpstan-baseline.neon --allow-empty-baseline  "
         ],
         "prepare-release": [
             "rm -rf .devbox",
@@ -140,8 +140,6 @@
             "rm -rf Tests/",
             "rm -f .gitignore",
             "rm -f infection.json.dist",
-            "rm -f phpstan.neon",
-            "rm -f phpstan-baseline.neon",
             "rm -f ecs.php",
             "rm -f Build/rector/rector-ci.php",
             "rm -f psalm.xml",
