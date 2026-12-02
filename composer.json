@@ -144,7 +144,7 @@
         ],
         "psalm": [
             "[ -e .Build/bin/psalm ] || composer update",
-            ".Build/bin/psalm --no-cache"
+            ".Build/bin/psalm --no-cache -c Build/psalm/psalm.xml"
         ],
         "rector": [
             "[ -e .Build/bin/rector ] || composer update",
