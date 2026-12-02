@@ -1,36 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <files psalm-version="7.3.0@6480ee65f252d9829b0c5a49d44c1fa263babfa2">
-  <file src="Classes/CrawlStrategy/CrawlStrategyFactory.php">
+  <file src="../../Classes/CrawlStrategy/CrawlStrategyFactory.php">
     <UnusedClass>
       <code><![CDATA[CrawlStrategyFactory]]></code>
     </UnusedClass>
   </file>
-  <file src="Classes/CrawlStrategy/GuzzleExecutionStrategy.php">
+  <file src="../../Classes/CrawlStrategy/GuzzleExecutionStrategy.php">
     <UnusedClass>
       <code><![CDATA[GuzzleExecutionStrategy]]></code>
     </UnusedClass>
   </file>
-  <file src="Classes/Domain/Repository/QueueRepository.php">
+  <file src="../../Classes/Domain/Repository/QueueRepository.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[findAll]]></code>
     </PossiblyUnusedMethod>
   </file>
-  <file src="Classes/Hooks/DataHandlerHook.php">
+  <file src="../../Classes/Hooks/DataHandlerHook.php">
     <PossiblyUnusedParam>
       <code><![CDATA[$dataHandler]]></code>
     </PossiblyUnusedParam>
   </file>
-  <file src="Classes/Service/ConfigurationService.php">
+  <file src="../../Classes/Service/ConfigurationService.php">
     <UnusedForeachValue>
       <code><![CDATA[$confArray]]></code>
     </UnusedForeachValue>
   </file>
-  <file src="Classes/Utility/MessageUtility.php">
+  <file src="../../Classes/Utility/MessageUtility.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[addNoticeMessage]]></code>
     </PossiblyUnusedMethod>
   </file>
-  <file src="Classes/Value/QueueRow.php">
+  <file src="../../Classes/Value/QueueRow.php">
     <PossiblyUnusedProperty>
       <code><![CDATA[$configurationKey]]></code>
       <code><![CDATA[$options]]></code>
@@ -40,7 +40,7 @@
       <code><![CDATA[$valuesExpanded]]></code>
     </PossiblyUnusedProperty>
   </file>
-  <file src="Classes/Writer/FileWriter/CsvWriter/CrawlerCsvWriter.php">
+  <file src="../../Classes/Writer/FileWriter/CsvWriter/CrawlerCsvWriter.php">
     <UnusedClass>
       <code><![CDATA[CrawlerCsvWriter]]></code>
     </UnusedClass>
