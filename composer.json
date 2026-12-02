@@ -143,7 +143,7 @@
             "rm -f phpstan.neon",
             "rm -f phpstan-baseline.neon",
             "rm -f ecs.php",
-            "rm -f rector-ci.php",
+            "rm -f Build/rector/rector-ci.php",
             "rm -f psalm.xml",
             "rm -f psalm-baseline.xml",
             "rm -f crowdin.yml"
@@ -154,7 +154,7 @@
         ],
         "rector": [
             "[ -e .Build/bin/rector ] || composer update",
-            ".Build/bin/rector process --dry-run --config rector-ci.php"
+            ".Build/bin/rector process --dry-run --config Build/rector/rector-ci.php"
         ],
         "roave-bcb": [
             "docker run --rm -v `pwd`:/app nyholm/roave-bc-check --from=HEAD~1"

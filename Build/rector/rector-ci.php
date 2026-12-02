@@ -14,23 +14,25 @@ use Ssch\TYPO3Rector\Set\Typo3LevelSetList;
 use Ssch\TYPO3Rector\TYPO313\v0\MigrateTypoScriptFrontendControllerReadOnlyPropertiesRector;
 use Ssch\Typo3RectorTestingFramework\Set\NimutTestingFrameworkSetList;
 
+const BASE_DIR = __DIR__ . '/../..';
+
 return RectorConfig::configure()
     ->withPaths([
-        __DIR__ . '/Classes',
-        __DIR__ . '/Configuration',
-        __DIR__ . '/Tests'
+        BASE_DIR . '/Classes',
+        BASE_DIR . '/Configuration',
+        BASE_DIR . '/Tests'
     ])
     ->withSkip([
-        __DIR__ . '/Tests/Functional/Fixtures/Extensions/typo3_console/ext_emconf.php',
-        __DIR__ . '/Tests/UnitTestsBootstrap.php',
-        __DIR__ . '/Tests/FunctionalTestsBootstrap.php',
+        BASE_DIR . '/Tests/Functional/Fixtures/Extensions/typo3_console/ext_emconf.php',
+        BASE_DIR . '/Tests/UnitTestsBootstrap.php',
+        BASE_DIR . '/Tests/FunctionalTestsBootstrap.php',
         ReadOnlyClassRector::class => null,
         InlineArrayReturnAssignRector::class => [
-            __DIR__ . '/Classes/Service/ConfigurationService.php',
+            BASE_DIR . '/Classes/Service/ConfigurationService.php',
         ]
     ])
     ->withAutoloadPaths([
-        __DIR__ . '/Classes'
+        BASE_DIR . '/Classes'
     ])
     ->withImportNames(false)
     ->withSets([
