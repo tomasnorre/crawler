@@ -124,7 +124,7 @@
         ],
         "analyse": [
             "[ -e .Build/bin/phpstan ] || composer update",
-            ".Build/bin/phpstan analyse"
+            ".Build/bin/phpstan analyse -c Build/phpstan/phpstan.neon"
         ],
         "cs-fix": [
             "[ -e .Build/bin/ecs ] || composer update",
