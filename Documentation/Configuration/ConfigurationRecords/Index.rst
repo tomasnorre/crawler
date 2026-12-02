@@ -34,6 +34,15 @@ Name
     Corresponds to the "key" part in the pageTS setup e.g.
     :typoscript:`tx_crawler.crawlerCfg.paramSets.myConfigurationKeyName`
 
+Crawl sitemap.xml
+    Crawls the URLs of the XML sitemap of the site instead of the page tree,
+    see :ref:`crawl-sitemap`. The fields that don't apply to a sitemap are
+    hidden then.
+
+Sitemap URL
+    Only for :guilabel:`Crawl sitemap.xml`: the sitemap to crawl, empty for
+    `sitemap.xml` of the site.
+
 Protocol for crawling
     Force HTTP, HTTPS or keep the configured protocol
 

@@ -800,6 +800,84 @@ class ConfigurationServiceTest extends UnitTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
+    public function getConfigurationFromDatabaseAddsSitemapUrlOfSitemapRecord(): void
+    {
+        $result = $this->getConfigurationService(
+            configurationRepository: $this->getConfigurationRepository(1, [
+                $this->getConfigurationRecord([
+                    'pid' => 1,
+                    'sitemap' => 1,
+                    'sitemap_url' => ' /sitemap-type/news/sitemap.xml ',
+                ]),
+            ])
+        )->getConfigurationFromDatabase(1, []);
+
+        self::assertSame('/sitemap-type/news/sitemap.xml', $result['default']['subCfg']['sitemapUrl']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function getConfigurationFromDatabaseAddsEmptySitemapUrlOfSitemapRecordWithoutUrl(): void
+    {
+        $result = $this->getConfigurationService(
+            configurationRepository: $this->getConfigurationRepository(1, [
+                $this->getConfigurationRecord([
+                    'pid' => 1,
+                    'sitemap' => '1',
+                    'sitemap_url' => null,
+                ]),
+            ])
+        )->getConfigurationFromDatabase(1, []);
+
+        self::assertSame('', $result['default']['subCfg']['sitemapUrl']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('noSitemapRecordDataProvider')]
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function getConfigurationFromDatabaseAddsNoSitemapUrlToOtherRecords(array $record): void
+    {
+        $result = $this->getConfigurationService(
+            configurationRepository: $this->getConfigurationRepository(5, [$this->getConfigurationRecord($record)])
+        )->getConfigurationFromDatabase(5, []);
+
+        self::assertArrayNotHasKey('sitemapUrl', $result['default']['subCfg']);
+    }
+
+    public static function noSitemapRecordDataProvider(): iterable
+    {
+        yield 'Record without sitemap field' => [[]];
+        yield 'Sitemap disabled' => [[
+            'sitemap' => 0,
+            'sitemap_url' => 'https://example.com/sitemap.xml',
+        ]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('sitemapRecordPageDataProvider')]
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function getConfigurationFromDatabaseUsesSitemapRecordOnlyOnItsPage(
+        int $pageId,
+        bool $expectedToBeProcessed
+    ): void {
+        $result = $this->getConfigurationService(
+            configurationRepository: $this->getConfigurationRepository($pageId, [
+                $this->getConfigurationRecord([
+                    'pid' => 1,
+                    'sitemap' => 1,
+                    // pidsonly is not shown for sitemap records, and ignored
+                    'pidsonly' => '5',
+                ]),
+            ], $expectedToBeProcessed ? 1 : 0)
+        )->getConfigurationFromDatabase($pageId, []);
+
+        self::assertSame($expectedToBeProcessed, isset($result['default']));
+    }
+
+    public static function sitemapRecordPageDataProvider(): iterable
+    {
+        yield 'Page of the record' => [1, true];
+        yield 'Subpage of the record' => [5, false];
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
     public function expandExcludeStringReturnsPageIdsWithoutSubpages(): void
     {
         self::assertSame([3, 5], $this->getConfigurationService()->expandExcludeString('3, 5,3'));

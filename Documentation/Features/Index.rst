@@ -12,6 +12,7 @@ Features
     :glob:
 
     AutomaticAddPagesToQueue/Index
+    CrawlSitemap/Index
     ExcludeFromCrawling/Index
     PollableProcessingInstructions/Index
     MultiprocessSupport/Index

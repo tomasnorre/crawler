@@ -9,6 +9,10 @@
 * Support for PHP 8.6
 * Page properties "Exclude from crawling" and "Exclude subpages from crawling" skip a page, or a page and its subpages, in every crawler configuration [#849](https://github.com/tomasnorre/crawler/issues/849)
 * `AOE\Crawler\Service\PageRootlineProvider` reads the rootline of a page with the crawler exclusion fields
+* Configuration records can crawl the URLs of the XML sitemap of a site instead of the page tree ("Crawl sitemap.xml", optional "Sitemap URL") [#848](https://github.com/tomasnorre/crawler/issues/848)
+* `AOE\Crawler\Sitemap\SitemapCallback` reads the sitemap of a sitemap configuration in the queue and adds its URLs to the queue
+* `QueueEntryWriter::addUrl()` takes an optional `CrawlPriority`, fx. from the `<priority>` of a sitemap
+* `UrlService::getSitemapUrl()` returns the sitemap URL of a sitemap configuration
 
 ### Changed
 * Priority crawling uses the transports `crawler_high`, `crawler` and `crawler_low` (based on `sitemap_priority`) instead of sorting the queue
