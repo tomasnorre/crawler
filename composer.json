@@ -128,7 +128,7 @@
         ],
         "cs-fix": [
             "[ -e .Build/bin/ecs ] || composer update",
-            ".Build/bin/ecs check"
+            ".Build/bin/ecs check --config Build/ecs/ecs.php"
         ],
         "phpstan-baseline": [
             "[ -e .Build/bin/phpstan ] || composer update",
@@ -140,7 +140,6 @@
             "rm -rf Tests/",
             "rm -f .gitignore",
             "rm -f infection.json.dist",
-            "rm -f ecs.php",
             "rm -f Build/rector/rector-ci.php",
             "rm -f psalm.xml",
             "rm -f psalm-baseline.xml",
