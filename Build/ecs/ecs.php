@@ -16,13 +16,16 @@ use PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer;
 use Symplify\CodingStandard\Fixer\LineLength\LineLengthFixer;
 use Symplify\EasyCodingStandard\Config\ECSConfig;
 
+const BASE_DIR = __DIR__ . '/../..';
+
+
 return ECSConfig::configure()
     ->withPaths(
         [
-            __DIR__ . '/Classes',
-            __DIR__ . '/Configuration',
-            __DIR__ . '/Documentation',
-            __DIR__ . '/Tests',
+            BASE_DIR . '/Classes',
+            BASE_DIR . '/Configuration',
+            BASE_DIR . '/Documentation',
+            BASE_DIR . '/Tests',
         ]
     )
     ->withPreparedSets(
@@ -44,7 +47,7 @@ return ECSConfig::configure()
     ->withConfiguredRule(GeneralPhpdocAnnotationRemoveFixer::class, ['annotations' => ['author', 'since']])
     ->withConfiguredRule(OrderedImportsFixer::class, ['imports_order' => ['class', 'const', 'function']])
     ->withSkip([
-        __DIR__ . '/Tests/Acceptance/Support/_generated',
+        BASE_DIR . '/Tests/Acceptance/Support/_generated',
         'PhpCsFixer\Fixer\ClassNotation\ClassAttributesSeparationFixer' => null,
         'PhpCsFixer\Fixer\Strict\StrictParamFixer' => null,
         PhpCsFixer\Fixer\Operator\NotOperatorWithSuccessorSpaceFixer::class => null,
