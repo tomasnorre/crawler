@@ -38,6 +38,20 @@ final class UrlListEntryTest extends UnitTestCase
         self::assertSame(120, $urlListEntry->scheduledTime);
         self::assertFalse($urlListEntry->isAlreadyInQueue());
         self::assertFalse($urlListEntry->isAlreadyInRun());
+        self::assertFalse($urlListEntry->isSitemap());
+    }
+
+    #[Test]
+    public function sitemapIsScheduledLikeAUrl(): void
+    {
+        $urlListEntry = UrlListEntry::sitemap('https://example.com/sitemap.xml', 120);
+
+        self::assertSame('https://example.com/sitemap.xml', $urlListEntry->url);
+        self::assertSame(UrlListEntryStatus::Sitemap, $urlListEntry->status);
+        self::assertSame(120, $urlListEntry->scheduledTime);
+        self::assertTrue($urlListEntry->isSitemap());
+        self::assertFalse($urlListEntry->isAlreadyInQueue());
+        self::assertFalse($urlListEntry->isAlreadyInRun());
     }
 
     #[Test]

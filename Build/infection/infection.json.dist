@@ -12,7 +12,7 @@
     "phpUnit": {
         "configDir": "..\/..\/Tests\/"
     },
-    "minMsi": 83,
+    "minMsi": 84,
     "minCoveredMsi": 99,
     "logs": {
         "text": "infection.log",

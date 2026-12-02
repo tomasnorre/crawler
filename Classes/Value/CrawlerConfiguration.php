@@ -134,6 +134,16 @@ final readonly class CrawlerConfiguration
     }
 
     /**
+     * The sitemap URL of a configuration that crawls the XML sitemap of the site instead of the page tree,
+     * empty for the "sitemap.xml" of the site. Null if the configuration crawls the page tree.
+     */
+    public function getSitemapUrl(): ?string
+    {
+        $sitemapUrl = $this->settings['sitemapUrl'] ?? null;
+        return is_string($sitemapUrl) ? $sitemapUrl : null;
+    }
+
+    /**
      * Identifies the configuration in the queue, see QueueRepository->hasPendingQueueEntriesForPage().
      * It is made of the same values in the same order as before, so the hashes in the queue stay valid.
      */

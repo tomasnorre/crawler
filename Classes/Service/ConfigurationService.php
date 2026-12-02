@@ -106,7 +106,7 @@ class ConfigurationService
 
             if (isset($configurations[$key])
                 || !$this->hasAccess($configurationRecord)
-                || !$this->appliesToPage((string) $configurationRecord['pidsonly'], $pageId)
+                || !$this->appliesToPage($this->getPidsOnlyOfRecord($configurationRecord), $pageId)
                 || $this->isExcluded((string) $configurationRecord['exclude'], $pageId)
             ) {
                 continue;
@@ -143,6 +143,43 @@ class ConfigurationService
     }
 
     /**
+     * A sitemap configuration only applies to the page it is stored on, as the sitemap is read once for the site
+     *
+     * @param array<string, mixed> $configurationRecord
+     */
+    private function getPidsOnlyOfRecord(array $configurationRecord): string
+    {
+        if ($this->isSitemapRecord($configurationRecord)) {
+            return (string) $configurationRecord['pid'];
+        }
+        return (string) $configurationRecord['pidsonly'];
+    }
+
+    /**
+     * @param array<string, mixed> $configurationRecord
+     */
+    private function isSitemapRecord(array $configurationRecord): bool
+    {
+        return (bool) ($configurationRecord['sitemap'] ?? false);
+    }
+
+    /**
+     * The sitemap URL of a sitemap configuration, see CrawlerConfiguration->getSitemapUrl()
+     *
+     * @param array<string, mixed> $configurationRecord
+     * @return array<string, string>
+     */
+    private function buildSitemapSettings(array $configurationRecord): array
+    {
+        if (!$this->isSitemapRecord($configurationRecord)) {
+            return [];
+        }
+        return [
+            'sitemapUrl' => trim((string) ($configurationRecord['sitemap_url'] ?? '')),
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $configurationRecord
      */
     private function hasAccess(array $configurationRecord): bool
@@ -175,7 +212,7 @@ class ConfigurationService
             'userGroups' => $configurationRecord['fegroups'],
             'exclude' => $configurationRecord['exclude'],
             'key' => $configurationRecord['name'],
-        ];
+        ] + $this->buildSitemapSettings($configurationRecord);
     }
 
     /**

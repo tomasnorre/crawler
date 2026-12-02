@@ -26,6 +26,8 @@ use AOE\Crawler\Event\AfterUrlAddedToQueueEvent;
 use AOE\Crawler\Queue\Interface\QueueCallbackInterface;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Service\PageUrlBuilder;
+use AOE\Crawler\Sitemap\SitemapCallback;
+use AOE\Crawler\Sitemap\SitemapUrlBuilder;
 use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueParameters;
@@ -57,6 +59,7 @@ final class QueueEntryWriter
         private readonly CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher,
         ExtensionConfigurationProvider $extensionConfigurationProvider,
         private readonly ClockInterface $clock,
+        private readonly SitemapUrlBuilder $sitemapUrlBuilder,
     ) {
         $this->extensionSettings = $extensionConfigurationProvider->getExtensionSettings();
     }
@@ -74,8 +77,13 @@ final class QueueEntryWriter
         if (!$run->isProcessingInstructionFilterSelected($processingInstructionFilter)) {
             return [];
         }
-        $urlListEntries = [];
         $pageId = (int) $pageRow['uid'];
+        $sitemapUrl = $configuration->getSitemapUrl();
+        if ($sitemapUrl !== null) {
+            return $this->addSitemapOfConfiguration($configuration, $sitemapUrl, $pageId, $run);
+        }
+
+        $urlListEntries = [];
         $skipInnerCheck = !$this->queueRepository->hasPendingQueueEntriesForPage($pageId, $configuration->getHash());
         $userGroups = $configuration->getUserGroups();
 
@@ -102,6 +110,62 @@ final class QueueEntryWriter
         }
 
         return $urlListEntries;
+    }
+
+    /**
+     * A sitemap configuration adds one queue entry, which reads the sitemap and adds its URLs to the queue
+     * when it is processed, see SitemapCallback.
+     *
+     * @return list<UrlListEntry> The sitemap, or nothing if no sitemap URL can be built
+     */
+    private function addSitemapOfConfiguration(
+        CrawlerConfiguration $configuration,
+        string $sitemapUrl,
+        int $pageId,
+        CrawlRun $run
+    ): array {
+        $url = $this->sitemapUrlBuilder->buildUrl(
+            $pageId,
+            $sitemapUrl,
+            $configuration->getBaseUrl(),
+            $configuration->getForceSsl()
+        );
+        if (!$url instanceof UriInterface) {
+            return [];
+        }
+
+        $url = (string) $url;
+        if ($run->isUrlHandled($url)) {
+            return [UrlListEntry::alreadyInRun($url)];
+        }
+        $scheduledTime = $run->getScheduledTimeOfNextUrl();
+        $run->markUrlHandled($url);
+
+        if ($run->mode->isCreatingQueueEntries()) {
+            $this->addSitemapCallback($run, $pageId, $url, $configuration->getName());
+        }
+        return [UrlListEntry::sitemap($url, $scheduledTime)];
+    }
+
+    private function addSitemapCallback(CrawlRun $run, int $pageId, string $sitemapUrl, string $configurationName): void
+    {
+        $parameters = [
+            SitemapCallback::PARAMETER_SITEMAP_URL => $sitemapUrl,
+            SitemapCallback::PARAMETER_CONFIGURATION => $configurationName,
+            SitemapCallback::PARAMETER_PAGE_ID => $pageId,
+            SitemapCallback::PARAMETER_SET_ID => $run->setId,
+        ];
+        if ($run->mode === CrawlRunMode::CollectQueueEntries) {
+            $run->addQueueEntry(new QueueEntry(
+                pageId: $pageId,
+                parameters: QueueParameters::forCallback(SitemapCallback::class, $parameters)->toJson(),
+                scheduled: $run->scheduledTime,
+                setId: $run->setId,
+                configuration: $configurationName,
+            ));
+            return;
+        }
+        $this->addCallback(SitemapCallback::class, $parameters, $pageId, $run->scheduledTime, $run->setId);
     }
 
     /**
@@ -136,6 +200,7 @@ final class QueueEntryWriter
      *
      * @param int $scheduled Scheduled time
      * @param bool $skipInnerDuplicationCheck Skip the check for an equal entry
+     * @param CrawlPriority|null $priority The priority to crawl the URL with, null for the priority of the page
      */
     public function addUrl(
         CrawlRun $run,
@@ -143,7 +208,8 @@ final class QueueEntryWriter
         string $url,
         CrawlerConfiguration $configuration,
         int $scheduled,
-        bool $skipInnerDuplicationCheck = false
+        bool $skipInnerDuplicationCheck = false,
+        ?CrawlPriority $priority = null
     ): bool {
         $urlAdded = false;
         $duplicateQueueIds = [];
@@ -180,7 +246,7 @@ final class QueueEntryWriter
                 $this->eventDispatcher->dispatch(
                     new AfterUrlAddedToQueueEvent((string) $uid, $queueEntry->toFieldArray())
                 );
-                $this->dispatchCrawlUrlMessage($uid, $pageId, $scheduled);
+                $this->dispatchCrawlUrlMessage($uid, $pageId, $scheduled, $priority);
             }
         }
 
@@ -235,12 +301,17 @@ final class QueueEntryWriter
     /**
      * Hands the queue record over to the message bus. Records scheduled in the future are delayed accordingly.
      */
-    private function dispatchCrawlUrlMessage(int $queueId, int $pageId, int $scheduled): void
-    {
+    private function dispatchCrawlUrlMessage(
+        int $queueId,
+        int $pageId,
+        int $scheduled,
+        ?CrawlPriority $priority = null
+    ): void {
         $this->crawlUrlMessageDispatcher->dispatch(
             new CrawlUrlMessage($queueId),
             $pageId,
-            $scheduled - $this->clock->now()->getTimestamp()
+            $scheduled - $this->clock->now()->getTimestamp(),
+            $priority
         );
     }
 }

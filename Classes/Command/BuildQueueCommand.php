@@ -204,6 +204,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
 
     /**
      * The URL with its scheduled time, fx. "[27-11-26 10:00] https://example.com/".
+     * The sitemap of a sitemap configuration is marked, fx. "[27-11-26 10:00] Sitemap: https://example.com/sitemap.xml".
      * A URL that is already in the run is listed without time, as it is not added again.
      */
     private function formatUrlListEntry(UrlListEntry $urlListEntry): string
@@ -212,7 +213,8 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
             return $urlListEntry->url;
         }
 
-        $line = '[' . BackendUtility::datetime((int) $urlListEntry->scheduledTime) . '] ' . $urlListEntry->url;
+        $line = '[' . BackendUtility::datetime((int) $urlListEntry->scheduledTime) . '] '
+            . ($urlListEntry->isSitemap() ? 'Sitemap: ' : '') . $urlListEntry->url;
         if ($urlListEntry->isAlreadyInQueue()) {
             $line .= ' (URL already existed)';
         }

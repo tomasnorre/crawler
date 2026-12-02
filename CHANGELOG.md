@@ -12,6 +12,12 @@
 * `AOE\Crawler\Event\QueueChangeReason` enum, `InvokeQueueChangeEvent->getReason()` returns it
 * PSR-14 event `AOE\Crawler\Event\ModifyPageTSconfigEvent` changes the page TSconfig the crawler reads its configurations from
 * PSR-14 event `AOE\Crawler\Event\ModifyParameterValuesEvent` changes the values of a parameter of a crawler configuration, fx. to expand your own placeholders
+* Configuration records can crawl the URLs of the XML sitemap of a site instead of the page tree ("Crawl sitemap.xml", optional "Sitemap URL") [#848](https://github.com/tomasnorre/crawler/issues/848)
+* `AOE\Crawler\Sitemap\SitemapCallback` reads the sitemap of a sitemap configuration in the queue and adds its URLs to the queue
+* `AOE\Crawler\Sitemap\SitemapUrlBuilder->buildUrl()` returns the sitemap URL of a sitemap configuration
+* `AOE\Crawler\Value\CrawlerConfiguration->getSitemapUrl()` returns the sitemap URL of a sitemap configuration
+* `AOE\Crawler\Value\UrlListEntry::sitemap()` lists the sitemap of a sitemap configuration in the backend module and on the command line
+* `QueueEntryWriter->addUrl()` takes an optional `CrawlPriority`, fx. from the `<priority>` of a sitemap
 
 ### Changed
 * Priority crawling uses the transports `crawler_high`, `crawler` and `crawler_low` (based on `sitemap_priority`) instead of sorting the queue

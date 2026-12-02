@@ -29,6 +29,7 @@ use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Service\PageUrlBuilder;
+use AOE\Crawler\Sitemap\SitemapUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueRow;
@@ -38,6 +39,7 @@ use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Imaging\IconFactory;
+use TYPO3\CMS\Core\Routing\SiteMatcher;
 use TYPO3\CMS\Core\Utility\DebugUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -271,6 +273,7 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
             $this->createStub(CrawlUrlMessageDispatcher::class),
             $extensionConfigurationProvider,
             new FrozenClock(0),
+            new SitemapUrlBuilder($pageUrlBuilder, $this->createStub(SiteMatcher::class)),
         );
     }
 

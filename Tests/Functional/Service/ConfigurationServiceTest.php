@@ -65,4 +65,28 @@ class ConfigurationServiceTest extends FunctionalTestCase
         self::assertArrayHasKey('default', $configurations);
         self::assertArrayHasKey('Not hidden or deleted', $configurations);
     }
+
+    #[Test]
+    public function addConfigurationsFromDatabaseUsesSitemapRecordOnlyOnItsPage(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
+        $this->getConnectionPool()->getConnectionForTable('tx_crawler_configuration')->insert(
+            'tx_crawler_configuration',
+            [
+                'pid' => 1,
+                'name' => 'sitemap',
+                'sitemap' => 1,
+                'sitemap_url' => '/sitemap-type/news/sitemap.xml',
+                'configuration' => '',
+                'base_url' => '',
+                'exclude' => '',
+            ]
+        );
+        $configurationService = $this->get(ConfigurationService::class);
+
+        $configurations = $configurationService->addConfigurationsFromDatabase(1, []);
+
+        self::assertSame('/sitemap-type/news/sitemap.xml', $configurations['sitemap']->getSitemapUrl());
+        self::assertSame([], $configurationService->addConfigurationsFromDatabase(3, []));
+    }
 }

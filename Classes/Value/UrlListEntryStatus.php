@@ -27,4 +27,5 @@ enum UrlListEntryStatus
     case Scheduled;
     case AlreadyInQueue;
     case AlreadyInRun;
+    case Sitemap;
 }

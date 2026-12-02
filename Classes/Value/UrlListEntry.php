@@ -57,6 +57,19 @@ final readonly class UrlListEntry
         return new self($url, UrlListEntryStatus::AlreadyInRun, null);
     }
 
+    /**
+     * The XML sitemap of a sitemap configuration, read when the queue is processed, see SitemapCallback
+     */
+    public static function sitemap(string $sitemapUrl, int $scheduledTime): self
+    {
+        return new self($sitemapUrl, UrlListEntryStatus::Sitemap, $scheduledTime);
+    }
+
+    public function isSitemap(): bool
+    {
+        return $this->status === UrlListEntryStatus::Sitemap;
+    }
+
     public function isAlreadyInQueue(): bool
     {
         return $this->status === UrlListEntryStatus::AlreadyInQueue;

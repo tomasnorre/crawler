@@ -23,12 +23,14 @@ use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Configuration\ExtensionSettings;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\AfterUrlAddedToQueueEvent;
+use AOE\Crawler\Queue\CrawlPriority;
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\CrawlRunMode;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\PageUrlBuilder;
+use AOE\Crawler\Sitemap\SitemapUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueEntry;
@@ -38,6 +40,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Routing\SiteMatcher;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(QueueEntryWriter::class)]
@@ -507,12 +511,169 @@ class QueueEntryWriterTest extends UnitTestCase
         ], 5, 1_000_120, 7));
     }
 
+    #[Test]
+    public function addUrlsOfConfigurationAddsOneSitemapCallbackForSitemapConfiguration(): void
+    {
+        $pageUrlBuilder = $this->createMock(PageUrlBuilder::class);
+        $pageUrlBuilder->expects(self::once())->method('buildUrl')
+            ->with(1, '', 'https://base.example.com/', 1)
+            ->willReturn(new Uri('https://example.com/'));
+        $queueRepository = $this->createMock(QueueRepository::class);
+        $queueRepository->expects(self::never())->method('hasPendingQueueEntriesForPage');
+        $queueRepository->expects(self::once())->method('add')->with(QueueEntry::fromRow([
+            'page_id' => 1,
+            'parameters' => '{"sitemapUrl":"https:\/\/example.com\/news.xml","configuration":"sitemap","pageId":1,'
+                . '"setId":99,"_CALLBACKOBJ":"AOE\\\\Crawler\\\\Sitemap\\\\SitemapCallback"}',
+            'parameters_hash' => '',
+            'configuration_hash' => '',
+            'scheduled' => 1_000_060,
+            'exec_time' => 0,
+            'set_id' => 99,
+            'result_data' => '',
+            'configuration' => '',
+        ]))->willReturn(23);
+        $crawlUrlMessageDispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
+        $crawlUrlMessageDispatcher->expects(self::once())->method('dispatch')
+            ->with(new CrawlUrlMessage(23), 1, 60);
+        $run = new CrawlRun(1_000_060, 30, CrawlRunMode::AddToQueue, setId: 99);
+
+        $urls = $this->createSubjectForAddUrlsOfConfiguration(
+            queueRepository: $queueRepository,
+            crawlUrlMessageDispatcher: $crawlUrlMessageDispatcher,
+            sitemapUrlBuilder: $this->createSitemapUrlBuilder(pageUrlBuilder: $pageUrlBuilder),
+        )->addUrlsOfConfiguration($this->getSitemapConfiguration('/news.xml', [
+            'baseUrl' => 'https://base.example.com/',
+            'force_ssl' => 1,
+        ]), [
+            'uid' => '1',
+        ], $run);
+
+        self::assertEquals([UrlListEntry::sitemap('https://example.com/news.xml', 1_000_020)], $urls);
+        self::assertTrue($run->isUrlHandled('https://example.com/news.xml'));
+    }
+
+    #[Test]
+    public function addUrlsOfConfigurationAddsSitemapOnlyOncePerRun(): void
+    {
+        $queueRepository = $this->createMock(QueueRepository::class);
+        $queueRepository->expects(self::once())->method('add')->willReturn(24);
+        $subject = $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository);
+        $run = new CrawlRun(1_000_000, 30, CrawlRunMode::AddToQueue);
+
+        $subject->addUrlsOfConfiguration($this->getSitemapConfiguration(), [
+            'uid' => 1,
+        ], $run);
+        $urls = $subject->addUrlsOfConfiguration($this->getSitemapConfiguration(), [
+            'uid' => 1,
+        ], $run);
+
+        self::assertEquals([UrlListEntry::alreadyInRun('https://example.com/sitemap.xml')], $urls);
+    }
+
+    #[Test]
+    public function addUrlsOfConfigurationOnlyListsSitemapIfNoQueueEntriesAreCreated(): void
+    {
+        $queueRepository = $this->createMock(QueueRepository::class);
+        $queueRepository->expects(self::never())->method('add');
+        $run = new CrawlRun(1_000_000, 30, CrawlRunMode::CollectDownloadUrls);
+
+        $urls = $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository)
+            ->addUrlsOfConfiguration($this->getSitemapConfiguration(), [
+                'uid' => 1,
+            ], $run);
+
+        self::assertEquals([UrlListEntry::sitemap('https://example.com/sitemap.xml', 999_960)], $urls);
+        self::assertSame([], $run->getDownloadUrls());
+        self::assertSame([], $run->getQueueEntries());
+    }
+
+    #[Test]
+    public function addUrlsOfConfigurationCollectsSitemapCallbackIfQueueEntriesAreOnlyCollected(): void
+    {
+        $queueRepository = $this->createMock(QueueRepository::class);
+        $queueRepository->expects(self::never())->method('add');
+        $run = new CrawlRun(1_000_000, 30, CrawlRunMode::CollectQueueEntries, setId: 99);
+
+        $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository)
+            ->addUrlsOfConfiguration($this->getSitemapConfiguration(), [
+                'uid' => 3,
+            ], $run);
+
+        self::assertEquals([
+            new QueueEntry(
+                pageId: 3,
+                parameters: '{"sitemapUrl":"https:\/\/example.com\/sitemap.xml","configuration":"sitemap","pageId":3,'
+                    . '"setId":99,"_CALLBACKOBJ":"AOE\\\\Crawler\\\\Sitemap\\\\SitemapCallback"}',
+                scheduled: 1_000_000,
+                setId: 99,
+                configuration: 'sitemap',
+            ),
+        ], $run->getQueueEntries());
+    }
+
+    #[Test]
+    public function addUrlsOfConfigurationListsNothingIfNoSitemapUrlCanBeBuilt(): void
+    {
+        $run = new CrawlRun(1_000_000, 30, CrawlRunMode::AddToQueue);
+
+        $urls = $this->createSubjectForAddUrlsOfConfiguration(
+            sitemapUrlBuilder: $this->createSitemapUrlBuilder(new Uri('/')),
+        )->addUrlsOfConfiguration($this->getSitemapConfiguration(), [
+            'uid' => 1,
+        ], $run);
+
+        self::assertSame([], $urls);
+        self::assertSame(0, $run->countHandledUrls());
+    }
+
+    #[Test]
+    public function addUrlsOfConfigurationSkipsSitemapConfigurationOfOtherProcessingInstructions(): void
+    {
+        $pageUrlBuilder = $this->createMock(PageUrlBuilder::class);
+        $pageUrlBuilder->expects(self::never())->method('buildUrl');
+        $run = new CrawlRun(1_000_000, 30, CrawlRunMode::AddToQueue, processingInstructions: ['tx_b']);
+
+        $urls = $this->createSubjectForAddUrlsOfConfiguration(
+            sitemapUrlBuilder: $this->createSitemapUrlBuilder(pageUrlBuilder: $pageUrlBuilder),
+        )->addUrlsOfConfiguration($this->getSitemapConfiguration('', [
+            'procInstrFilter' => 'tx_a',
+        ]), [
+            'uid' => 1,
+        ], $run);
+
+        self::assertSame([], $urls);
+    }
+
+    #[Test]
+    public function addUrlDispatchesMessageWithGivenPriority(): void
+    {
+        $queueRepository = $this->createStub(QueueRepository::class);
+        $queueRepository->method('findPendingDuplicateQueueIds')->willReturn([]);
+        $queueRepository->method('add')->willReturn(25);
+        $crawlUrlMessageDispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
+        $crawlUrlMessageDispatcher->expects(self::once())->method('dispatch')
+            ->with(new CrawlUrlMessage(25), 5, 0, CrawlPriority::High);
+
+        $this->createSubjectForAddUrlsOfConfiguration(
+            queueRepository: $queueRepository,
+            crawlUrlMessageDispatcher: $crawlUrlMessageDispatcher,
+        )->addUrl(
+            new CrawlRun(1_000_000, 30, CrawlRunMode::AddToQueue),
+            5,
+            'https://example.com/',
+            $this->getConfiguration([]),
+            1_000_000,
+            priority: CrawlPriority::High
+        );
+    }
+
     private function createSubjectForAddUrlsOfConfiguration(
         ?PageUrlBuilder $pageUrlBuilder = null,
         ?QueueRepository $queueRepository = null,
         ?EventDispatcherInterface $eventDispatcher = null,
         ?CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher = null,
         bool $enableTimeslot = true,
+        ?SitemapUrlBuilder $sitemapUrlBuilder = null,
     ): QueueEntryWriter {
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['ddmmyy'] = 'Y-m-d';
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['hhmm'] = 'H:i';
@@ -538,7 +699,35 @@ class QueueEntryWriterTest extends UnitTestCase
             $crawlUrlMessageDispatcher ?? $this->createStub(CrawlUrlMessageDispatcher::class),
             $extensionConfigurationProvider,
             new FrozenClock(1_000_000),
+            $sitemapUrlBuilder ?? $this->createSitemapUrlBuilder(),
         );
+    }
+
+    /**
+     * A sitemap URL builder for pages without site, whose root page has the given URL
+     */
+    private function createSitemapUrlBuilder(
+        ?UriInterface $rootPageUrl = null,
+        ?PageUrlBuilder $pageUrlBuilder = null
+    ): SitemapUrlBuilder {
+        if (!$pageUrlBuilder instanceof PageUrlBuilder) {
+            $pageUrlBuilder = $this->createStub(PageUrlBuilder::class);
+            $pageUrlBuilder->method('buildUrl')->willReturn($rootPageUrl ?? new Uri('https://example.com/'));
+        }
+        $siteMatcher = $this->createStub(SiteMatcher::class);
+        $siteMatcher->method('matchByPageId')->willReturn(new NullSite());
+        return new SitemapUrlBuilder($pageUrlBuilder, $siteMatcher);
+    }
+
+    private function getSitemapConfiguration(
+        string $sitemapUrl = '',
+        array $additionalSettings = []
+    ): CrawlerConfiguration {
+        return new CrawlerConfiguration([
+            'key' => 'sitemap',
+            'sitemapUrl' => $sitemapUrl,
+            ...$additionalSettings,
+        ], queryStrings: ['?id=1']);
     }
 
     private function getConfiguration(

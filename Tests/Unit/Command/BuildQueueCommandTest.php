@@ -35,6 +35,7 @@ use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Service\PageUrlBuilder;
+use AOE\Crawler\Sitemap\SitemapUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\CrawlResult;
@@ -58,6 +59,7 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Imaging\IconFactory;
+use TYPO3\CMS\Core\Routing\SiteMatcher;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -617,6 +619,7 @@ final class BuildQueueCommandTest extends UnitTestCase
             UrlListEntry::scheduled('https://example.com/?L=0', $scheduledTime),
             UrlListEntry::alreadyInQueue('https://example.com/?L=1', $scheduledTime),
             UrlListEntry::alreadyInRun('https://example.com/?L=2'),
+            UrlListEntry::sitemap('https://example.com/sitemap.xml', $scheduledTime),
         ]);
         $output = new MessageRecordingOutput(decorated: true);
 
@@ -627,6 +630,7 @@ final class BuildQueueCommandTest extends UnitTestCase
             '<info>[2026-11-27 10:00] https://example.com/?L=0</info>',
             '<info>[2026-11-27 10:00] https://example.com/?L=1 (URL already existed)</info>',
             '<info>https://example.com/?L=2</info>',
+            '<info>[2026-11-27 10:00] Sitemap: https://example.com/sitemap.xml</info>',
         ], $output->lines);
     }
 
@@ -943,6 +947,7 @@ final class BuildQueueCommandTest extends UnitTestCase
                 $this->createStub(CrawlUrlMessageDispatcher::class),
                 $extensionConfigurationProvider,
                 $clock,
+                new SitemapUrlBuilder($pageUrlBuilder, $this->createStub(SiteMatcher::class)),
             ),
         );
     }

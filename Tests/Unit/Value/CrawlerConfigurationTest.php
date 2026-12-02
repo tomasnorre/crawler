@@ -65,6 +65,21 @@ final class CrawlerConfigurationTest extends UnitTestCase
         self::assertSame(0, $configuration->getForceSsl());
         self::assertSame('', $configuration->getUserGroups());
         self::assertSame('', $configuration->getExclude());
+        self::assertNull($configuration->getSitemapUrl());
+    }
+
+    #[Test]
+    public function sitemapUrlIsReturnedForSitemapConfigurations(): void
+    {
+        self::assertSame('', (new CrawlerConfiguration([
+            'sitemapUrl' => '',
+        ]))->getSitemapUrl());
+        self::assertSame('/news.xml', (new CrawlerConfiguration([
+            'sitemapUrl' => '/news.xml',
+        ]))->getSitemapUrl());
+        self::assertNull((new CrawlerConfiguration([
+            'sitemapUrl' => 1,
+        ]))->getSitemapUrl());
     }
 
     #[Test]

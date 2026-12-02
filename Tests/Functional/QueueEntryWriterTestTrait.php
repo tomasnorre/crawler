@@ -29,6 +29,7 @@ use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Service\PageTSconfigModifier;
 use AOE\Crawler\Service\PageUrlBuilder;
+use AOE\Crawler\Sitemap\SitemapUrlBuilder;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use TYPO3\CMS\Core\Clock\SystemClock;
@@ -53,6 +54,7 @@ trait QueueEntryWriterTestTrait
             new CrawlUrlMessageDispatcher($messageBus, $this->get(ConnectionPool::class)),
             $this->get(ExtensionConfigurationProvider::class),
             $clock ?? new SystemClock(),
+            $this->get(SitemapUrlBuilder::class),
         );
     }
 

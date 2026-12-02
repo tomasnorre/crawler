@@ -27,6 +27,7 @@ use AOE\Crawler\Queue\PageEnqueuer;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageUrlBuilder;
+use AOE\Crawler\Sitemap\SitemapUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueEntry;
@@ -35,6 +36,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Routing\SiteMatcher;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(PageEnqueuer::class)]
@@ -159,6 +161,7 @@ class PageEnqueuerTest extends UnitTestCase
             $this->createStub(CrawlUrlMessageDispatcher::class),
             $extensionConfigurationProvider,
             new FrozenClock(1_000_000),
+            new SitemapUrlBuilder($pageUrlBuilder, $this->createStub(SiteMatcher::class)),
         );
     }
 }
