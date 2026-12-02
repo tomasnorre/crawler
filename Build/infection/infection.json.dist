@@ -1,16 +1,16 @@
 {
     "source": {
         "directories": [
-            "Classes"
+            "../../Classes"
         ],
         "excludes": [
-            "Api",
-            "Hooks/IndexedSearchCrawlerHook.php",
-            "Utility/SignalSlotUtility.php"
+            "../../Api",
+            "../../Hooks/IndexedSearchCrawlerHook.php",
+            "../../Utility/SignalSlotUtility.php"
         ]
     },
     "phpUnit": {
-        "configDir": "Tests\/"
+        "configDir": "..\/..\/Tests\/"
     },
     "minMsi": 76,
     "minCoveredMsi": 99,

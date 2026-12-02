@@ -139,7 +139,6 @@
             "rm -rf Build",
             "rm -rf Tests/",
             "rm -f .gitignore",
-            "rm -f infection.json.dist",
             "rm -f Build/rector/rector-ci.php",
             "rm -f crowdin.yml"
         ],
@@ -197,7 +196,7 @@
         ],
         "test:mutation": [
             "[ -e .Build/bin/infection ] || composer update",
-            "XDEBUG_MODE=coverage .Build/bin/infection --threads=8 --filter=Classes --with-uncovered"
+            "XDEBUG_MODE=coverage .Build/bin/infection run --filter=Classes --with-uncovered -c Build/infection/infection.json.dist "
         ],
         "test:reset-vars": [
             "export typo3DatabaseName=''",
