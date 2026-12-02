@@ -38,7 +38,7 @@ Crawls the TYPO3 page tree for cache warmup, indexing and publishing.
   `ConnectionPool` for database access. Only add a new package when TYPO3 Core offers nothing suitable.
   Packages the code uses directly stay listed in `composer.json`, even when TYPO3 Core already requires them
 - Keep methods small: cognitive complexity is checked by PHPStan
-- Don't add new entries to `phpstan-baseline.neon` or `psalm-baseline.xml`; fix the code instead.
+- Don't add new entries to `phpstan-baseline.neon` or `Build/psalm/psalm-baseline.xml`; fix the code instead.
   Shrinking the baselines is welcome.
 
 ## Commands
