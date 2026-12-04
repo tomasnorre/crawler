@@ -235,7 +235,7 @@ class QueueRepository implements LoggerAwareInterface
                 $queryBuilder
                     ->where($queryBuilder->expr()->lte('scheduled', $currentTime));
             }
-        } elseif ($timestamp > $currentTime) {
+        } else {
             // entry with a timestamp in the future need to have the same schedule time
             $queryBuilder
                 ->where($queryBuilder->expr()->eq('scheduled', $timestamp));

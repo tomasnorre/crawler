@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
+use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\Config\RectorConfig;
 use Rector\Core\Configuration\Option;
 use Rector\DeadCode\Rector\Property\RemoveSetterOnlyPropertyAndMethodCallRector;
@@ -29,7 +30,8 @@ return RectorConfig::configure()
         ReadOnlyClassRector::class => null,
         InlineArrayReturnAssignRector::class => [
             BASE_DIR . '/Classes/Service/ConfigurationService.php',
-        ]
+        ],
+        InlineIfToExplicitIfRector::class => null,
     ])
     ->withAutoloadPaths([
         BASE_DIR . '/Classes'
