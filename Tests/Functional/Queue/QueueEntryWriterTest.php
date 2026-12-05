@@ -32,7 +32,6 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 #[CoversClass(QueueEntryWriter::class)]
@@ -141,7 +140,7 @@ class QueueEntryWriterTest extends FunctionalTestCase
             'name' => 'Crawler',
         ], 5, setId: 42);
 
-        $queueEntry = GeneralUtility::makeInstance(QueueRepository::class)->getQueueEntriesByQid($queueId, true);
+        $queueEntry = $this->get(QueueRepository::class)->getQueueEntriesByQid($queueId, true);
         self::assertSame(5, $queueEntry?->pageId);
         self::assertSame(42, $queueEntry->setId);
         self::assertSame(1_000_000, $queueEntry->scheduled);

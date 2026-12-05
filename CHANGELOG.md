@@ -43,6 +43,8 @@
 * `PageService` requires the `EventDispatcher` in its constructor
 * `PageService` requires the `PageRootlineProvider` in its constructor
 * `QueueRepository` requires the `ConnectionPool` in its constructor
+* `DataHandlerHook` requires the `PageRepository`, `QueueRepository` and `QueueService` in its constructor
+* `FlushQueueCommand` requires the `QueueRepository` in its constructor
 * The extension setting `frontendBasePath` no longer falls back to `config.absRefPrefix`, it defaults to `/`
 * `ExtensionConfigurationProvider::getExtensionSettings()` returns the extension settings as `AOE\Crawler\Configuration\ExtensionSettings` with typed properties, missing or invalid settings get the defaults of `ext_conf_template.txt`
 * !!! `AfterUrlCrawledEvent::getResult()` returns the crawl result as `AOE\Crawler\Value\CrawlResult` instead of an array with the JSON encoded result in `content`
@@ -79,6 +81,9 @@
 ### Removed
 * Command `crawler:processQueue`, use `messenger:consume crawler_high crawler crawler_low`
 * Backend module "Process" view and AJAX route `crawler_process_status`
+* `DataHandlerHook::getQueueRepository()`
+* `DataHandlerHook::getQueueService()`
+* `DataHandlerHook::getPageRepository()`
 * Table `tx_crawler_process` and columns `process_id`, `process_id_completed`, `process_scheduled` of `tx_crawler_queue`
 * Extension settings `sleepTime`, `sleepAfterFinish`, `countInARun`, `processLimit`, `processMaxRunTime`, `purgeQueueDays`, `processDebug`, `processVerbose`
 * Hooks `cli_hooks` and `refresh_hooks`

@@ -50,7 +50,7 @@ class QueueRepositoryTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/../../Fixtures/tx_crawler_queue.csv');
         $this->importCSVDataSet(__DIR__ . '/../../Fixtures/pages.csv');
 
-        $this->subject = GeneralUtility::makeInstance(QueueRepository::class);
+        $this->subject = $this->get(QueueRepository::class);
     }
 
     #[Test]
@@ -182,7 +182,7 @@ class QueueRepositoryTest extends FunctionalTestCase
     #[Test]
     public function flushQueue(QueueFilter $queueFilter, int $expected): void
     {
-        $queryRepository = GeneralUtility::makeInstance(QueueRepository::class);
+        $queryRepository = $this->get(QueueRepository::class);
         $this->subject->flushQueue($queueFilter);
 
         self::assertCount($expected, $queryRepository->findAll());

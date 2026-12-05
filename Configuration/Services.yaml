@@ -87,8 +87,8 @@ services:
     AOE\Crawler\Service\QueueService:
         public: true
 
-    # Public, because DataHandlerHook and FlushQueueCommand still get it with GeneralUtility::makeInstance()
-    AOE\Crawler\Domain\Repository\QueueRepository:
+    # Public, because TYPO3 creates hooks with GeneralUtility::makeInstance()
+    AOE\Crawler\Hooks\DataHandlerHook:
         public: true
 
     AOE\Crawler\QueueExecutor:

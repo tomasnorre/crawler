@@ -47,7 +47,7 @@ trait QueueEntryWriterTestTrait
         ?ClockInterface $clock = null,
     ): QueueEntryWriter {
         return new QueueEntryWriter(
-            $queueRepository ?? GeneralUtility::makeInstance(QueueRepository::class),
+            $queueRepository ?? $this->get(QueueRepository::class),
             GeneralUtility::makeInstance(EventDispatcher::class),
             GeneralUtility::makeInstance(UrlService::class),
             GeneralUtility::makeInstance(ProcessInstructionService::class),

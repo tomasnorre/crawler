@@ -26,7 +26,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal since v12.0.0
@@ -36,6 +35,12 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 #[AsCommand(name: 'crawler:flushQueue', description: 'Remove queue entries and perform a cleanup',)]
 class FlushQueueCommand extends Command
 {
+    public function __construct(
+        private readonly QueueRepository $queueRepository
+    ) {
+        parent::__construct();
+    }
+
     #[\Override]
     protected function configure(): void
     {
@@ -74,9 +79,7 @@ It will remove queue entries and perform a cleanup.' . chr(10) . chr(10) .
     {
         $queueFilter = new QueueFilter((new TypedInput($input))->getStringArgument('mode'));
 
-        $queueRepository = GeneralUtility::makeInstance(QueueRepository::class);
-
-        $queueRepository->flushQueue($queueFilter);
+        $this->queueRepository->flushQueue($queueFilter);
         $output->writeln(match ((string) $queueFilter) {
             'all' => '<info>All entries in Crawler queue have been flushed</info>',
             default => '<info>All entries in Crawler queue with status "' . $queueFilter . '" have been flushed</info>',

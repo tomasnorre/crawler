@@ -25,7 +25,6 @@ use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Tester\CommandTester;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 class FlushQueueCommandTest extends FunctionalTestCase
@@ -46,9 +45,9 @@ class FlushQueueCommandTest extends FunctionalTestCase
         $this->setupBackendRequest();
 
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_crawler_queue.csv');
-        $this->queueRepository = GeneralUtility::makeInstance(QueueRepository::class);
+        $this->queueRepository = $this->get(QueueRepository::class);
 
-        $command = new FlushQueueCommand();
+        $command = $this->get(FlushQueueCommand::class);
         $this->commandTester = new CommandTester($command);
     }
 
