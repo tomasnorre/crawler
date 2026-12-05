@@ -29,6 +29,22 @@ Crawls the TYPO3 page tree for cache warmup, indexing and publishing.
 - DI is configured in `Configuration/Services.yaml`.
 - `.devbox/` – DDEV setup for local development and acceptance tests.
 
+## Readability
+
+Readability is the number 1 priority. Code is read far more often than it is written, so write it for the next
+person who reads it, not for the compiler or for cleverness.
+
+- Use simple, descriptive names that say what a thing is or does, fx. `$pageUid` instead of `$id`,
+  `findPagesToCrawl()` instead of `process()`. Avoid abbreviations and single-letter names (loop counters excepted)
+- Name methods after what they return or do: `getX()`/`findX()` return something, `isX()`/`hasX()` return a bool,
+  verbs like `addToQueue()` change state
+- Prefer plain, explicit code over clever code: no nested ternaries, no deep nesting, early returns over `else`
+  chains, one thing per line
+- Prefer value objects and enums over magic strings, integers and loosely shaped arrays
+- A comment explains *why*, the code itself explains *what*. If code needs a comment to explain what it does,
+  rename or extract instead
+- When readability and brevity conflict, choose readability
+
 ## Style
 
 - `declare(strict_types=1);` in every PHP file
