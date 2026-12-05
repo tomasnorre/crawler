@@ -19,6 +19,7 @@ namespace AOE\Crawler\Tests\Unit\Service;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Domain\Repository\ConfigurationRepository;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\ExcludeStringExpander;
@@ -27,6 +28,7 @@ use AOE\Crawler\Service\UrlService;
 use Psr\Container\ContainerInterface;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Authentication\GroupResolver;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\TypoScript\Tokenizer\LosslessTokenizer;
 use TYPO3\CMS\Core\TypoScript\TypoScriptStringFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -110,6 +112,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $groupResolver,
             new ParameterExpander(),
             new ExcludeStringExpander(),
+            $this->createExtensionConfigurationProvider(),
         );
 
         $result = $subject->getConfigurationFromDatabase(5, []);
@@ -185,6 +188,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $this->createStub(GroupResolver::class),
             new ParameterExpander(),
             new ExcludeStringExpander(),
+            $this->createExtensionConfigurationProvider(),
         );
 
         self::assertEquals(
@@ -862,6 +866,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $groupResolver ?? $this->createStub(GroupResolver::class),
             new ParameterExpander(),
             new ExcludeStringExpander(),
+            $this->createExtensionConfigurationProvider(),
         );
     }
 
@@ -884,5 +889,13 @@ class ConfigurationServiceTest extends UnitTestCase
                 ],
             ],
         ];
+    }
+
+    /**
+     * Reads the extension settings from $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler']
+     */
+    private function createExtensionConfigurationProvider(): ExtensionConfigurationProvider
+    {
+        return new ExtensionConfigurationProvider(new ExtensionConfiguration());
     }
 }

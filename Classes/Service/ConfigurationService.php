@@ -43,10 +43,9 @@ class ConfigurationService
         private readonly GroupResolver $groupResolver,
         private readonly ParameterExpander $parameterExpander,
         private readonly ExcludeStringExpander $excludeStringExpander,
+        ExtensionConfigurationProvider $extensionConfigurationProvider,
     ) {
-        $this->extensionSettings = GeneralUtility::makeInstance(
-            ExtensionConfigurationProvider::class
-        )->getExtensionSettings();
+        $this->extensionSettings = $extensionConfigurationProvider->getExtensionSettings();
     }
 
     /**

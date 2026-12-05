@@ -28,7 +28,6 @@ use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExistException;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(ExtensionConfigurationProvider::class)]
@@ -37,23 +36,23 @@ class ExtensionConfigurationProviderTest extends UnitTestCase
     #[Test]
     public function getExtensionSettingsReturnsSettingsOfExtensionConfiguration(): void
     {
-        $this->addExtensionConfiguration([
+        $subject = new ExtensionConfigurationProvider($this->createExtensionConfiguration([
             'crawlHiddenPages' => '1',
             'maxCompileUrls' => '42',
-        ]);
+        ]));
 
         self::assertEquals(
             new ExtensionSettings(crawlHiddenPages: true, maxCompileUrls: 42),
-            (new ExtensionConfigurationProvider())->getExtensionSettings()
+            $subject->getExtensionSettings()
         );
     }
 
     #[Test]
     public function getExtensionSettingsReturnsDefaultsIfConfigurationIsNoArray(): void
     {
-        $this->addExtensionConfiguration('1');
+        $subject = new ExtensionConfigurationProvider($this->createExtensionConfiguration('1'));
 
-        self::assertEquals(new ExtensionSettings(), (new ExtensionConfigurationProvider())->getExtensionSettings());
+        self::assertEquals(new ExtensionSettings(), $subject->getExtensionSettings());
     }
 
     public static function configurationExceptionDataProvider(): iterable
@@ -71,10 +70,9 @@ class ExtensionConfigurationProviderTest extends UnitTestCase
     public function getExtensionSettingsLogsErrorAndReturnsDefaultsIfExtensionIsNotConfigured(
         \Exception $exception
     ): void {
-        $this->addFailingExtensionConfiguration($exception);
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('error')->with('Not configured');
-        $subject = new ExtensionConfigurationProvider();
+        $subject = new ExtensionConfigurationProvider($this->createFailingExtensionConfiguration($exception));
         $subject->setLogger($logger);
 
         self::assertEquals(new ExtensionSettings(), $subject->getExtensionSettings());
@@ -83,24 +81,24 @@ class ExtensionConfigurationProviderTest extends UnitTestCase
     #[Test]
     public function getExtensionSettingsWithoutLoggerReturnsDefaultsIfExtensionIsNotConfigured(): void
     {
-        $this->addFailingExtensionConfiguration(
+        $subject = new ExtensionConfigurationProvider($this->createFailingExtensionConfiguration(
             new ExtensionConfigurationExtensionNotConfiguredException('Not configured', 1_764_300_002)
-        );
+        ));
 
-        self::assertEquals(new ExtensionSettings(), (new ExtensionConfigurationProvider())->getExtensionSettings());
+        self::assertEquals(new ExtensionSettings(), $subject->getExtensionSettings());
     }
 
-    private function addFailingExtensionConfiguration(\Exception $exception): void
+    private function createFailingExtensionConfiguration(\Exception $exception): ExtensionConfiguration
     {
         $extensionConfiguration = $this->createStub(ExtensionConfiguration::class);
         $extensionConfiguration->method('get')->willThrowException($exception);
-        GeneralUtility::addInstance(ExtensionConfiguration::class, $extensionConfiguration);
+        return $extensionConfiguration;
     }
 
-    private function addExtensionConfiguration(mixed $configuration): void
+    private function createExtensionConfiguration(mixed $configuration): ExtensionConfiguration
     {
         $extensionConfiguration = $this->createMock(ExtensionConfiguration::class);
         $extensionConfiguration->expects(self::once())->method('get')->with('crawler')->willReturn($configuration);
-        GeneralUtility::addInstance(ExtensionConfiguration::class, $extensionConfiguration);
+        return $extensionConfiguration;
     }
 }

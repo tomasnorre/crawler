@@ -33,6 +33,7 @@ class PageService
     public function __construct(
         private readonly EventDispatcher $eventDispatcher,
         private readonly PageRootlineProvider $pageRootlineProvider,
+        private readonly ExtensionConfigurationProvider $extensionConfigurationProvider,
     ) {
     }
 
@@ -44,9 +45,7 @@ class PageService
      */
     public function checkIfPageShouldBeSkipped(array $pageRow): false|string
     {
-        $extensionSettings = GeneralUtility::makeInstance(
-            ExtensionConfigurationProvider::class
-        )->getExtensionSettings();
+        $extensionSettings = $this->extensionConfigurationProvider->getExtensionSettings();
 
         // if page is hidden
         if (!$extensionSettings->crawlHiddenPages && ($pageRow['hidden'] ?? false)) {

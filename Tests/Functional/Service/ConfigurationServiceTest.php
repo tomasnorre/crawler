@@ -19,6 +19,7 @@ namespace AOE\Crawler\Tests\Functional\Service;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Domain\Repository\ConfigurationRepository;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\ExcludeStringExpander;
@@ -48,6 +49,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
             $this->createStub(GroupResolver::class),
             new ParameterExpander(),
             new ExcludeStringExpander(),
+            $this->get(ExtensionConfigurationProvider::class),
         );
     }
 
@@ -128,6 +130,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
             GeneralUtility::makeInstance(GroupResolver::class),
             new ParameterExpander(),
             new ExcludeStringExpander(),
+            $this->get(ExtensionConfigurationProvider::class),
         );
 
         $configurations = $configurationService->getConfigurationFromDatabase(1, []);
