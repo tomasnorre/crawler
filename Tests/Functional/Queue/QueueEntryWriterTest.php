@@ -19,6 +19,7 @@ namespace AOE\Crawler\Tests\Functional\Queue;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
@@ -72,7 +73,7 @@ class QueueEntryWriterTest extends FunctionalTestCase
         $mockedQueueRepository = $this->getAccessibleMock(
             QueueRepository::class,
             ['getDuplicateQueueItemsIfExists'],
-            [$this->get(ConnectionPool::class)]
+            [$this->get(ConnectionPool::class), $this->get(ExtensionConfigurationProvider::class)]
         );
 
         $mockedQueueRepository->method('getDuplicateQueueItemsIfExists')->willReturn($mockedDuplicateRowResult);
@@ -99,7 +100,7 @@ class QueueEntryWriterTest extends FunctionalTestCase
         $mockedQueueRepository = $this->getAccessibleMock(
             QueueRepository::class,
             ['getDuplicateQueueItemsIfExists'],
-            [$this->get(ConnectionPool::class)]
+            [$this->get(ConnectionPool::class), $this->get(ExtensionConfigurationProvider::class)]
         );
         $mockedQueueRepository->method('getDuplicateQueueItemsIfExists')->willReturn([]);
 

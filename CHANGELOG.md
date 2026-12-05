@@ -43,6 +43,7 @@
 * `PageService` requires the `EventDispatcher` in its constructor
 * `PageService` requires the `PageRootlineProvider` in its constructor
 * `QueueRepository` requires the `ConnectionPool` in its constructor
+* `QueueRepository` requires the `ExtensionConfigurationProvider` in its constructor
 * `DataHandlerHook` requires the `PageRepository`, `QueueRepository` and `QueueService` in its constructor
 * `FlushQueueCommand` requires the `QueueRepository` in its constructor
 * The extension setting `frontendBasePath` no longer falls back to `config.absRefPrefix`, it defaults to `/`
