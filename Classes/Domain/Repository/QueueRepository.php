@@ -39,6 +39,11 @@ class QueueRepository implements LoggerAwareInterface
 
     final public const TABLE_NAME = 'tx_crawler_queue';
 
+    public function __construct(
+        private readonly ConnectionPool $connectionPool
+    ) {
+    }
+
     /**
      * Inserts a queue record and returns its uid (qid).
      *
@@ -46,7 +51,7 @@ class QueueRepository implements LoggerAwareInterface
      */
     public function add(array $fieldArray): int
     {
-        $connection = GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable(self::TABLE_NAME);
+        $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
         $connection->insert(self::TABLE_NAME, $fieldArray);
         return (int) $connection->lastInsertId();
     }
@@ -56,7 +61,7 @@ class QueueRepository implements LoggerAwareInterface
      */
     public function update(int $queueId, array $fieldArray): void
     {
-        GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable(self::TABLE_NAME)
+        $this->connectionPool->getConnectionForTable(self::TABLE_NAME)
             ->update(self::TABLE_NAME, $fieldArray, [
                 'qid' => $queueId,
             ]);
@@ -67,7 +72,7 @@ class QueueRepository implements LoggerAwareInterface
      */
     public function getQueueEntriesByQid(int $queueId, bool $force): ?QueueEntry
     {
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
 
         $queryBuilder
             ->select('*')
@@ -93,7 +98,7 @@ class QueueRepository implements LoggerAwareInterface
     ): bool {
         $isPageInQueue = false;
 
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $statement = $queryBuilder
             ->from(self::TABLE_NAME)
             ->count('*')
@@ -150,7 +155,7 @@ class QueueRepository implements LoggerAwareInterface
         $now = time();
         $condition = '(exec_time<>0 AND exec_time<' . ($now - $processedAgeInSeconds) . ') OR scheduled<=' . ($now - $scheduledAgeInSeconds);
 
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $del = $queryBuilder
             ->delete(self::TABLE_NAME)
             ->where($condition)->executeStatement();
@@ -169,7 +174,7 @@ class QueueRepository implements LoggerAwareInterface
         int $uid,
         string $configurationHash
     ): bool {
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $noUnprocessedQueueEntriesFound = true;
 
         $result = $queryBuilder
@@ -198,7 +203,7 @@ class QueueRepository implements LoggerAwareInterface
      */
     public function flushQueue(QueueFilter $queueFilter): void
     {
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
 
         $this->addQueueFilterRestriction($queryBuilder, $queueFilter);
 
@@ -219,7 +224,7 @@ class QueueRepository implements LoggerAwareInterface
     ): array {
         $rows = [];
 
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $queryBuilder
             ->select('qid')
             ->from(self::TABLE_NAME);
@@ -270,7 +275,7 @@ class QueueRepository implements LoggerAwareInterface
      */
     public function getQueueEntriesForPageId(int $id, int $itemsPerPage, QueueFilter $queueFilter): array
     {
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $queryBuilder
             ->select('*')
             ->from(self::TABLE_NAME)
@@ -313,7 +318,7 @@ class QueueRepository implements LoggerAwareInterface
      */
     public function findAll(): array
     {
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(self::TABLE_NAME);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $queryBuilder
             ->select('*')
             ->from(self::TABLE_NAME);

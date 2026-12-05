@@ -87,6 +87,10 @@ services:
     AOE\Crawler\Service\QueueService:
         public: true
 
+    # Public, because DataHandlerHook and FlushQueueCommand still get it with GeneralUtility::makeInstance()
+    AOE\Crawler\Domain\Repository\QueueRepository:
+        public: true
+
     AOE\Crawler\QueueExecutor:
         arguments:
             $crawlStrategyFactory: '@AOE\Crawler\CrawlStrategy\CrawlStrategyFactory'

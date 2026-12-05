@@ -31,6 +31,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -71,7 +72,8 @@ class QueueEntryWriterTest extends FunctionalTestCase
     ): void {
         $mockedQueueRepository = $this->getAccessibleMock(
             QueueRepository::class,
-            ['getDuplicateQueueItemsIfExists']
+            ['getDuplicateQueueItemsIfExists'],
+            [$this->get(ConnectionPool::class)]
         );
 
         $mockedQueueRepository->method('getDuplicateQueueItemsIfExists')->willReturn($mockedDuplicateRowResult);
@@ -95,7 +97,11 @@ class QueueEntryWriterTest extends FunctionalTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function addUrlDelaysMessageForEntriesScheduledInTheFuture(): void
     {
-        $mockedQueueRepository = $this->getAccessibleMock(QueueRepository::class, ['getDuplicateQueueItemsIfExists']);
+        $mockedQueueRepository = $this->getAccessibleMock(
+            QueueRepository::class,
+            ['getDuplicateQueueItemsIfExists'],
+            [$this->get(ConnectionPool::class)]
+        );
         $mockedQueueRepository->method('getDuplicateQueueItemsIfExists')->willReturn([]);
 
         $messageBus = $this->createMock(MessageBusInterface::class);
