@@ -922,28 +922,28 @@ final class BuildQueueCommandTest extends UnitTestCase
         bool $cleanUpOldQueueEntries = false,
         bool $readsPageTree = true
     ): CommandTester {
-        $this->addInstancesForExecution($cleanUpOldQueueEntries, $readsPageTree);
+        $this->addInstancesForExecution($readsPageTree);
 
-        return new CommandTester($this->createCommand());
+        return new CommandTester($this->createCommand($cleanUpOldQueueEntries));
     }
 
     /**
      * Adds the instances one execution of the command creates with GeneralUtility::makeInstance()
      */
-    private function addInstancesForExecution(bool $cleanUpOldQueueEntries = false, bool $readsPageTree = true): void
+    private function addInstancesForExecution(bool $readsPageTree = true): void
     {
-        $extensionConfigurationProvider = $this->createStub(ExtensionConfigurationProvider::class);
-        $extensionConfigurationProvider->method('getExtensionSettings')->willReturn(
-            new ExtensionSettings(cleanUpOldQueueEntries: $cleanUpOldQueueEntries)
-        );
-        GeneralUtility::addInstance(ExtensionConfigurationProvider::class, $extensionConfigurationProvider);
         if ($readsPageTree) {
             GeneralUtility::addInstance(PageTreeView::class, $this->pageTree);
         }
     }
 
-    private function createCommand(): BuildQueueCommand
+    private function createCommand(bool $cleanUpOldQueueEntries = false): BuildQueueCommand
     {
+        $extensionConfigurationProvider = $this->createStub(ExtensionConfigurationProvider::class);
+        $extensionConfigurationProvider->method('getExtensionSettings')->willReturn(
+            new ExtensionSettings(cleanUpOldQueueEntries: $cleanUpOldQueueEntries)
+        );
+
         $clock = new FrozenClock(self::NOW);
         $pageService = $this->createStub(PageService::class);
         $pageService->method('getExclusionReason')->willReturn(false);
@@ -957,6 +957,7 @@ final class BuildQueueCommandTest extends UnitTestCase
             $this->createPageTreeUrlCollector($clock),
             new CrawlUrlHandler($this->queueRepository, $this->queueExecutor, $eventDispatcher, $clock, $pageService),
             $clock,
+            $extensionConfigurationProvider,
         );
     }
 

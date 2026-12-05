@@ -21,14 +21,15 @@ namespace AOE\Crawler\Tests\Functional\Configuration;
 
 use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Configuration\ExtensionSettings;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 class ExtensionConfigurationProviderTest extends FunctionalTestCase
 {
     public function testExceptionIsThrownAndCatchedIfExtensionNotLoaded(): void
     {
-        $subject = GeneralUtility::makeInstance(ExtensionConfigurationProvider::class);
+        // The crawler extension is not loaded here, so its services are not in the container
+        $subject = new ExtensionConfigurationProvider($this->get(ExtensionConfiguration::class));
 
         self::assertEquals(new ExtensionSettings(), $subject->getExtensionSettings());
     }

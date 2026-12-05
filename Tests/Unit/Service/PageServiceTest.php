@@ -26,6 +26,7 @@ use AOE\Crawler\Service\PageService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -76,7 +77,11 @@ class PageServiceTest extends UnitTestCase
         $mockedEventDispatcher = $this->createStub(EventDispatcher::class);
         $mockedEventDispatcher->method('dispatch')->willReturn($modifySkipPageEvent);
 
-        $this->subject = new PageService($mockedEventDispatcher, $this->createPageRootlineProviderStub());
+        $this->subject = new PageService(
+            $mockedEventDispatcher,
+            $this->createPageRootlineProviderStub(),
+            $this->createExtensionConfigurationProvider()
+        );
     }
 
     #[DataProvider('checkIfPageShouldBeSkippedDataProvider')]
@@ -262,7 +267,11 @@ class PageServiceTest extends UnitTestCase
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
         $eventDispatcher = $this->createMock(EventDispatcher::class);
         $eventDispatcher->expects(self::never())->method('dispatch');
-        $subject = new PageService($eventDispatcher, $this->createPageRootlineProviderStub());
+        $subject = new PageService(
+            $eventDispatcher,
+            $this->createPageRootlineProviderStub(),
+            $this->createExtensionConfigurationProvider()
+        );
 
         self::assertSame(
             'Because page is excluded from crawling',
@@ -284,7 +293,11 @@ class PageServiceTest extends UnitTestCase
         $modifySkipPageEvent->setSkipped(false);
         $eventDispatcher = $this->createStub(EventDispatcher::class);
         $eventDispatcher->method('dispatch')->willReturn($modifySkipPageEvent);
-        $subject = new PageService($eventDispatcher, $pageRootlineProvider);
+        $subject = new PageService(
+            $eventDispatcher,
+            $pageRootlineProvider,
+            $this->createExtensionConfigurationProvider()
+        );
 
         self::assertFalse($subject->checkIfPageShouldBeSkipped($pageRow));
     }
@@ -322,5 +335,13 @@ class PageServiceTest extends UnitTestCase
             }
         );
         return $pageRootlineProvider;
+    }
+
+    /**
+     * Reads the extension settings from $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler']
+     */
+    private function createExtensionConfigurationProvider(): ExtensionConfigurationProvider
+    {
+        return new ExtensionConfigurationProvider(new ExtensionConfiguration());
     }
 }

@@ -24,7 +24,6 @@ use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExistException;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal since v9.2.5
@@ -33,13 +32,18 @@ class ExtensionConfigurationProvider implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
+    public function __construct(
+        private readonly ExtensionConfiguration $extensionConfiguration
+    ) {
+    }
+
     /**
      * The extension settings, with defaults for missing or invalid values
      */
     public function getExtensionSettings(): ExtensionSettings
     {
         try {
-            $settings = GeneralUtility::makeInstance(ExtensionConfiguration::class)->get('crawler');
+            $settings = $this->extensionConfiguration->get('crawler');
         } catch (ExtensionConfigurationExtensionNotConfiguredException|ExtensionConfigurationPathDoesNotExistException $e) {
             $this->logger?->error($e->getMessage());
             $settings = [];

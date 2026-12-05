@@ -60,6 +60,7 @@ class BuildQueueCommand extends Command
         private readonly PageTreeUrlCollector $pageTreeUrlCollector,
         private readonly CrawlUrlHandler $crawlUrlHandler,
         private readonly ClockInterface $clock,
+        private readonly ExtensionConfigurationProvider $extensionConfigurationProvider,
     ) {
         parent::__construct();
     }
@@ -133,9 +134,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
         $typedInput = new TypedInput($input);
         $mode = $typedInput->getStringOption('mode', 'queue');
 
-        $extensionSettings = GeneralUtility::makeInstance(
-            ExtensionConfigurationProvider::class
-        )->getExtensionSettings();
+        $extensionSettings = $this->extensionConfigurationProvider->getExtensionSettings();
 
         $pageId = MathUtility::forceIntegerInRange($typedInput->getIntArgument('page'), 0);
         if ($pageId === 0 || empty($this->pageRepository->getPage($pageId))) {
