@@ -28,7 +28,6 @@ use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal since v9.2.5
@@ -40,7 +39,8 @@ class QueueRepository implements LoggerAwareInterface
     final public const TABLE_NAME = 'tx_crawler_queue';
 
     public function __construct(
-        private readonly ConnectionPool $connectionPool
+        private readonly ConnectionPool $connectionPool,
+        private readonly ExtensionConfigurationProvider $extensionConfigurationProvider
     ) {
     }
 
@@ -145,9 +145,7 @@ class QueueRepository implements LoggerAwareInterface
      */
     public function cleanUpOldQueueEntries(): void
     {
-        $extensionSettings = GeneralUtility::makeInstance(
-            ExtensionConfigurationProvider::class
-        )->getExtensionSettings();
+        $extensionSettings = $this->extensionConfigurationProvider->getExtensionSettings();
         // 24*60*60 Seconds in 24 hours
         $processedAgeInSeconds = $extensionSettings->cleanUpProcessedAge * 86400;
         $scheduledAgeInSeconds = $extensionSettings->cleanUpScheduledAge * 86400;
