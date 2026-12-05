@@ -23,7 +23,6 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Service\QueueService;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal since v9.2.5
@@ -32,6 +31,13 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 class DataHandlerHook
 {
+    public function __construct(
+        private readonly PageRepository $pageRepository,
+        private readonly QueueRepository $queueRepository,
+        private readonly QueueService $queueService
+    ) {
+    }
+
     /**
      * @param array{pageIdArray: array<int|string>, functionID: string, table?: string, uid?: int, cacheCmd?: int|string} $parameters
      *
@@ -41,28 +47,13 @@ class DataHandlerHook
     {
         foreach ($parameters['pageIdArray'] as $pageId) {
             $pageId = (int) $pageId;
-            if ($pageId < 1 || empty($this->getPageRepository()->getPage($pageId))) {
+            if ($pageId < 1 || empty($this->pageRepository->getPage($pageId))) {
                 continue;
             }
-            if ($this->getQueueRepository()->isPageInQueue($pageId)) {
+            if ($this->queueRepository->isPageInQueue($pageId)) {
                 continue;
             }
-            $this->getQueueService()->addPageToQueue($pageId);
+            $this->queueService->addPageToQueue($pageId);
         }
-    }
-
-    public function getQueueRepository(): QueueRepository
-    {
-        return GeneralUtility::makeInstance(QueueRepository::class);
-    }
-
-    public function getQueueService(): QueueService
-    {
-        return GeneralUtility::makeInstance(QueueService::class);
-    }
-
-    public function getPageRepository(): PageRepository
-    {
-        return GeneralUtility::makeInstance(PageRepository::class);
     }
 }

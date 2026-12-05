@@ -22,10 +22,8 @@ namespace AOE\Crawler\Tests\Unit\Hooks;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Hooks\DataHandlerHook;
 use AOE\Crawler\Service\QueueService;
-use PHPUnit\Framework\MockObject\MockObject;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Hooks\DataHandlerHook::class)]
@@ -169,13 +167,7 @@ class DataHandlerHookTest extends UnitTestCase
         $pageRepository = $this->createMock(PageRepository::class);
         $pageRepository->expects(self::never())->method('getPage');
 
-        $dataHandlerHook = $this->createPartialMock(
-            DataHandlerHook::class,
-            ['getQueueRepository', 'getQueueService', 'getPageRepository']
-        );
-        $dataHandlerHook->method('getQueueRepository')->willReturn($queueRepository);
-        $dataHandlerHook->method('getQueueService')->willReturn($queueService);
-        $dataHandlerHook->method('getPageRepository')->willReturn($pageRepository);
+        $dataHandlerHook = new DataHandlerHook($pageRepository, $queueRepository, $queueService);
 
         $dataHandlerHook->addFlushedPagesToCrawlerQueue(
             [
@@ -186,23 +178,6 @@ class DataHandlerHookTest extends UnitTestCase
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function gettersReturnInstancesFromGeneralUtility(): void
-    {
-        $queueRepository = $this->createStub(QueueRepository::class);
-        $queueService = $this->createStub(QueueService::class);
-        $pageRepository = $this->createStub(PageRepository::class);
-        GeneralUtility::addInstance(QueueRepository::class, $queueRepository);
-        GeneralUtility::addInstance(QueueService::class, $queueService);
-        GeneralUtility::addInstance(PageRepository::class, $pageRepository);
-
-        $dataHandlerHook = new DataHandlerHook();
-
-        self::assertSame($queueRepository, $dataHandlerHook->getQueueRepository());
-        self::assertSame($queueService, $dataHandlerHook->getQueueService());
-        self::assertSame($pageRepository, $dataHandlerHook->getPageRepository());
-    }
-
     /**
      * Every page added to the queue is recorded in $this->pagesAddedToQueue.
      * Asking for a page or a queue state that isn't given here fails the test.
@@ -210,7 +185,7 @@ class DataHandlerHookTest extends UnitTestCase
      * @param array<int, array<mixed>> $pages page ID => page record
      * @param array<int, bool> $pagesInQueue page ID => already in queue
      */
-    private function createDataHandlerHook(array $pages, array $pagesInQueue): DataHandlerHook&MockObject
+    private function createDataHandlerHook(array $pages, array $pagesInQueue): DataHandlerHook
     {
         $pageRepository = $this->createStub(PageRepository::class);
         $pageRepository->method('getPage')->willReturnCallback(
@@ -237,14 +212,6 @@ class DataHandlerHookTest extends UnitTestCase
             $this->pagesAddedToQueue[] = $pageId;
         });
 
-        $dataHandlerHook = $this->createPartialMock(
-            DataHandlerHook::class,
-            ['getQueueRepository', 'getQueueService', 'getPageRepository']
-        );
-        $dataHandlerHook->method('getQueueRepository')->willReturn($queueRepository);
-        $dataHandlerHook->method('getQueueService')->willReturn($queueService);
-        $dataHandlerHook->method('getPageRepository')->willReturn($pageRepository);
-
-        return $dataHandlerHook;
+        return new DataHandlerHook($pageRepository, $queueRepository, $queueService);
     }
 }

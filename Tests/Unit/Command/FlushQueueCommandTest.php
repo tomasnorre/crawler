@@ -28,7 +28,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(FlushQueueCommand::class)]
@@ -37,7 +36,7 @@ final class FlushQueueCommandTest extends UnitTestCase
     #[Test]
     public function commandIsConfigured(): void
     {
-        $command = new FlushQueueCommand();
+        $command = new FlushQueueCommand($this->createStub(QueueRepository::class));
 
         self::assertSame('crawler:flushQueue', $command->getName());
         self::assertSame('Remove queue entries and perform a cleanup', $command->getDescription());
@@ -70,9 +69,8 @@ final class FlushQueueCommandTest extends UnitTestCase
         $queueRepository->expects(self::once())
             ->method('flushQueue')
             ->with(new QueueFilter($mode));
-        GeneralUtility::addInstance(QueueRepository::class, $queueRepository);
 
-        $commandTester = new CommandTester(new FlushQueueCommand());
+        $commandTester = new CommandTester(new FlushQueueCommand($queueRepository));
         $status = $commandTester->execute([
             'mode' => $mode,
         ]);
@@ -95,7 +93,7 @@ final class FlushQueueCommandTest extends UnitTestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1794663700);
 
-        (new CommandTester(new FlushQueueCommand()))->execute([
+        (new CommandTester(new FlushQueueCommand($this->createStub(QueueRepository::class))))->execute([
             'mode' => 'invalid',
         ]);
     }
@@ -105,6 +103,6 @@ final class FlushQueueCommandTest extends UnitTestCase
     {
         $this->expectException(RuntimeException::class);
 
-        (new CommandTester(new FlushQueueCommand()))->execute([]);
+        (new CommandTester(new FlushQueueCommand($this->createStub(QueueRepository::class))))->execute([]);
     }
 }
