@@ -19,6 +19,7 @@ namespace AOE\Crawler\Service;
  * The TYPO3 project - inspiring people to share!
  */
 use Doctrine\DBAL\Driver\Exception;
+use GuzzleHttp\Psr7\UriResolver;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
@@ -33,6 +34,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 class UrlService
 {
+    /**
+     * The sitemap of a sitemap configuration without sitemap URL, relative to the root page of the site
+     */
+    public const DEFAULT_SITEMAP = 'sitemap.xml';
+
     /**
      * Build a URL from a Page and the Query String. If the page has a Site configuration, it can be built by using
      * the Site instance.
@@ -58,6 +64,34 @@ class UrlService
         }
 
         return $this->applyScheme($url, $httpsOrHttp);
+    }
+
+    /**
+     * The URL of the XML sitemap of a sitemap configuration: an absolute URL is used as it is, a path is resolved
+     * against the URL of the root page of the site, which also is the base for the default "sitemap.xml".
+     * Returns null if the URL has no host.
+     *
+     * @param string $sitemapUrl The sitemap URL of the configuration, empty for the default
+     * @param int $httpsOrHttp see tx_crawler_configuration.force_ssl
+     * @throws SiteNotFoundException
+     * @throws InvalidRouteArgumentsException
+     * @throws Exception
+     */
+    public function getSitemapUrl(
+        int $pageId,
+        string $sitemapUrl,
+        ?string $alternativeBaseUrl,
+        int $httpsOrHttp
+    ): ?UriInterface {
+        $site = GeneralUtility::makeInstance(SiteMatcher::class)->matchByPageId($pageId);
+        $rootPageId = $site instanceof Site ? $site->getRootPageId() : $pageId;
+        $rootPageUrl = $this->getUrlFromPageAndQueryParameters($rootPageId, '', $alternativeBaseUrl, $httpsOrHttp);
+        if (!$rootPageUrl instanceof UriInterface) {
+            return null;
+        }
+        $url = UriResolver::resolve($rootPageUrl, new Uri($sitemapUrl === '' ? self::DEFAULT_SITEMAP : $sitemapUrl));
+        // The sitemap is fetched by HTTP, which needs a host, fx. from the base URL of a site with base "/"
+        return $url->getHost() === '' ? null : $url;
     }
 
     /**

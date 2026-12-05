@@ -75,6 +75,20 @@
             <trans-unit id="tx_crawler_configuration.configuration" resname="tx_crawler_configuration.configuration">
                 <source>Configuration</source>
             </trans-unit>
+            <trans-unit id="tx_crawler_configuration.sitemap" resname="tx_crawler_configuration.sitemap">
+                <source>Crawl sitemap.xml</source>
+            </trans-unit>
+            <trans-unit id="tx_crawler_configuration.sitemap.description"
+                        resname="tx_crawler_configuration.sitemap.description">
+                <source>Crawls the URLs of the XML sitemap instead of the page tree. Put the record on the root page of the site. The sitemap is read when the queue is processed.</source>
+            </trans-unit>
+            <trans-unit id="tx_crawler_configuration.sitemap_url" resname="tx_crawler_configuration.sitemap_url">
+                <source>Sitemap URL</source>
+            </trans-unit>
+            <trans-unit id="tx_crawler_configuration.sitemap_url.description"
+                        resname="tx_crawler_configuration.sitemap_url.description">
+                <source>Leave empty for sitemap.xml of the site, fx. https://example.com/sitemap.xml. A path, fx. /sitemap-type/news/sitemap.xml, is resolved against the site.</source>
+            </trans-unit>
             <trans-unit id="tx_crawler_configuration.base_url" resname="tx_crawler_configuration.base_url">
                 <source>Base URL</source>
             </trans-unit>

@@ -118,7 +118,7 @@ class ConfigurationService
             // Previously defined paramSets are not overwritten
             if (isset($res[$key])
                 || !$this->hasAccess($configurationRecord)
-                || !$this->appliesToPage((string) $configurationRecord['pidsonly'], $pageId)
+                || !$this->appliesToPage($this->getPidsOnlyOfRecord($configurationRecord), $pageId)
                 || in_array($pageId, $this->expandExcludeString((string) $configurationRecord['exclude']), true)
             ) {
                 continue;
@@ -155,6 +155,43 @@ class ConfigurationService
     }
 
     /**
+     * A sitemap configuration only applies to the page it is stored on, as the sitemap is read once for the site
+     *
+     * @param array<string, mixed> $configurationRecord
+     */
+    private function getPidsOnlyOfRecord(array $configurationRecord): string
+    {
+        if ($this->isSitemapRecord($configurationRecord)) {
+            return (string) $configurationRecord['pid'];
+        }
+        return (string) $configurationRecord['pidsonly'];
+    }
+
+    /**
+     * @param array<string, mixed> $configurationRecord
+     */
+    private function isSitemapRecord(array $configurationRecord): bool
+    {
+        return (bool) ($configurationRecord['sitemap'] ?? false);
+    }
+
+    /**
+     * The sitemap URL of a sitemap configuration, see QueueEntryWriter::compileUrlList()
+     *
+     * @param array<string, mixed> $configurationRecord
+     * @return array<string, string>
+     */
+    private function buildSitemapSubConfiguration(array $configurationRecord): array
+    {
+        if (!$this->isSitemapRecord($configurationRecord)) {
+            return [];
+        }
+        return [
+            'sitemapUrl' => trim((string) ($configurationRecord['sitemap_url'] ?? '')),
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $configurationRecord
      */
     private function hasAccess(array $configurationRecord): bool
@@ -188,7 +225,7 @@ class ConfigurationService
             'userGroups' => $configurationRecord['fegroups'],
             'exclude' => $configurationRecord['exclude'],
             'key' => $configurationRecord['name'],
-        ];
+        ] + $this->buildSitemapSubConfiguration($configurationRecord);
     }
 
     /**

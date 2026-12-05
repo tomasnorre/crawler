@@ -23,6 +23,7 @@ use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Configuration\ExtensionSettings;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\AfterUrlAddedToQueueEvent;
+use AOE\Crawler\Queue\CrawlPriority;
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
@@ -561,6 +562,203 @@ class QueueEntryWriterTest extends UnitTestCase
         self::assertSame(22, $subject->addCallback('Vendor\\Callback', [
             'foo' => 'bar',
         ], 5, 1_000_120, 7));
+    }
+
+    #[Test]
+    public function compileUrlListAddsOneSitemapCallbackForSitemapConfiguration(): void
+    {
+        $urlService = $this->createMock(UrlService::class);
+        $urlService->expects(self::never())->method('getUrlFromPageAndQueryParameters');
+        $urlService->expects(self::once())->method('getSitemapUrl')
+            ->with(1, '/news.xml', 'https://base.example.com/', 1)
+            ->willReturn(new Uri('https://example.com/news.xml'));
+        $queueRepository = $this->createMock(QueueRepository::class);
+        $queueRepository->expects(self::never())->method('getDuplicateQueueItemsIfExists');
+        $queueRepository->expects(self::once())->method('add')->with([
+            'page_id' => 1,
+            'parameters' => '{"sitemapUrl":"https:\/\/example.com\/news.xml","configuration":"sitemap","pageId":1,'
+                . '"setId":99,"_CALLBACKOBJ":"AOE\\\\Crawler\\\\Sitemap\\\\SitemapCallback"}',
+            'parameters_hash' => '',
+            'configuration_hash' => '',
+            'scheduled' => 1_000_060,
+            'exec_time' => 0,
+            'set_id' => 99,
+            'result_data' => '',
+            'configuration' => '',
+        ])->willReturn(23);
+        $crawlUrlMessageDispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
+        $crawlUrlMessageDispatcher->expects(self::once())->method('dispatch')
+            ->with(new CrawlUrlMessage(23), 1, 60);
+        $run = new CrawlRun(1_000_060, 30, submitUrls: true, setId: 99);
+
+        $urls = $this->createSubjectForCompileUrlList(
+            $urlService,
+            $queueRepository,
+            crawlUrlMessageDispatcher: $crawlUrlMessageDispatcher,
+        )->compileUrlList($this->getSitemapConfiguration('/news.xml'), [
+            'uid' => '1',
+        ], $run);
+
+        self::assertSame('Sitemap: https://example.com/news.xml', $urls);
+        self::assertTrue($run->isUrlHandled('https://example.com/news.xml'));
+        self::assertSame([], $run->getUrlList());
+    }
+
+    #[Test]
+    public function compileUrlListAddsSitemapOnlyOncePerRun(): void
+    {
+        $queueRepository = $this->createMock(QueueRepository::class);
+        $queueRepository->expects(self::once())->method('add')->willReturn(24);
+        $subject = $this->createSubjectForCompileUrlList(
+            $this->getSitemapUrlService('https://example.com/sitemap.xml'),
+            $queueRepository
+        );
+        $run = new CrawlRun(1_000_000, 30, submitUrls: true);
+
+        $subject->compileUrlList($this->getSitemapConfiguration(), [
+            'uid' => 1,
+        ], $run);
+        $urls = $subject->compileUrlList($this->getSitemapConfiguration(), [
+            'uid' => 1,
+        ], $run);
+
+        self::assertSame(
+            '<em><span class="text-muted">Sitemap: https://example.com/sitemap.xml</span></em>',
+            $urls
+        );
+    }
+
+    #[Test]
+    public function compileUrlListOnlyShowsSitemapIfUrlsAreNotSubmitted(): void
+    {
+        $queueRepository = $this->createMock(QueueRepository::class);
+        $queueRepository->expects(self::never())->method('add');
+        $run = new CrawlRun(1_000_000, 30, collectDownloadUrls: true);
+
+        $urls = $this->createSubjectForCompileUrlList(
+            $this->getSitemapUrlService('https://example.com/sitemap.xml?a=1&b=2'),
+            $queueRepository
+        )->compileUrlList($this->getSitemapConfiguration(), [
+            'uid' => 1,
+        ], $run);
+
+        self::assertSame('Sitemap: https://example.com/sitemap.xml?a=1&amp;b=2', $urls);
+        self::assertSame([], $run->getDownloadUrls());
+        self::assertSame([], $run->getQueueEntries());
+    }
+
+    #[Test]
+    public function compileUrlListCollectsSitemapCallbackIfQueueEntriesAreOnlyCollected(): void
+    {
+        $queueRepository = $this->createMock(QueueRepository::class);
+        $queueRepository->expects(self::never())->method('add');
+        $run = new CrawlRun(1_000_000, 30, submitUrls: true, collectQueueEntriesOnly: true, setId: 99);
+
+        $this->createSubjectForCompileUrlList(
+            $this->getSitemapUrlService('https://example.com/sitemap.xml'),
+            $queueRepository
+        )->compileUrlList($this->getSitemapConfiguration(), [
+            'uid' => 3,
+        ], $run);
+
+        self::assertEquals([
+            new QueueEntry(
+                pageId: 3,
+                parameters: '{"sitemapUrl":"https:\/\/example.com\/sitemap.xml","configuration":"sitemap","pageId":3,'
+                    . '"setId":99,"_CALLBACKOBJ":"AOE\\\\Crawler\\\\Sitemap\\\\SitemapCallback"}',
+                scheduled: 1_000_000,
+                setId: 99,
+                configuration: 'sitemap',
+            ),
+        ], $run->getQueueEntries());
+    }
+
+    #[Test]
+    public function compileUrlListReturnsErrorIfNoSitemapUrlCanBeGenerated(): void
+    {
+        $urlService = $this->createStub(UrlService::class);
+        $urlService->method('getSitemapUrl')->willReturn(null);
+        $run = new CrawlRun(1_000_000, 30, submitUrls: true);
+
+        $urls = $this->createSubjectForCompileUrlList($urlService)
+            ->compileUrlList($this->getSitemapConfiguration(), [
+                'uid' => 1,
+            ], $run);
+
+        self::assertSame('ERROR - no sitemap URL generated', $urls);
+        self::assertSame(0, $run->countHandledUrls());
+    }
+
+    #[Test]
+    public function compileUrlListSkipsSitemapConfigurationNotMatchingProcessingInstructions(): void
+    {
+        $urlService = $this->createMock(UrlService::class);
+        $urlService->expects(self::never())->method('getSitemapUrl');
+        $configuration = $this->getSitemapConfiguration();
+        $configuration['subCfg']['procInstrFilter'] = 'tx_a';
+        $run = new CrawlRun(1_000_000, 30, submitUrls: true, processingInstructions: ['tx_b']);
+
+        self::assertSame('', $this->createSubjectForCompileUrlList($urlService)->compileUrlList($configuration, [
+            'uid' => 1,
+        ], $run));
+    }
+
+    #[Test]
+    public function addUrlDispatchesMessageWithGivenPriority(): void
+    {
+        $queueRepository = $this->createStub(QueueRepository::class);
+        $queueRepository->method('getDuplicateQueueItemsIfExists')->willReturn([]);
+        $queueRepository->method('add')->willReturn(25);
+        $crawlUrlMessageDispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
+        $crawlUrlMessageDispatcher->expects(self::once())->method('dispatch')
+            ->with(new CrawlUrlMessage(25), 5, 0, CrawlPriority::High);
+
+        $this->createSubjectForCompileUrlList(
+            queueRepository: $queueRepository,
+            crawlUrlMessageDispatcher: $crawlUrlMessageDispatcher,
+        )->addUrl(new CrawlRun(1_000_000, 30), 5, 'https://example.com/', [
+            'key' => 'default',
+        ], 1_000_000, priority: CrawlPriority::High);
+    }
+
+    #[Test]
+    public function compileUrlListUsesDefaultsForSitemapConfigurationWithoutBaseUrlAndProtocol(): void
+    {
+        $urlService = $this->createMock(UrlService::class);
+        $urlService->expects(self::once())->method('getSitemapUrl')
+            ->with(1, '', null, 0)
+            ->willReturn(new Uri('https://example.com/sitemap.xml'));
+
+        $urls = $this->createSubjectForCompileUrlList($urlService)->compileUrlList([
+            'subCfg' => [
+                'sitemapUrl' => '',
+            ],
+            'URLs' => [],
+        ], [
+            'uid' => 1,
+        ], new CrawlRun(1_000_000, 30, submitUrls: true, collectQueueEntriesOnly: true));
+
+        self::assertSame('Sitemap: https://example.com/sitemap.xml', $urls);
+    }
+
+    private function getSitemapUrlService(string $sitemapUrl): UrlService
+    {
+        $urlService = $this->createStub(UrlService::class);
+        $urlService->method('getSitemapUrl')->willReturn(new Uri($sitemapUrl));
+        return $urlService;
+    }
+
+    private function getSitemapConfiguration(string $sitemapUrl = ''): array
+    {
+        return [
+            'subCfg' => [
+                'key' => 'sitemap',
+                'baseUrl' => 'https://base.example.com/',
+                'force_ssl' => 1,
+                'sitemapUrl' => $sitemapUrl,
+            ],
+            'URLs' => ['?id=1'],
+        ];
     }
 
     private function createSubjectForCompileUrlList(
