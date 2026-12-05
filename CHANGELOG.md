@@ -46,6 +46,7 @@
 * `QueueRepository` requires the `ExtensionConfigurationProvider` in its constructor
 * `DataHandlerHook` requires the `PageRepository`, `QueueRepository` and `QueueService` in its constructor
 * `FlushQueueCommand` requires the `QueueRepository` in its constructor
+* `QueueService` requires the `PageRepository` in its constructor
 * The extension setting `frontendBasePath` no longer falls back to `config.absRefPrefix`, it defaults to `/`
 * `ExtensionConfigurationProvider::getExtensionSettings()` returns the extension settings as `AOE\Crawler\Configuration\ExtensionSettings` with typed properties, missing or invalid settings get the defaults of `ext_conf_template.txt`
 * !!! `AfterUrlCrawledEvent::getResult()` returns the crawl result as `AOE\Crawler\Value\CrawlResult` instead of an array with the JSON encoded result in `content`

@@ -27,6 +27,7 @@ use AOE\Crawler\Tests\Unit\FrozenClock;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -62,7 +63,11 @@ class QueueServiceTest extends FunctionalTestCase
 
         $queueEntryWriter = $this->createQueueEntryWriter($messageBus, clock: new FrozenClock(100000));
 
-        $this->subject = new QueueService($queueEntryWriter, $this->createPageConfigurationResolver());
+        $this->subject = new QueueService(
+            $queueEntryWriter,
+            $this->createPageConfigurationResolver(),
+            $this->get(PageRepository::class)
+        );
     }
 
     /**
