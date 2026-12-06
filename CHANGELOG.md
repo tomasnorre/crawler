@@ -55,6 +55,7 @@
 * `BackendModuleStartCrawlingController` requires the `EventDispatcherInterface`, the `UrlBuilder` and the `ModuleTemplateFactory` in its constructor
 * `BackendModuleCrawlerLogController` requires the `UrlBuilder` and the `ModuleTemplateFactory` in its constructor
 * `BackendModuleCrawlerLogController` requires the `CrawlerLogCsvDownload` instead of the `CsvWriterInterface` in its constructor
+* `BackendModuleCrawlerLogController` requires the `CrawlerLogPageTree` instead of the `IconFactory` in its constructor
 * The CSV export of the Crawler log is returned as a download response instead of being sent with `header()`, `echo` and `exit`
 * `PageService` requires the `EventDispatcher` in its constructor
 * `PageService` requires the `PageRootlineProvider` in its constructor
