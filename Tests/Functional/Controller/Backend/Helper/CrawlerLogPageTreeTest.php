@@ -29,6 +29,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 #[CoversClass(CrawlerLogPageTree::class)]
+#[CoversClass(CrawlerLogPage::class)]
 final class CrawlerLogPageTreeTest extends FunctionalTestCase
 {
     use LanguageServiceTestTrait;
@@ -40,7 +41,8 @@ final class CrawlerLogPageTreeTest extends FunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->importCSVDataSet(__DIR__ . '/../../../Fixtures/pages.csv');
+        // The pages have a sorting, the order of sibling pages with the same sorting differs between the databases
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/pages.csv');
         $this->setupLanguageService();
     }
 
