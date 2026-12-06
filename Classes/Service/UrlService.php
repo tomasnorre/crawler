@@ -26,13 +26,18 @@ use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Routing\InvalidRouteArgumentsException;
 use TYPO3\CMS\Core\Routing\SiteMatcher;
 use TYPO3\CMS\Core\Site\Entity\Site;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal since v9.2.5
  */
 class UrlService
 {
+    public function __construct(
+        private readonly ConnectionPool $connectionPool,
+        private readonly SiteMatcher $siteMatcher
+    ) {
+    }
+
     /**
      * Build a URL from a Page and the Query String. If the page has a Site configuration, it can be built by using
      * the Site instance.
@@ -49,7 +54,7 @@ class UrlService
         int $httpsOrHttp
     ): ?UriInterface {
         $url = new Uri();
-        $site = GeneralUtility::makeInstance(SiteMatcher::class)->matchByPageId($pageId);
+        $site = $this->siteMatcher->matchByPageId($pageId);
         if ($site instanceof Site) {
             $url = $this->getUrlFromSite($site, $pageId, $queryString, $alternativeBaseUrl);
             if (!$url instanceof UriInterface) {
@@ -103,7 +108,7 @@ class UrlService
         $requestedLanguage = $site->getLanguageById($languageId);
         $languages = array_merge([$languageId], $requestedLanguage->getFallbackLanguageIds());
 
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable('pages');
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
         $query = $queryBuilder->select('*')
             ->from('pages')
             ->orWhere(

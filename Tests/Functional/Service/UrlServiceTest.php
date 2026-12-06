@@ -24,7 +24,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 class UrlServiceTest extends FunctionalTestCase
@@ -75,7 +74,7 @@ class UrlServiceTest extends FunctionalTestCase
     {
         parent::setUp();
 
-        $this->subject = GeneralUtility::makeInstance(UrlService::class);
+        $this->subject = $this->get(UrlService::class);
 
         $this->importCSVDataSet(__DIR__ . '/../data/pages.csv');
         $this->importCSVDataSet(__DIR__ . '/../data/sys_template.csv');
