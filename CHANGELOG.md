@@ -56,6 +56,7 @@
 * `BackendModuleCrawlerLogController` requires the `UrlBuilder` and the `ModuleTemplateFactory` in its constructor
 * `BackendModuleCrawlerLogController` requires the `CrawlerLogCsvDownload` instead of the `CsvWriterInterface` in its constructor
 * The CSV export of the Crawler log is returned as a download response instead of being sent with `header()`, `echo` and `exit`
+* The select boxes of the Start Crawling backend module are rendered by the Fluid partial `Backend/CrawlingSelectBoxes` instead of being built as HTML in `BackendModuleStartCrawlingController`. The template `Backend/ShowCrawlerInformation` receives `configurationOptions`, `crawlingDepth` and `scheduledTime` instead of `selectors`
 * `PageService` requires the `EventDispatcher` in its constructor
 * `PageService` requires the `PageRootlineProvider` in its constructor
 * `QueueRepository` requires the `ConnectionPool` in its constructor

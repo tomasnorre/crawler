@@ -29,29 +29,7 @@
             <a href="{logUrl}" class="btn btn-primary">{f:translate(key: 'LLL:EXT:crawler/Resources/Private/Language/locallang.xlf:labels.continueinlog')}</a>
         </f:then>
         <f:else>
-            <table class="table">
-                <thead>
-                <tr>
-                    <th>
-                        <f:translate
-                            key="LLL:EXT:crawler/Resources/Private/Language/locallang.xlf:labels.configurations"/>
-                    </th>
-                    <th>
-                        <f:translate key="LLL:EXT:crawler/Resources/Private/Language/locallang.xlf:labels.depth"/>
-                    </th>
-                    <th>
-                        <f:translate key="LLL:EXT:crawler/Resources/Private/Language/locallang.xlf:labels.scheduled"/>
-                    </th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr>
-                    <td>{selectors.configurations -> f:format.raw()}</td>
-                    <td>{selectors.depth -> f:format.raw()}</td>
-                    <td>{selectors.scheduled -> f:format.raw()}</td>
-                </tr>
-                </tbody>
-            </table>
+            <f:render partial="Backend/CrawlingSelectBoxes" arguments="{_all}"/>
             <input type="submit" class="btn btn-primary" name="_update"
                    value="{f:translate(key: 'LLL:EXT:crawler/Resources/Private/Language/locallang.xlf:labels.triggerUpdate')}">
             <input type="submit" class="btn btn-default" name="_crawl"
