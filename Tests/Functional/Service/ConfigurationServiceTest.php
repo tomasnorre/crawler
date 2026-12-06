@@ -47,7 +47,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
             $this->createStub(UrlService::class),
             $this->createStub(ConfigurationRepository::class),
             $this->createStub(GroupResolver::class),
-            new ParameterExpander(),
+            $this->get(ParameterExpander::class),
             new ExcludeStringExpander(),
             $this->get(ExtensionConfigurationProvider::class),
         );
@@ -128,7 +128,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
             $urlService,
             $configurationRepository,
             GeneralUtility::makeInstance(GroupResolver::class),
-            new ParameterExpander(),
+            $this->get(ParameterExpander::class),
             new ExcludeStringExpander(),
             $this->get(ExtensionConfigurationProvider::class),
         );

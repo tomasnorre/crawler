@@ -29,6 +29,8 @@ use Psr\Container\ContainerInterface;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Authentication\GroupResolver;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\TypoScript\Tokenizer\LosslessTokenizer;
 use TYPO3\CMS\Core\TypoScript\TypoScriptStringFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -110,7 +112,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $urlService,
             $configurationRepository,
             $groupResolver,
-            new ParameterExpander(),
+            $this->createParameterExpander(),
             new ExcludeStringExpander(),
             $this->createExtensionConfigurationProvider(),
         );
@@ -186,7 +188,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $urlService,
             $this->createStub(ConfigurationRepository::class),
             $this->createStub(GroupResolver::class),
-            new ParameterExpander(),
+            $this->createParameterExpander(),
             new ExcludeStringExpander(),
             $this->createExtensionConfigurationProvider(),
         );
@@ -864,7 +866,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $urlService,
             $configurationRepository ?? $this->createStub(ConfigurationRepository::class),
             $groupResolver ?? $this->createStub(GroupResolver::class),
-            new ParameterExpander(),
+            $this->createParameterExpander(),
             new ExcludeStringExpander(),
             $this->createExtensionConfigurationProvider(),
         );
@@ -897,5 +899,15 @@ class ConfigurationServiceTest extends UnitTestCase
     private function createExtensionConfigurationProvider(): ExtensionConfigurationProvider
     {
         return new ExtensionConfigurationProvider(new ExtensionConfiguration());
+    }
+
+    /**
+     * Expands parameters without database access, which none of these tests need
+     */
+    private function createParameterExpander(): ParameterExpander
+    {
+        return new ParameterExpander($this->createStub(ConnectionPool::class), $this->createStub(
+            PageRepository::class
+        ));
     }
 }
