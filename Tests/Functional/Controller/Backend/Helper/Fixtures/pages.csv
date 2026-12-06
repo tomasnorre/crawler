@@ -1,0 +1,8 @@
+"pages"
+,"uid","pid","title","sorting","is_siteroot","slug","hidden"
+,1,0,"Page 1 - Uid 1",256,1,"/",0
+,5,1,"Page 1.5 - Uid 5",256,0,"/page-uid-5",0
+,7,5,"Page 1.5.7 - Uid 7",256,0,"/page-uid-5/page-uid-7",0
+,8,5,"Page 1.5.8 - Uid 8",512,0,"/page-uid-5/page-uid-8",1
+,9,7,"Page 1.5.7.9 - Uid 9",256,0,"/page-uid-5/page-uid-7/page-uid-9",0
+,10,7,"Page 1.5.7.10 - Uid 10",512,0,"/page-uid-5/page-uid-7/page-uid-10",0
