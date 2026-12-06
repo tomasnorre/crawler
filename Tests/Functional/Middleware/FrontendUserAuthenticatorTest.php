@@ -29,7 +29,6 @@ use TYPO3\CMS\Core\Cache\Backend\NullBackend;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -45,7 +44,7 @@ class FrontendUserAuthenticatorTest extends FunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->subject = GeneralUtility::makeInstance(FrontendUserAuthenticator::class);
+        $this->subject = $this->get(FrontendUserAuthenticator::class);
     }
 
     #[Test]

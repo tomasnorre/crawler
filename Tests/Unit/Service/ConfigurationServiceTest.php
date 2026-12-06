@@ -99,12 +99,6 @@ class ConfigurationServiceTest extends UnitTestCase
                 'fegroups' => '',
             ],
         ]);
-        if ($expectedToBeProcessed) {
-            GeneralUtility::addInstance(
-                TypoScriptStringFactory::class,
-                new TypoScriptStringFactory($this->createStub(ContainerInterface::class), new LosslessTokenizer())
-            );
-        }
         $urlService = $this->createStub(UrlService::class);
         $urlService->method('compileUrls')->willReturn([]);
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
@@ -115,6 +109,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $this->createParameterExpander(),
             new ExcludeStringExpander(),
             $this->createExtensionConfigurationProvider(),
+            $this->createTypoScriptStringFactory(),
         );
 
         $result = $subject->getConfigurationFromDatabase(5, []);
@@ -191,6 +186,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $this->createParameterExpander(),
             new ExcludeStringExpander(),
             $this->createExtensionConfigurationProvider(),
+            $this->createTypoScriptStringFactory(),
         );
 
         self::assertEquals(
@@ -730,7 +726,7 @@ class ConfigurationServiceTest extends UnitTestCase
                 $this->getConfigurationRecord([
                     'name' => 'last',
                 ]),
-            ], $expectedToBeProcessed ? 2 : 1)
+            ])
         )->getConfigurationFromDatabase(5, []);
 
         self::assertSame($expectedToBeProcessed, isset($result['default']));
@@ -798,7 +794,7 @@ class ConfigurationServiceTest extends UnitTestCase
                 $this->getConfigurationRecord([
                     'begroups' => '3',
                 ]),
-            ], 0),
+            ]),
             groupResolver: $groupResolver
         )->getConfigurationFromDatabase(5, []);
 
@@ -811,20 +807,8 @@ class ConfigurationServiceTest extends UnitTestCase
         self::assertSame([3, 5], $this->getConfigurationService()->expandExcludeString('3, 5,3'));
     }
 
-    /**
-     * @param int $processedRecords The number of records a configuration is built of
-     */
-    private function getConfigurationRepository(
-        int $pageId,
-        array $records,
-        int $processedRecords = 1
-    ): ConfigurationRepository {
-        for ($i = 0; $i < $processedRecords; $i++) {
-            GeneralUtility::addInstance(
-                TypoScriptStringFactory::class,
-                new TypoScriptStringFactory($this->createStub(ContainerInterface::class), new LosslessTokenizer())
-            );
-        }
+    private function getConfigurationRepository(int $pageId, array $records): ConfigurationRepository
+    {
         $configurationRepository = $this->createMock(ConfigurationRepository::class);
         $configurationRepository->expects(self::once())
             ->method('getCrawlerConfigurationRecordsFromRootLine')
@@ -869,6 +853,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $this->createParameterExpander(),
             new ExcludeStringExpander(),
             $this->createExtensionConfigurationProvider(),
+            $this->createTypoScriptStringFactory(),
         );
     }
 
@@ -909,5 +894,13 @@ class ConfigurationServiceTest extends UnitTestCase
         return new ParameterExpander($this->createStub(ConnectionPool::class), $this->createStub(
             PageRepository::class
         ));
+    }
+
+    /**
+     * Parses the TypoScript of the processing instruction parameters without the TYPO3 container
+     */
+    private function createTypoScriptStringFactory(): TypoScriptStringFactory
+    {
+        return new TypoScriptStringFactory($this->createStub(ContainerInterface::class), new LosslessTokenizer());
     }
 }

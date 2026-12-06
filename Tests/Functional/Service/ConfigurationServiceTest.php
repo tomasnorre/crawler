@@ -30,6 +30,7 @@ use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Authentication\GroupResolver;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\TypoScript\TypoScriptStringFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -50,6 +51,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
             $this->get(ParameterExpander::class),
             new ExcludeStringExpander(),
             $this->get(ExtensionConfigurationProvider::class),
+            $this->get(TypoScriptStringFactory::class),
         );
     }
 
@@ -131,6 +133,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
             $this->get(ParameterExpander::class),
             new ExcludeStringExpander(),
             $this->get(ExtensionConfigurationProvider::class),
+            $this->get(TypoScriptStringFactory::class),
         );
 
         $configurations = $configurationService->getConfigurationFromDatabase(1, []);

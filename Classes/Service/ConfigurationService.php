@@ -44,6 +44,7 @@ class ConfigurationService
         private readonly ParameterExpander $parameterExpander,
         private readonly ExcludeStringExpander $excludeStringExpander,
         ExtensionConfigurationProvider $extensionConfigurationProvider,
+        private readonly TypoScriptStringFactory $typoScriptStringFactory,
     ) {
         $this->extensionSettings = $extensionConfigurationProvider->getExtensionSettings();
     }
@@ -174,7 +175,7 @@ class ConfigurationService
      */
     private function buildSubConfigurationFromRecord(array $configurationRecord): array
     {
-        $typoScriptTree = GeneralUtility::makeInstance(TypoScriptStringFactory::class)->parseFromString(
+        $typoScriptTree = $this->typoScriptStringFactory->parseFromString(
             $configurationRecord['processing_instruction_parameters_ts'],
             new AstBuilder(new NoopEventDispatcher())
         );
