@@ -20,6 +20,7 @@ namespace AOE\Crawler\Controller\Backend;
  */
 
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogCsvDownload;
+use AOE\Crawler\Controller\Backend\Helper\CrawlerLogMenuBuilder;
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogPageTree;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Controller\Backend\Interface\BackendModuleControllerInterface;
@@ -29,7 +30,6 @@ use AOE\Crawler\Queue\CrawlPriority;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Service\BackendModuleLogService;
-use AOE\Crawler\Service\BackendModuleScriptUrlService;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
@@ -63,7 +63,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         private readonly CrawlerLogPageTree $crawlerLogPageTree,
         private readonly CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher,
         private readonly BackendModuleLogService $backendModuleLogService,
-        private readonly BackendModuleScriptUrlService $backendModuleScriptUrlService,
+        private readonly CrawlerLogMenuBuilder $crawlerLogMenuBuilder,
         private readonly UrlBuilder $urlBuilder,
         ModuleTemplateFactory $moduleTemplateFactory,
     ) {
@@ -207,16 +207,9 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
             }
         }
 
-        $queryParams = [
-            'setID' => $logRequest->setId,
-            'displayLog' => $logRequest->logDisplay,
-            'itemsPerPage' => $logRequest->itemsPerPage,
-            'ShowFeVars' => (int) $logRequest->showFeVars,
-            'ShowResultLog' => (int) $logRequest->showResultLog,
-            'logDepth' => $logRequest->logDepth,
-        ];
-        $queueDetailsQueryString = $this->getQueueDetailsQueryString($logRequest->queueIdToShow);
-
+        $this->moduleTemplate->assignMultiple(
+            $this->crawlerLogMenuBuilder->buildMenus($request, $this->pageUid, $logRequest, $this->backendModuleMenu)
+        );
         $this->moduleTemplate->assignMultiple([
             'backendModuleUrl' => $this->getBackendModuleUrl(),
             'actionUrl' => '',
@@ -227,71 +220,8 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
             'showResultLog' => $logRequest->showResultLog,
             'showFeVars' => $logRequest->showFeVars,
             'displayActions' => 1,
-            'displayLogFilterConfig' => [
-                'name' => 'displayLog',
-                'currentValue' => $logRequest->logDisplay,
-                'menuItems' => $this->backendModuleMenu['displayLog'],
-                'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
-                    $request,
-                    'displayLog',
-                    $this->pageUid,
-                    $queryParams
-                ),
-            ],
-            'itemPerPageConfig' => [
-                'name' => 'itemsPerPage',
-                'currentValue' => $logRequest->itemsPerPage,
-                'menuItems' => $this->backendModuleMenu['itemsPerPage'],
-                'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
-                    $request,
-                    'itemsPerPage',
-                    $this->pageUid,
-                    $queryParams
-                ),
-            ],
-            'showResultLogConfig' => [
-                'name' => 'ShowResultLog',
-                'currentValue' => $logRequest->showResultLog,
-                'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
-                    $request,
-                    'ShowResultLog',
-                    $this->pageUid,
-                    $queryParams,
-                    $queueDetailsQueryString
-                ),
-            ],
-            'showFeVarsConfig' => [
-                'name' => 'ShowFeVars',
-                'currentValue' => $logRequest->showFeVars,
-                'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
-                    $request,
-                    'ShowFeVars',
-                    $this->pageUid,
-                    $queryParams,
-                    $queueDetailsQueryString
-                ),
-            ],
-            'depthDropDownConfig' => [
-                'name' => 'logDepth',
-                'currentValue' => $logRequest->logDepth,
-                'menuItems' => $this->backendModuleMenu['logDepth'],
-                'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
-                    $request,
-                    'logDepth',
-                    $this->pageUid,
-                    $queryParams
-                ),
-            ],
         ]);
         return null;
-    }
-
-    /**
-     * Keeps the shown queue entry when the result log or the frontend variables are switched on or off
-     */
-    private function getQueueDetailsQueryString(?int $queueIdToShow): string
-    {
-        return $queueIdToShow === null ? '' : '&qid_details=' . $queueIdToShow;
     }
 
     /**
