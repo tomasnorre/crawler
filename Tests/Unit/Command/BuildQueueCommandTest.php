@@ -58,9 +58,7 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Imaging\IconFactory;
-use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
-use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -242,14 +240,7 @@ final class BuildQueueCommandTest extends UnitTestCase
 
         $message = "Page {$expectedPageId} is not a valid page, please check you root page id and try again.";
         self::assertSame(Command::FAILURE, $status);
-        self::assertSame($this->format('<info>' . $message . '</info>') . PHP_EOL, $commandTester->getDisplay());
-
-        $flashMessages = GeneralUtility::makeInstance(FlashMessageService::class)
-            ->getMessageQueueByIdentifier()
-            ->getAllMessages();
-        self::assertCount(1, $flashMessages);
-        self::assertSame($message, $flashMessages[0]->getMessage());
-        self::assertSame(ContextualFeedbackSeverity::ERROR, $flashMessages[0]->getSeverity());
+        self::assertSame($this->format('<error>' . $message . '</error>') . PHP_EOL, $commandTester->getDisplay());
     }
 
     public static function invalidPageDataProvider(): iterable
