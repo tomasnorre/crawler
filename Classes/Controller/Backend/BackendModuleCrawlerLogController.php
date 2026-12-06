@@ -19,6 +19,7 @@ namespace AOE\Crawler\Controller\Backend;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Controller\Backend\Helper\CrawlerLogCsvDownload;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Controller\Backend\Interface\BackendModuleControllerInterface;
 use AOE\Crawler\Controller\Backend\Value\CrawlerLogRequest;
@@ -31,13 +32,11 @@ use AOE\Crawler\Service\BackendModuleScriptUrlService;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
-use AOE\Crawler\Writer\FileWriter\CsvWriter\Interface\CsvWriterInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
-use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -64,7 +63,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
 
     public function __construct(
         private readonly QueueRepository $queueRepository,
-        private readonly CsvWriterInterface $csvWriter,
+        private readonly CrawlerLogCsvDownload $crawlerLogCsvDownload,
         private readonly IconFactory $iconFactory,
         private readonly CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher,
         private readonly BackendModuleLogService $backendModuleLogService,
@@ -90,8 +89,8 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
             $this->moduleTemplate->assign('noPageSelected', true);
             return $this->moduleTemplate->renderResponse('Backend/ShowLog');
         }
-        $this->moduleTemplate = $this->assignValues($request, $logRequest);
-        return $this->moduleTemplate->renderResponse('Backend/ShowLog');
+        return $this->assignValues($request, $logRequest)
+            ?? $this->moduleTemplate->renderResponse('Backend/ShowLog');
     }
 
     /**
@@ -207,9 +206,11 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     }
 
     /**
+     * Returns the CSV download if it was requested, otherwise assigns the values of the log to the view
+     *
      * @throws RouteNotFoundException
      */
-    private function assignValues(ServerRequestInterface $request, CrawlerLogRequest $logRequest): ModuleTemplate
+    private function assignValues(ServerRequestInterface $request, CrawlerLogRequest $logRequest): ?ResponseInterface
     {
         $logEntriesPerPage = [];
         $csvData = [];
@@ -231,7 +232,10 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         }
 
         if ($logRequest->isCsvExportRequested) {
-            $this->outputCsvFile($csvData);
+            $csvDownload = $this->createCsvDownload($csvData);
+            if ($csvDownload instanceof ResponseInterface) {
+                return $csvDownload;
+            }
         }
 
         $queryParams = [
@@ -244,7 +248,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         ];
         $queueDetailsQueryString = $this->getQueueDetailsQueryString($logRequest->queueIdToShow);
 
-        return $this->moduleTemplate->assignMultiple([
+        $this->moduleTemplate->assignMultiple([
             'backendModuleUrl' => $this->getBackendModuleUrl(),
             'actionUrl' => '',
             'queueId' => $logRequest->queueIdToShow,
@@ -310,6 +314,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
                 ),
             ],
         ]);
+        return null;
     }
 
     /**
@@ -321,27 +326,20 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     }
 
     /**
-     * Outputs the CSV file and sets the correct headers
+     * The CSV download of the log entries, or a warning in the module if there are no entries to export
      *
-     * @param list<array<string, mixed>> $csvData
+     * @param list<array<string, mixed>> $csvRows
      */
-    private function outputCsvFile(array $csvData): void
+    private function createCsvDownload(array $csvRows): ?ResponseInterface
     {
-        if (!count($csvData)) {
+        if ($csvRows === []) {
             $this->moduleTemplate->addFlashMessage(
                 $this->getLanguageService()->sL('crawler.messages:message.canNotExportEmptyQueueToCsvText'),
                 severity: ContextualFeedbackSeverity::WARNING
             );
-            return;
+            return null;
         }
-
-        $csvString = $this->csvWriter->arrayToCsv($csvData);
-
-        header('Content-Type: application/octet-stream');
-        header('Content-Disposition: attachment; filename=CrawlerLog.csv');
-        echo $csvString;
-
-        exit;
+        return $this->crawlerLogCsvDownload->createResponse($csvRows);
     }
 
     private function getBackendModuleUrl(): UriInterface
