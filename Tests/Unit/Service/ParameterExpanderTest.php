@@ -32,7 +32,6 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\QueryRestrictionContainerInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(ParameterExpander::class)]
@@ -43,7 +42,7 @@ class ParameterExpanderTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->subject = new ParameterExpander();
+        $this->subject = $this->createSubject();
     }
 
     protected function tearDown(): void
@@ -236,12 +235,12 @@ class ParameterExpanderTest extends UnitTestCase
             ]]
         );
         $queryBuilder->expects(self::never())->method('andWhere');
-        $this->addConnectionPool('tt_content', $queryBuilder);
+        $connectionPool = $this->createConnectionPool('tt_content', $queryBuilder);
 
         self::assertSame([
             'L' => ['1'],
             'uid' => ['x', 3, 1],
-        ], $this->subject->expand([
+        ], $this->createSubject($connectionPool)->expand([
             'uid' => '[x|_TABLE:tt_content]',
             'L' => '1',
         ], 5));
@@ -264,7 +263,6 @@ class ParameterExpanderTest extends UnitTestCase
         ];
         $pageRepository = $this->createMock(PageRepository::class);
         $pageRepository->expects(self::once())->method('getPageIdsRecursive')->with([12], 2)->willReturn([12, 13]);
-        GeneralUtility::addInstance(PageRepository::class, $pageRepository);
         $queryBuilder = $this->createQueryBuilder(
             'path_segment',
             'tx_news',
@@ -279,11 +277,11 @@ class ParameterExpanderTest extends UnitTestCase
             ['sys_category', 'sys_category_record_mm']
         );
         $queryBuilder->expects(self::once())->method('andWhere')->with('l10n_parent <= 0')->willReturnSelf();
-        $this->addConnectionPool('tx_news', $queryBuilder);
+        $connectionPool = $this->createConnectionPool('tx_news', $queryBuilder);
 
         self::assertSame([
             'news' => ['first', 'second'],
-        ], $this->subject->expand([
+        ], $this->createSubject($connectionPool, $pageRepository)->expand([
             'news' => '[_TABLE:tx_news; _FIELD:path_segment; _PID:12; _RECURSIVE:2; _PIDFIELD: storage ;'
                 . ' _WHERE:hidden = 0; _ADDTABLE:sys_category, sys_category_record_mm; _ENABLELANG:1]',
         ], 5));
@@ -299,11 +297,11 @@ class ParameterExpanderTest extends UnitTestCase
             'uid' => 1,
         ]]);
         $queryBuilder->expects(self::never())->method('andWhere');
-        $this->addConnectionPool('tx_table', $queryBuilder);
+        $connectionPool = $this->createConnectionPool('tx_table', $queryBuilder);
 
         self::assertSame([
             'uid' => [1],
-        ], $this->subject->expand([
+        ], $this->createSubject($connectionPool)->expand([
             'uid' => '[_TABLE:tx_table; _ENABLELANG:1]',
         ], 5));
     }
@@ -346,11 +344,11 @@ class ParameterExpanderTest extends UnitTestCase
         array $rows,
         array $additionalTables = []
     ): QueryBuilder&MockObject {
-        $deletedRestriction = $this->createStub(DeletedRestriction::class);
-        GeneralUtility::addInstance(DeletedRestriction::class, $deletedRestriction);
         $restrictions = $this->createMock(QueryRestrictionContainerInterface::class);
         $restrictions->expects(self::once())->method('removeAll')->willReturnSelf();
-        $restrictions->expects(self::once())->method('add')->with($deletedRestriction)->willReturnSelf();
+        $restrictions->expects(self::once())->method('add')
+            ->with(self::isInstanceOf(DeletedRestriction::class))
+            ->willReturnSelf();
 
         $expressionBuilder = $this->createStub(ExpressionBuilder::class);
         $expressionBuilder->method('in')->willReturnCallback(
@@ -385,12 +383,22 @@ class ParameterExpanderTest extends UnitTestCase
         return $queryBuilder;
     }
 
-    private function addConnectionPool(string $table, QueryBuilder $queryBuilder): void
+    private function createConnectionPool(string $table, QueryBuilder $queryBuilder): ConnectionPool
     {
         $connectionPool = $this->createMock(ConnectionPool::class);
         $connectionPool->expects(self::once())->method('getQueryBuilderForTable')
             ->with($table)
             ->willReturn($queryBuilder);
-        GeneralUtility::addInstance(ConnectionPool::class, $connectionPool);
+        return $connectionPool;
+    }
+
+    private function createSubject(
+        ?ConnectionPool $connectionPool = null,
+        ?PageRepository $pageRepository = null
+    ): ParameterExpander {
+        return new ParameterExpander(
+            $connectionPool ?? $this->createStub(ConnectionPool::class),
+            $pageRepository ?? $this->createStub(PageRepository::class)
+        );
     }
 }

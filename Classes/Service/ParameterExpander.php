@@ -32,6 +32,12 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 class ParameterExpander
 {
+    public function __construct(
+        private readonly ConnectionPool $connectionPool,
+        private readonly PageRepository $pageRepository
+    ) {
+    }
+
     private const MAX_RANGE_VALUES = 1000;
 
     /**
@@ -194,10 +200,10 @@ class ParameterExpander
         $recursiveDepth = (int) ($tableOptions['_RECURSIVE'] ?? '');
         $pidField = $tableOptions['_PIDFIELD'] ?? 'pid';
 
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($table);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
         $queryBuilder->getRestrictions()
             ->removeAll()
-            ->add(GeneralUtility::makeInstance(DeletedRestriction::class));
+            ->add(new DeletedRestriction());
 
         $queryBuilder
             ->select($fieldName)
@@ -242,6 +248,6 @@ class ParameterExpander
         if ($recursiveDepth <= 0) {
             return [$lookUpPid];
         }
-        return GeneralUtility::makeInstance(PageRepository::class)->getPageIdsRecursive([$lookUpPid], $recursiveDepth);
+        return $this->pageRepository->getPageIdsRecursive([$lookUpPid], $recursiveDepth);
     }
 }
