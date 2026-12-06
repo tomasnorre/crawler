@@ -24,17 +24,11 @@ use AOE\Crawler\Domain\Model\Reason;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\InvokeQueueChangeEvent;
 use AOE\Crawler\Queue\CrawlRun;
-use AOE\Crawler\Queue\Handler\CrawlUrlHandler;
-use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Service\PageTreeUrlCollector;
-use AOE\Crawler\Value\CrawlResult;
-use AOE\Crawler\Value\QueueEntry;
-use AOE\Crawler\Value\QueueParameters;
 use AOE\Crawler\Value\QueueRow;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -57,7 +51,7 @@ class BuildQueueCommand extends Command
         private readonly QueueRepository $queueRepository,
         private readonly PageRepository $pageRepository,
         private readonly PageTreeUrlCollector $pageTreeUrlCollector,
-        private readonly CrawlUrlHandler $crawlUrlHandler,
+        private readonly ExecModeCrawler $execModeCrawler,
         private readonly ClockInterface $clock,
         private readonly ExtensionConfigurationProvider $extensionConfigurationProvider,
     ) {
@@ -131,7 +125,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $typedInput = new TypedInput($input);
-        $mode = $typedInput->getStringOption('mode', 'queue');
+        $mode = BuildQueueMode::fromOption($typedInput->getStringOption('mode', BuildQueueMode::Queue->value));
 
         $extensionSettings = $this->extensionConfigurationProvider->getExtensionSettings();
 
@@ -144,7 +138,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
 
         $configurationKeys = $this->getConfigurationKeys($typedInput->getStringArgument('conf'));
 
-        if ($mode === 'queue' || $mode === 'exec') {
+        if ($mode->isAddingToQueue()) {
             $reason = new Reason();
             $reason->setReason(Reason::REASON_CLI_SUBMIT);
             $reason->setDetailText('The cli script of the crawler added to the queue');
@@ -163,10 +157,12 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
         );
 
         match ($mode) {
-            'url' => $output->writeln('<info>' . implode(PHP_EOL, $run->getDownloadUrls()) . PHP_EOL . '</info>'),
-            'exec' => $this->outputModeExec($output, $queueRows, $run),
-            'queue' => $this->outputModeQueue($output, $queueRows, $run),
-            default => $this->outputModeDefault($output, $queueRows, $run),
+            BuildQueueMode::Url => $output->writeln(
+                '<info>' . implode(PHP_EOL, $run->getDownloadUrls()) . PHP_EOL . '</info>'
+            ),
+            BuildQueueMode::Exec => $this->outputModeExec($output, $queueRows, $run),
+            BuildQueueMode::Queue => $this->outputModeQueue($output, $queueRows, $run),
+            BuildQueueMode::List => $this->outputModeList($output, $queueRows, $run),
         };
 
         return Command::SUCCESS;
@@ -202,7 +198,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
     /**
      * @param list<QueueRow> $queueRows
      */
-    private function outputModeDefault(OutputInterface $output, array $queueRows, CrawlRun $run): void
+    private function outputModeList(OutputInterface $output, array $queueRows, CrawlRun $run): void
     {
         $output->writeln(
             '<info>' . count(
@@ -226,80 +222,25 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
      */
     private function outputModeExec(OutputInterface $output, array $queueRows, CrawlRun $run): void
     {
-        $progressBar = new ProgressBar($output);
         $output->writeln('<info>Executing ' . count($run->getUrlList()) . ' requests right away:</info>');
         $this->outputUrls($queueRows, $output);
         $output->writeln('<info>Processing</info>' . PHP_EOL);
 
-        foreach ($progressBar->iterate($run->getQueueEntries()) as $queueEntry) {
-            $this->executeQueueEntry($output, $progressBar, $queueEntry);
-        }
-        $output->writeln('');
-    }
-
-    private function executeQueueEntry(OutputInterface $output, ProgressBar $progressBar, QueueEntry $queueEntry): void
-    {
-        $parameters = $queueEntry->getQueueParameters();
-        if (!$parameters instanceof QueueParameters) {
-            return;
-        }
-
-        $progressBar->clear();
-        $output->writeln(
-            '<info>' . $parameters->getUrl() . $this->getProcInstructionsString($parameters) . ' => </info>'
-        );
-        $progressBar->display();
-
-        // Bypass the message queue and crawl the entry right away
-        $queueId = $this->queueRepository->add($queueEntry->toFieldArray());
-        $result = ($this->crawlUrlHandler)(new CrawlUrlMessage($queueId));
-
-        $progressBar->clear();
-        $this->outputCrawlResult($output, $result);
-        $progressBar->display();
-    }
-
-    private function getProcInstructionsString(QueueParameters $parameters): string
-    {
-        $processingInstructions = $parameters->getProcessingInstructions();
-        if (empty($processingInstructions[0])) {
-            return '';
-        }
-        return ' (' . implode(',', $processingInstructions) . ')';
-    }
-
-    private function outputCrawlResult(OutputInterface $output, ?CrawlResult $result): void
-    {
-        if (!$result?->hasCrawlerData()) {
-            $content = $result?->getContent();
-            $content = is_string($content) ? $content : json_encode($content, JSON_THROW_ON_ERROR);
-            $output->writeln(
-                '<error>Error checking Crawler Result:  ' . substr(
-                    (string) preg_replace('/\s+/', ' ', strip_tags($content)),
-                    0,
-                    30000
-                ) . '...' . PHP_EOL . '</error>' . PHP_EOL
-            );
-            return;
-        }
-
-        $log = $result->getLog();
-        $resLog = $log === [] ? '' : chr(9) . chr(9) . implode(PHP_EOL . chr(9) . chr(9), $log);
-        $output->writeln('<info>OK: ' . $resLog . '</info>' . PHP_EOL);
+        $this->execModeCrawler->crawl($output, $run->getQueueEntries());
     }
 
     /**
      * @param list<string> $configurationKeys
      */
-    private function createCrawlRun(TypedInput $input, string $mode, array $configurationKeys): CrawlRun
+    private function createCrawlRun(TypedInput $input, BuildQueueMode $mode, array $configurationKeys): CrawlRun
     {
         return new CrawlRun(
             $this->clock->now()->getTimestamp(),
             MathUtility::forceIntegerInRange($input->getIntOption('number') ?: 30, 1, 1000),
-            submitUrls: $mode === 'queue' || $mode === 'exec',
-            collectDownloadUrls: $mode === 'url',
-            // Entries of the exec mode are crawled right away, instead of being stored in the queue first
-            collectQueueEntriesOnly: $mode === 'exec',
+            submitUrls: $mode->isAddingToQueue(),
+            collectDownloadUrls: $mode->isCollectingDownloadUrls(),
+            // The entries are crawled right away, instead of being stored in the queue first
+            collectQueueEntriesOnly: $mode->isCrawlingRightAway(),
             configurationSelection: $configurationKeys,
         );
     }

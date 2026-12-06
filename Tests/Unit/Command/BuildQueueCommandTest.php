@@ -20,12 +20,12 @@ namespace AOE\Crawler\Tests\Unit\Command;
  */
 
 use AOE\Crawler\Command\BuildQueueCommand;
+use AOE\Crawler\Command\ExecModeCrawler;
 use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Configuration\ExtensionSettings;
 use AOE\Crawler\Domain\Model\Reason;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\InvokeQueueChangeEvent;
-use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Handler\CrawlUrlHandler;
 use AOE\Crawler\Queue\QueueEntryWriter;
@@ -50,7 +50,6 @@ use Psr\Http\Message\UriInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -688,140 +687,6 @@ final class BuildQueueCommandTest extends UnitTestCase
         self::assertStringEndsWith(' 100%' . PHP_EOL, $display);
     }
 
-    #[Test]
-    #[DataProvider('processingInstructionsDataProvider')]
-    public function outputModeExecShowsTheProcessingInstructionsOfTheUrl(
-        array $processingInstructions,
-        string $expectedSuffix
-    ): void {
-        $this->givenCrawlResult(CrawlResult::fromContent([]));
-
-        $output = $this->invokeOutputModeExec([
-            [
-                'url' => 'https://example.com/',
-                'procInstructions' => $processingInstructions,
-            ],
-        ]);
-
-        self::assertStringContainsString(
-            self::CLEAR_LINE . $this->format('<info>https://example.com/' . $expectedSuffix . ' => </info>') . PHP_EOL,
-            $output
-        );
-    }
-
-    public static function processingInstructionsDataProvider(): iterable
-    {
-        yield 'none' => [[], ''];
-        yield 'empty' => [[''], ''];
-        yield 'one' => [['tx_indexedsearch_reindex'], ' (tx_indexedsearch_reindex)'];
-        yield 'two' => [['tx_indexedsearch_reindex', 'tx_other'], ' (tx_indexedsearch_reindex,tx_other)'];
-    }
-
-    #[Test]
-    #[DataProvider('invalidCrawlResultDataProvider')]
-    public function outputModeExecShowsInvalidCrawlResults(CrawlResult $result, string $expectedOutput): void
-    {
-        $this->givenCrawlResult($result);
-
-        $output = $this->invokeOutputModeExec([
-            [
-                'url' => 'https://example.com/',
-            ],
-        ]);
-
-        self::assertStringContainsString(
-            self::CLEAR_LINE . $this->format(
-                '<error>Error checking Crawler Result:  ' . $expectedOutput . '...' . PHP_EOL . '</error>' . PHP_EOL
-            ) . PHP_EOL,
-            $output
-        );
-        self::assertStringNotContainsString('OK:', $output);
-    }
-
-    #[Test]
-    public function outputModeExecShowsErrorIfQueueEntryIsNotCrawled(): void
-    {
-        $this->queueRepository->expects(self::once())->method('add')->willReturn(1);
-        // The entry is gone or already crawled, the handler returns no result
-        $this->queueRepository->method('getQueueEntriesByQid')->willReturn(null);
-        $this->queueExecutor->expects(self::never())->method('executeQueueItem');
-
-        $output = $this->invokeOutputModeExec([
-            [
-                'url' => 'https://example.com/',
-            ],
-        ]);
-
-        self::assertStringContainsString(
-            $this->format('<error>Error checking Crawler Result:  null...' . PHP_EOL . '</error>' . PHP_EOL),
-            $output
-        );
-    }
-
-    public static function invalidCrawlResultDataProvider(): iterable
-    {
-        yield 'HTML content' => [
-            CrawlResult::fromContent('<html><body><p>Fatal' . chr(10) . '   error</p></body></html>'),
-            'Fatal error',
-        ];
-        yield 'no content' => [CrawlResult::fromContent(null), 'null'];
-        yield 'false' => [CrawlResult::fromContent(false), 'false'];
-        yield 'scalar return value of a callback' => [CrawlResult::fromContent(42), '42'];
-        yield 'object return value of a callback' => [
-            CrawlResult::fromContent((object) [
-                'greeting' => 'Hi',
-            ]),
-            '{"greeting":"Hi"}',
-        ];
-        yield 'long content is shortened' => [
-            CrawlResult::fromContent(str_repeat('a', 30001)),
-            str_repeat('a', 30000),
-        ];
-    }
-
-    #[Test]
-    public function outputModeExecSkipsQueueEntriesWithoutParameters(): void
-    {
-        // Only the second entry is crawled
-        $this->givenCrawlResult(CrawlResult::fromContent([]), 1);
-
-        $output = $this->invokeOutputModeExec([
-            false,
-            [
-                'url' => 'https://example.com/',
-            ],
-        ]);
-
-        self::assertSame(1, substr_count($output, ' => '));
-        self::assertStringContainsString($this->format('<info>https://example.com/ => </info>'), $output);
-    }
-
-    /**
-     * Each queue entry is added to the queue as entry 1 and crawled with the given result
-     */
-    private function givenCrawlResult(CrawlResult $result, int $numberOfEntries = 1): void
-    {
-        $this->queueRepository->expects(self::exactly($numberOfEntries))->method('add')->willReturn(1);
-        $this->queueRepository->method('getQueueEntriesByQid')->willReturn(new QueueEntry(qid: 1, pageId: 2));
-        $this->queueExecutor->method('executeQueueItem')->willReturn($result);
-    }
-
-    /**
-     * @param list<array|false> $parameters The parameters of each queue entry
-     */
-    private function invokeOutputModeExec(array $parameters): string
-    {
-        $run = new CrawlRun(0, 30);
-        foreach ($parameters as $entryParameters) {
-            $run->addQueueEntry(new QueueEntry(parameters: (string) json_encode($entryParameters)));
-        }
-
-        $output = new BufferedOutput(decorated: true);
-        (new \ReflectionMethod(BuildQueueCommand::class, 'outputModeExec'))
-            ->invoke($this->createCommand(), $output, [], $run);
-        return $output->fetch();
-    }
-
     private function getExecutedEntryPattern(string $url, string $result, string $progressBarPattern): string
     {
         return '~' . preg_quote(self::CLEAR_LINE . $this->format('<info>' . $url . ' => </info>') . PHP_EOL, '~')
@@ -946,7 +811,16 @@ final class BuildQueueCommandTest extends UnitTestCase
             $this->queueRepository,
             $this->pageRepository,
             $this->createPageTreeUrlCollector($clock),
-            new CrawlUrlHandler($this->queueRepository, $this->queueExecutor, $eventDispatcher, $clock, $pageService),
+            new ExecModeCrawler(
+                $this->queueRepository,
+                new CrawlUrlHandler(
+                    $this->queueRepository,
+                    $this->queueExecutor,
+                    $eventDispatcher,
+                    $clock,
+                    $pageService
+                ),
+            ),
             $clock,
             $extensionConfigurationProvider,
         );
