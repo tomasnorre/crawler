@@ -58,7 +58,10 @@ class QueueExecutorTest extends UnitTestCase
         );
 
         $callbacks = $this->createStub(ContainerInterface::class);
-        $callbacks->method('has')->willReturn(false);
+        $callbacks->method('has')->willReturnCallback(
+            static fn (string $id): bool => $id === CallbackObjectForTesting::class
+        );
+        $callbacks->method('get')->willReturn(new CallbackObjectForTesting());
 
         $this->queueExecutor = new QueueExecutor(
             $crawlStrategyFactory,

@@ -29,8 +29,6 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 #[CoversClass(CallbackExecutionStrategy::class)]
 class CallbackExecutionStrategyTest extends UnitTestCase
 {
-    protected bool $resetSingletonInstances = true;
-
     #[Test]
     public function executesCallbackFromTheContainer(): void
     {
@@ -55,26 +53,28 @@ class CallbackExecutionStrategyTest extends UnitTestCase
     }
 
     #[Test]
-    public function createsCallbackThatIsNotInTheContainer(): void
-    {
-        self::assertSame(
-            'Hi, it works! Crawler',
-            (new CallbackExecutionStrategy($this->createEmptyContainer()))->fetchByCallback(
-                CallbackObjectForTesting::class,
-                [
-                    'name' => 'Crawler',
-                ]
-            )
-        );
-    }
-
-    #[Test]
-    public function throwsExceptionForCallbackWithoutInterface(): void
+    public function throwsExceptionForCallbackThatIsNotInTheContainer(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1763020800);
 
-        (new CallbackExecutionStrategy($this->createEmptyContainer()))->fetchByCallback(\stdClass::class, []);
+        (new CallbackExecutionStrategy($this->createEmptyContainer()))->fetchByCallback(
+            CallbackObjectForTesting::class,
+            []
+        );
+    }
+
+    #[Test]
+    public function throwsExceptionForServiceWithoutInterface(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionCode(1763020800);
+
+        $callbacks = $this->createStub(ContainerInterface::class);
+        $callbacks->method('has')->willReturn(true);
+        $callbacks->method('get')->willReturn(new \stdClass());
+
+        (new CallbackExecutionStrategy($callbacks))->fetchByCallback(\stdClass::class, []);
     }
 
     #[Test]

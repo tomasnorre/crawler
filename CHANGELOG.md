@@ -21,6 +21,7 @@
 * The hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['getPageTSconfigForId']` receives `AOE\Crawler\Service\PageConfigurationResolver` as parent object instead of `AOE\Crawler\Controller\CrawlerController`
 * The hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls']` receives `AOE\Crawler\Service\PageConfigurationResolver` as parent object instead of `AOE\Crawler\Controller\CrawlerController`
 * Callbacks in the queue implement `AOE\Crawler\Queue\Interface\QueueCallbackInterface` instead of a `crawler_execute()` method, and no longer receive the `CrawlerController`
+* Callbacks in the queue must be services registered by autoconfiguration, classes that are not services are no longer created with `GeneralUtility::makeInstance()`
 * `QueueExecutor::executeQueueItem()` no longer takes the `CrawlerController`
 * `AOE\Crawler\Service\PageTreeUrlCollector` collects the URLs of the page tree instead of `CrawlerController`
 * `CrawlerController::getPageTreeAndUrls()` is now `PageTreeUrlCollector::collect()`
