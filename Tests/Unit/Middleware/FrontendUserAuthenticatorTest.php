@@ -30,7 +30,6 @@ use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 use TYPO3\CMS\Frontend\Controller\ErrorController;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -74,7 +73,7 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
             'qid' => 12,
             'set_id' => 34,
             'parameters' => "{'url':'https://example.com/'}",
-        ]), $context);
+        ]), $context, $this->createStub(ErrorController::class));
         $request = (new ServerRequest('https://example.com/'))
             ->withHeader('X-T3CRAWLER', '12:' . $this->getHash(12, 34));
 
@@ -98,7 +97,7 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
             'qid' => 12,
             'set_id' => 34,
             'parameters' => '',
-        ]), $context);
+        ]), $context, $this->createStub(ErrorController::class));
         $request = (new ServerRequest('https://example.com/'))
             ->withHeader('X-T3CRAWLER', '12:' . $this->getHash(12, 34));
 
@@ -118,7 +117,7 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
             'qid' => 12,
             'set_id' => 34,
             'parameters' => '{"url":"https://example.com/","feUserGroupList":"1,2"}',
-        ]), $context);
+        ]), $context, $this->createStub(ErrorController::class));
         $frontendUser = $this->createMock(FrontendUserAuthentication::class);
         $frontendUser->usergroup_column = 'usergroup';
         $frontendUser->userid_column = 'uid';
@@ -159,14 +158,17 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function processRejectsRequestWithoutMatchingQueueRecord(array|false $queueRecord, string $hash): void
     {
-        $subject = new FrontendUserAuthenticator($this->createQueryBuilder('12', $queueRecord), new Context());
         $request = (new ServerRequest('https://example.com/'))->withHeader('X-T3CRAWLER', '12:' . $hash);
         $errorResponse = new Response('php://temp', 503);
         $errorController = $this->createMock(ErrorController::class);
         $errorController->expects(self::once())->method('unavailableAction')
             ->with($request, 'No crawler entry found')
             ->willReturn($errorResponse);
-        GeneralUtility::addInstance(ErrorController::class, $errorController);
+        $subject = new FrontendUserAuthenticator(
+            $this->createQueryBuilder('12', $queueRecord),
+            new Context(),
+            $errorController
+        );
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->expects(self::never())->method('handle');
 

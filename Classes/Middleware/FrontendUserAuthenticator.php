@@ -47,7 +47,8 @@ class FrontendUserAuthenticator implements MiddlewareInterface
     protected string $headerName = 'X-T3CRAWLER';
     public function __construct(
         private readonly QueryBuilder $queryBuilder,
-        protected readonly Context $context
+        protected readonly Context $context,
+        private readonly ErrorController $errorController
     ) {
     }
 
@@ -70,10 +71,7 @@ class FrontendUserAuthenticator implements MiddlewareInterface
 
         // If a crawler record was found and hash was matching, set it up
         if (!$this->isRequestHashMatchingQueueEntry($queueEntry, $hash)) {
-            return GeneralUtility::makeInstance(ErrorController::class)->unavailableAction(
-                $request,
-                'No crawler entry found'
-            );
+            return $this->errorController->unavailableAction($request, 'No crawler entry found');
         }
 
         $queueParameters = $queueEntry->getQueueParameters();

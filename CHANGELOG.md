@@ -41,6 +41,8 @@
 * `CrawlerInitialization` requires the `Context` in its constructor
 * `FrontendUserAuthenticator` requires the `Context` in its constructor
 * `GuzzleExecutionStrategy` requires the `RequestFactory` in its constructor
+* `FrontendUserAuthenticator` requires the `ErrorController` in its constructor
+* `ConfigurationService` requires the `TypoScriptStringFactory` in its constructor
 * `UrlBuilder::getBackendModuleUrl()` is no longer static, inject `UrlBuilder` to call it
 * `UrlBuilder` requires the `UriBuilder` in its constructor
 * `BackendModuleScriptUrlService` requires the `UriBuilder` in its constructor
