@@ -22,6 +22,7 @@ namespace AOE\Crawler\Tests\Unit\Controller\Backend;
 use AOE\Crawler\Controller\Backend\BackendModuleStartCrawlingController;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Controller\Backend\Value\ConfigurationOption;
+use AOE\Crawler\Controller\Backend\Value\StartCrawlingRequest;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -31,7 +32,6 @@ use Psr\Clock\ClockInterface;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Core\Http\ResponseFactory;
-use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\StreamFactory;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Localization\LanguageService;
@@ -155,37 +155,11 @@ final class BackendModuleStartCrawlingControllerTest extends UnitTestCase
             ModuleTemplate::class
         )($moduleTemplate);
         (new \ReflectionProperty($subject, 'moduleTemplate'))->setValue($subject, $moduleTemplate);
-        $request = (new ServerRequest())->withParsedBody([
-            'crawlingDepth' => '2',
-            'tstamp' => 'midnight',
-        ]);
+        $startCrawlingRequest = new StartCrawlingRequest(pageUid: 5, crawlingDepth: 2, scheduledTime: 'midnight');
 
-        self::assertNull((new \ReflectionMethod($subject, 'assignValues'))->invoke($subject, $request));
-    }
-
-    /**
-     * @param array<array-key, mixed> $configurationSelection
-     */
-    #[DataProvider('configurationSelectionDataProvider')]
-    #[Test]
-    public function isNoConfigurationSelectedChecksTheSelection(array $configurationSelection, bool $expected): void
-    {
-        $subject = $this->createSubjectWithClock(new FrozenClock('2026-11-16 15:30:42'));
-        (new \ReflectionProperty($subject, 'incomingConfigurationSelection'))->setValue(
-            $subject,
-            $configurationSelection
+        self::assertNull(
+            (new \ReflectionMethod($subject, 'assignValues'))->invoke($subject, $startCrawlingRequest)
         );
-
-        self::assertSame($expected, (new \ReflectionMethod($subject, 'isNoConfigurationSelected'))->invoke($subject));
-    }
-
-    public static function configurationSelectionDataProvider(): iterable
-    {
-        yield 'Nothing selected' => [[], true];
-        yield 'Only the empty option selected' => [[''], true];
-        yield 'One configuration selected' => [['default'], false];
-        yield 'Two configurations selected' => [['default', 'news'], false];
-        yield 'The empty option and a configuration selected' => [['', 'default'], false];
     }
 
     /**
@@ -204,13 +178,15 @@ final class BackendModuleStartCrawlingControllerTest extends UnitTestCase
             static function (BackendModuleStartCrawlingController $subject) use ($pageConfigurationResolver): void {
                 $subject->pageConfigurationResolver = $pageConfigurationResolver;
                 $subject->pageUid = 5;
-                $subject->incomingConfigurationSelection = ['123', 'news', 'unknown'];
             },
             null,
             BackendModuleStartCrawlingController::class
         )($subject);
 
-        $configurationOptions = (new \ReflectionMethod($subject, 'getConfigurationOptions'))->invoke($subject, 2);
+        $configurationOptions = (new \ReflectionMethod($subject, 'getConfigurationOptions'))->invoke(
+            $subject,
+            new StartCrawlingRequest(configurationSelection: ['123', 'news', 'unknown'], crawlingDepth: 2)
+        );
 
         self::assertEquals([
             new ConfigurationOption('default', false),
