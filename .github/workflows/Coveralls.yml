@@ -20,12 +20,6 @@ jobs:
     name: Build
     runs-on: ubuntu-26.04
     steps:
-      - name: Set up MySQL 8.0
-        uses: mirromutth/mysql-action@v1.1
-        with:
-          mysql version: 8.0
-          mysql root password: 'root'
-
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -47,15 +41,15 @@ jobs:
           export "UNIT_XML"=Tests/UnitTests.xml
           XDEBUG_MODE=coverage .Build/bin/phpunit --coverage-filter Classes --coverage-clover=unittest-coverage.clover --coverage-php=.Logs/coverage/unit.cov --colors -c $UNIT_XML Tests/Unit
 
+      # SQLite and no process isolation: the coverage is the same as with MySQL and process isolation, at a
+      # fraction of the time. The other databases are tested in Tests.yml and DBMS.yml.
       - name: Functional Tests
         run: |
           export "FUNCTIONAL_XML"=Tests/FunctionalTests.xml
-          XDEBUG_MODE=coverage .Build/bin/phpunit --coverage-filter Classes --coverage-clover=functional-coverage.clover --coverage-php=.Logs/coverage/functional.cov --colors -c $FUNCTIONAL_XML Tests/Functional --process-isolation
+          XDEBUG_MODE=coverage .Build/bin/phpunit --coverage-filter Classes --coverage-clover=functional-coverage.clover --coverage-php=.Logs/coverage/functional.cov --colors -c $FUNCTIONAL_XML Tests/Functional
         env:
-          typo3DatabaseHost: 127.0.0.1
-          typo3DatabaseName: typo3
-          typo3DatabasePassword: root
-          typo3DatabaseUsername: root
+          TYPO3_PATH_WEB: ${{ github.workspace }}/.Build/Web
+          typo3DatabaseDriver: pdo_sqlite
 
       - name: Upload coverage results to Coveralls
         env:
