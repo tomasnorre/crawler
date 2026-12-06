@@ -29,7 +29,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
 use TYPO3\CMS\Core\Context\UserAspect;
-use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Error\Http\ServiceUnavailableException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
@@ -46,7 +46,7 @@ class FrontendUserAuthenticator implements MiddlewareInterface
 {
     protected string $headerName = 'X-T3CRAWLER';
     public function __construct(
-        private readonly QueryBuilder $queryBuilder,
+        private readonly ConnectionPool $connectionPool,
         protected readonly Context $context,
         private readonly ErrorController $errorController
     ) {
@@ -130,10 +130,11 @@ class FrontendUserAuthenticator implements MiddlewareInterface
 
     private function findByQueueId(string $queueId): ?QueueEntry
     {
-        $queueRec = $this->queryBuilder
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(QueueRepository::TABLE_NAME);
+        $queueRec = $queryBuilder
             ->select('*')
             ->from(QueueRepository::TABLE_NAME)->where(
-                $this->queryBuilder->expr()->eq('qid', $this->queryBuilder->createNamedParameter($queueId))
+                $queryBuilder->expr()->eq('qid', $queryBuilder->createNamedParameter($queueId))
             )->executeQuery()
             ->fetchAssociative();
 

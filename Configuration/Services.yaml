@@ -56,12 +56,3 @@ services:
     # Public, because TYPO3 creates hooks with GeneralUtility::makeInstance()
     AOE\Crawler\Hooks\DataHandlerHook:
         public: true
-
-    queryBuilder.tx_crawler_queue:
-        class: 'TYPO3\CMS\Core\Database\Query\QueryBuilder'
-        factory: [ '@TYPO3\CMS\Core\Database\ConnectionPool', 'getQueryBuilderForTable' ]
-        arguments: [ 'tx_crawler_queue' ]
-
-    AOE\Crawler\Middleware\FrontendUserAuthenticator:
-        arguments:
-            $queryBuilder: '@queryBuilder.tx_crawler_queue'
