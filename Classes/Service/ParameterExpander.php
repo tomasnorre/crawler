@@ -201,9 +201,10 @@ class ParameterExpander
         $pidField = $tableOptions['_PIDFIELD'] ?? 'pid';
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
+        // Not created with new: the restriction gets the TcaSchemaFactory with makeInstance() in its constructor
         $queryBuilder->getRestrictions()
             ->removeAll()
-            ->add(new DeletedRestriction());
+            ->add(GeneralUtility::makeInstance(DeletedRestriction::class));
 
         $queryBuilder
             ->select($fieldName)

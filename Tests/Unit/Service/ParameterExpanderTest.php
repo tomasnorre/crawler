@@ -32,6 +32,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\QueryRestrictionContainerInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(ParameterExpander::class)]
@@ -344,10 +345,13 @@ class ParameterExpanderTest extends UnitTestCase
         array $rows,
         array $additionalTables = []
     ): QueryBuilder&MockObject {
+        // The DeletedRestriction gets the TcaSchemaFactory from the container, which unit tests don't have
+        $deletedRestriction = $this->createStub(DeletedRestriction::class);
+        GeneralUtility::addInstance(DeletedRestriction::class, $deletedRestriction);
         $restrictions = $this->createMock(QueryRestrictionContainerInterface::class);
         $restrictions->expects(self::once())->method('removeAll')->willReturnSelf();
         $restrictions->expects(self::once())->method('add')
-            ->with(self::isInstanceOf(DeletedRestriction::class))
+            ->with($deletedRestriction)
             ->willReturnSelf();
 
         $expressionBuilder = $this->createStub(ExpressionBuilder::class);
