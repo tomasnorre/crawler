@@ -56,3 +56,8 @@ services:
     # Public, because TYPO3 creates hooks with GeneralUtility::makeInstance()
     AOE\Crawler\Hooks\DataHandlerHook:
         public: true
+
+    # Public, because TYPO3 creates the itemsProcFunc of Configuration/TCA/tx_crawler_configuration.php with
+    # GeneralUtility::makeInstance()
+    AOE\Crawler\Utility\TcaUtility:
+        public: true

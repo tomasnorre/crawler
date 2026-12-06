@@ -62,6 +62,7 @@
 * `ParameterExpander` requires the `ConnectionPool` and the `PageRepository` in its constructor
 * `CrawlUrlMessageDispatcher` requires the `ConnectionPool` in its constructor
 * `DataHandlerHook` requires the `PageRepository`, `QueueRepository` and `QueueService` in its constructor
+* `TcaUtility` requires the `PackageManager` in its constructor
 * `FlushQueueCommand` requires the `QueueRepository` in its constructor
 * `QueueService` requires the `PageRepository` in its constructor
 * `UrlService` requires the `ConnectionPool` and the `SiteMatcher` in its constructor

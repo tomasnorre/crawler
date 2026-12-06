@@ -24,14 +24,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Package\PackageInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(TcaUtility::class)]
 class TcaUtilityTest extends UnitTestCase
 {
-    protected bool $resetSingletonInstances = true;
-
     protected function tearDown(): void
     {
         unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']);
@@ -50,10 +47,16 @@ class TcaUtilityTest extends UnitTestCase
             ],
         ];
 
-        self::assertSame($configuration, (new TcaUtility())->getProcessingInstructions($configuration));
+        self::assertSame(
+            $configuration,
+            (new TcaUtility($this->createStub(PackageManager::class)))->getProcessingInstructions($configuration)
+        );
 
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['procInstructions'] = 'not an array';
-        self::assertSame($configuration, (new TcaUtility())->getProcessingInstructions($configuration));
+        self::assertSame(
+            $configuration,
+            (new TcaUtility($this->createStub(PackageManager::class)))->getProcessingInstructions($configuration)
+        );
     }
 
     #[Test]
@@ -80,7 +83,6 @@ class TcaUtilityTest extends UnitTestCase
             ['indexed_search', $packageWithIcon],
             ['without_icon', $packageWithoutIcon],
         ]);
-        GeneralUtility::setSingletonInstance(PackageManager::class, $packageManager);
 
         self::assertSame([
             'items' => [
@@ -101,7 +103,7 @@ class TcaUtilityTest extends UnitTestCase
             ],
             'table' => 'tx_crawler_configuration',
             'field' => 'processing_instruction_filter',
-        ], (new TcaUtility())->getProcessingInstructions([
+        ], (new TcaUtility($packageManager))->getProcessingInstructions([
             'items' => [
                 [
                     'label' => 'Existing',

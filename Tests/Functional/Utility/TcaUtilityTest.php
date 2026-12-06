@@ -20,6 +20,7 @@ namespace AOE\Crawler\Tests\Functional\Utility;
  */
 
 use AOE\Crawler\Utility\TcaUtility;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Utility\TcaUtility::class)]
@@ -35,7 +36,8 @@ class TcaUtilityTest extends FunctionalTestCase
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['procInstructions'] = $procInstructions;
 
-        $subject = new TcaUtility();
+        // Created the way TYPO3 creates an itemsProcFunc
+        $subject = GeneralUtility::makeInstance(TcaUtility::class);
 
         if (!empty($expected['items'][0]['icon'])) {
             self::assertStringContainsString(
