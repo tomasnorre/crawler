@@ -34,7 +34,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\Uri;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(QueueService::class)]
@@ -103,11 +102,8 @@ class QueueServiceTest extends UnitTestCase
             'uid' => 5,
             'title' => 'Page',
         ];
-        for ($i = 0; $i < $expectedCalls; $i++) {
-            $pageRepository = $this->createMock(PageRepository::class);
-            $pageRepository->expects(self::once())->method('getPage')->with(5, true)->willReturn($pageRow);
-            GeneralUtility::addInstance(PageRepository::class, $pageRepository);
-        }
+        $pageRepository = $this->createMock(PageRepository::class);
+        $pageRepository->expects(self::exactly($expectedCalls))->method('getPage')->with(5, true)->willReturn($pageRow);
         $pageConfigurationResolver = $this->createMock(PageConfigurationResolver::class);
         $pageConfigurationResolver->expects(self::exactly($expectedCalls))->method('getConfigurationsForPageRow')
             ->with($pageRow)
@@ -126,7 +122,11 @@ class QueueServiceTest extends UnitTestCase
             }
         );
 
-        return new QueueService($this->createQueueEntryWriter($queueRepository), $pageConfigurationResolver);
+        return new QueueService(
+            $this->createQueueEntryWriter($queueRepository),
+            $pageConfigurationResolver,
+            $pageRepository
+        );
     }
 
     private function getConfiguration(string $key, string $procInstrFilter): array
