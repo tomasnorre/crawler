@@ -20,6 +20,7 @@ namespace AOE\Crawler\Controller\Backend;
  */
 
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogCsvDownload;
+use AOE\Crawler\Controller\Backend\Helper\CrawlerLogPageTree;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Controller\Backend\Interface\BackendModuleControllerInterface;
 use AOE\Crawler\Controller\Backend\Value\CrawlerLogRequest;
@@ -38,13 +39,8 @@ use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
-use TYPO3\CMS\Backend\Tree\View\PageTreeView;
-use TYPO3\CMS\Backend\Utility\BackendUtility;
-use TYPO3\CMS\Core\Imaging\IconFactory;
-use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\DebugUtility;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal since v12.0.0
@@ -64,7 +60,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     public function __construct(
         private readonly QueueRepository $queueRepository,
         private readonly CrawlerLogCsvDownload $crawlerLogCsvDownload,
-        private readonly IconFactory $iconFactory,
+        private readonly CrawlerLogPageTree $crawlerLogPageTree,
         private readonly CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher,
         private readonly BackendModuleLogService $backendModuleLogService,
         private readonly BackendModuleScriptUrlService $backendModuleScriptUrlService,
@@ -149,7 +145,6 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
      */
     private function getLogEntriesOfPageTree(CrawlerLogRequest $logRequest): array
     {
-        $tree = $this->buildPageTree($logRequest->logDepth);
         $queueFilter = new QueueFilter($logRequest->logDisplay);
 
         if ($logRequest->isFlushRequested) {
@@ -158,10 +153,9 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
 
         $logEntriesPerPage = [];
         $csvData = [];
-        // Traverse page tree, limited to 1000 pages:
-        foreach (array_slice($tree->tree, 0, 1000) as $data) {
+        foreach ($this->crawlerLogPageTree->getPages($this->pageUid, $logRequest->logDepth) as $page) {
             $logEntriesOfPage = $this->queueRepository->getQueueEntriesForPageId(
-                (int) $data['row']['uid'],
+                $page->pageUid,
                 $logRequest->itemsPerPage,
                 $queueFilter
             );
@@ -169,7 +163,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
             [$logEntriesPerPage[], $csvRows] = $this->backendModuleLogService->addRows(
                 $logEntriesOfPage,
                 $logRequest->setId,
-                $data['HTML'] . BackendUtility::getRecordTitle('pages', $data['row'], true),
+                $page->titleHtml,
                 $logRequest->showResultLog,
                 $logRequest->showFeVars,
                 $logRequest->isCsvExportRequested
@@ -178,31 +172,6 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         }
 
         return [$logEntriesPerPage, $csvData];
-    }
-
-    private function buildPageTree(int $logDepth): PageTreeView
-    {
-        $tree = GeneralUtility::makeInstance(PageTreeView::class);
-        $perms_clause = $GLOBALS['BE_USER']->getPagePermsClause(1);
-        $tree->init('AND ' . $perms_clause);
-
-        // Set root row:
-        $pageinfo = BackendUtility::readPageAccess($this->pageUid, $perms_clause);
-
-        if (is_array($pageinfo)) {
-            $HTML = $this->iconFactory->getIconForRecord('pages', $pageinfo, IconSize::SMALL)->render();
-            $tree->tree[] = [
-                'row' => $pageinfo,
-                'HTML' => $HTML,
-            ];
-        }
-
-        // Get branch beneath:
-        if ($logDepth > 0) {
-            $tree->getTree($this->pageUid, $logDepth);
-        }
-
-        return $tree;
     }
 
     /**
