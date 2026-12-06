@@ -52,16 +52,10 @@ services:
 
     # The commands are registered by their #[AsCommand] attribute. Don't add a console.command tag as well:
     # TYPO3 would register the command a second time, as an alias of itself, and hide it from `typo3 list`.
-    AOE\Crawler\Command\BuildQueueCommand:
-        arguments:
-            $eventDispatcher: '@TYPO3\CMS\Core\EventDispatcher\EventDispatcher'
-            $queueRepository: '@AOE\Crawler\Domain\Repository\QueueRepository'
-            $pageRepository: '@TYPO3\CMS\Core\Domain\Repository\PageRepository'
 
-    queryBuilder.tx_crawler_configuration:
-        class: 'TYPO3\CMS\Core\Database\Query\QueryBuilder'
-        factory: [ '@TYPO3\CMS\Core\Database\ConnectionPool', 'getQueryBuilderForTable' ]
-        arguments: [ 'tx_crawler_configuration' ]
+    # Public, because TYPO3 creates hooks with GeneralUtility::makeInstance()
+    AOE\Crawler\Hooks\DataHandlerHook:
+        public: true
 
     queryBuilder.tx_crawler_queue:
         class: 'TYPO3\CMS\Core\Database\Query\QueryBuilder'
@@ -71,53 +65,3 @@ services:
     AOE\Crawler\Middleware\FrontendUserAuthenticator:
         arguments:
             $queryBuilder: '@queryBuilder.tx_crawler_queue'
-
-    AOE\Crawler\Service\ConfigurationService:
-        arguments:
-            $urlService: '@AOE\Crawler\Service\UrlService'
-            $configurationRepository: '@AOE\Crawler\Domain\Repository\ConfigurationRepository'
-            $groupResolver: '@TYPO3\CMS\Core\Authentication\GroupResolver'
-        public: true
-
-    AOE\Crawler\Service\PageService:
-        arguments:
-            $eventDispatcher: '@TYPO3\CMS\Core\EventDispatcher\EventDispatcher'
-        public: true
-
-    AOE\Crawler\Service\QueueService:
-        public: true
-
-    # Public, because TYPO3 creates hooks with GeneralUtility::makeInstance()
-    AOE\Crawler\Hooks\DataHandlerHook:
-        public: true
-
-    AOE\Crawler\QueueExecutor:
-        arguments:
-            $crawlStrategyFactory: '@AOE\Crawler\CrawlStrategy\CrawlStrategyFactory'
-            $eventDispatcher: '@TYPO3\CMS\Core\EventDispatcher\EventDispatcher'
-        public: true
-
-    # The callbacks of all extensions, see AOE\Crawler\Queue\Interface\QueueCallbackInterface
-    AOE\Crawler\CrawlStrategy\CallbackExecutionStrategy:
-        arguments:
-            $callbacks: !tagged_locator { tag: 'crawler.queue_callback' }
-
-    AOE\Crawler\Controller\Backend\BackendModuleStartCrawlingController:
-        tags: [ 'backend.controller' ]
-
-    AOE\Crawler\Controller\Backend\BackendModuleCrawlerLogController:
-        tags: [ 'backend.controller' ]
-
-    AOE\Crawler\Service\BackendModuleLogService:
-        arguments:
-            $iconFactory: '@TYPO3\CMS\Core\Imaging\IconFactory'
-        public: true
-
-    AOE\Crawler\ContextMenu\ItemProvider:
-        tags:
-            - name: backend.contextmenu.itemprovider
-
-    AOE\Crawler\EventListener\ShouldUseCachedPageDataIfAvailableEventListener:
-      tags:
-        - name: event.listener
-          identifier: 'tx-crawler-should-use-cached-page-data-if-available'

@@ -80,6 +80,11 @@
 * The queue record of `BeforeQueueItemAddedEvent` holds the fields of `tx_crawler_queue` the crawler knows, columns added by other extensions are left out
 * A queue entry whose parameters cannot be read gets the error "The parameters of the queue entry could not be read" as result instead of `"ERROR"`
 * Direct requests of a URL without http(s) scheme report the error "Scheme does not match for url" as result instead of no result, and dispatch `AfterUrlCrawledEvent` like other failed requests
+* `ConfigurationService` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
+* `PageService` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
+* `QueueService` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
+* `QueueExecutor` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
+* `BackendModuleLogService` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
 
 ### Fixed
 * `RequestHelper::getIntFromRequest()` returns the default for array values in the request, instead of `1`

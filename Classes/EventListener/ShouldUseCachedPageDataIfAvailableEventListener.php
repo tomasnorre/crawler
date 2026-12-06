@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AOE\Crawler\EventListener;
 
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Frontend\Event\ShouldUseCachedPageDataIfAvailableEvent;
 
 /**
@@ -12,6 +13,7 @@ use TYPO3\CMS\Frontend\Event\ShouldUseCachedPageDataIfAvailableEvent;
  *
  * @psalm-api Event listener, registered by its attribute
  */
+#[AsEventListener(identifier: 'tx-crawler-should-use-cached-page-data-if-available')]
 class ShouldUseCachedPageDataIfAvailableEventListener
 {
     public function __invoke(ShouldUseCachedPageDataIfAvailableEvent $event): void

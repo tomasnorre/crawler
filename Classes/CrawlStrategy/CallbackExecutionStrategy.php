@@ -21,6 +21,7 @@ namespace AOE\Crawler\CrawlStrategy;
 
 use AOE\Crawler\Queue\Interface\QueueCallbackInterface;
 use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -35,6 +36,7 @@ class CallbackExecutionStrategy
      *                                      by class name
      */
     public function __construct(
+        #[AutowireLocator(services: QueueCallbackInterface::TAG)]
         private readonly ContainerInterface $callbacks,
     ) {
     }

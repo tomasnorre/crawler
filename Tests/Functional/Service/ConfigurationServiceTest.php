@@ -125,8 +125,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_crawler_configuration.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
 
-        $configurationService = GeneralUtility::makeInstance(
-            ConfigurationService::class,
+        $configurationService = new ConfigurationService(
             $urlService,
             $configurationRepository,
             GeneralUtility::makeInstance(GroupResolver::class),

@@ -36,6 +36,7 @@ use AOE\Crawler\Writer\FileWriter\CsvWriter\Interface\CsvWriterInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
+use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
@@ -51,6 +52,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * @psalm-api Backend module, registered in Configuration/Backend/Modules.php
  */
+#[AsController]
 final class BackendModuleCrawlerLogController extends AbstractBackendModuleController implements BackendModuleControllerInterface
 {
     public const BACKEND_MODULE = 'web_site_crawler_log';

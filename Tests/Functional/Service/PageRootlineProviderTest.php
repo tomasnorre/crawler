@@ -24,7 +24,6 @@ use AOE\Crawler\Service\PageService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 #[CoversClass(PageRootlineProvider::class)]
@@ -118,7 +117,7 @@ final class PageRootlineProviderTest extends FunctionalTestCase
     #[Test]
     public function checkIfPageShouldBeSkipped(int $pageId, false|string $expected): void
     {
-        $subject = GeneralUtility::makeInstance(PageService::class);
+        $subject = $this->get(PageService::class);
 
         self::assertSame($expected, $subject->checkIfPageShouldBeSkipped([
             'uid' => $pageId,
