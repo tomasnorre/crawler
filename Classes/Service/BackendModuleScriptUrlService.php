@@ -22,10 +22,14 @@ namespace AOE\Crawler\Service;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 class BackendModuleScriptUrlService
 {
+    public function __construct(
+        private readonly UriBuilder $uriBuilder
+    ) {
+    }
+
     /**
      * @param array<array-key, mixed> $queryParameters
      */
@@ -43,8 +47,7 @@ class BackendModuleScriptUrlService
         if (!$route instanceof Route) {
             throw new \RuntimeException('The request has no backend route to build the script URL from', 1763290800);
         }
-        $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
-        $scriptUrl = $uriBuilder->buildUriFromRoute($route->getOption('_identifier'), $mainParams);
+        $scriptUrl = $this->uriBuilder->buildUriFromRoute($route->getOption('_identifier'), $mainParams);
 
         return $scriptUrl . ($queryString . $this->getAdditionalQueryParams(
             $elementName,

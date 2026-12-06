@@ -23,13 +23,17 @@ use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Http\ApplicationType;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal since v9.2.5
  */
 class UrlBuilder
 {
+    public function __construct(
+        private readonly UriBuilder $uriBuilder
+    ) {
+    }
+
     /**
      * Returns the URL to the current module, including $_GET['id'].
      *
@@ -37,7 +41,7 @@ class UrlBuilder
      *
      * @throws RouteNotFoundException
      */
-    public static function getBackendModuleUrl(
+    public function getBackendModuleUrl(
         array $uriParameters = [],
         string $module = 'web_site_crawler'
     ): UriInterface {
@@ -48,7 +52,6 @@ class UrlBuilder
             $uriParameters = array_merge($currentQueryParams, $uriParameters);
         }
 
-        $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
-        return $uriBuilder->buildUriFromRoute($module, $uriParameters);
+        return $this->uriBuilder->buildUriFromRoute($module, $uriParameters);
     }
 }

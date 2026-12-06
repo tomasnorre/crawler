@@ -29,16 +29,15 @@ use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Utility\MessageUtility;
 use Psr\Clock\ClockInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\UriInterface;
-use Symfony\Contracts\Service\Attribute\Required;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
-use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 
 /**
  * @internal since v12.0.0
@@ -51,7 +50,6 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
     private const LINE_FEED = 10;
     private const CARRIAGE_RETURN = 13;
     private int $reqMinute = 1000;
-    private EventDispatcher $eventDispatcher;
 
     /**
      * @var array<array-key, mixed> holds the selection of configuration from the configuration selector box
@@ -65,13 +63,11 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
         private readonly ClockInterface $clock,
         private readonly ResponseFactoryInterface $responseFactory,
         private readonly StreamFactoryInterface $streamFactory,
+        private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly UrlBuilder $urlBuilder,
+        ModuleTemplateFactory $moduleTemplateFactory,
     ) {
-    }
-
-    #[Required]
-    public function setEventDispatcher(): void
-    {
-        $this->eventDispatcher = GeneralUtility::makeInstance(EventDispatcher::class);
+        parent::__construct($moduleTemplateFactory);
     }
 
     #[\Override]
@@ -276,7 +272,7 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
      */
     private function getActionUrl(): UriInterface
     {
-        return GeneralUtility::makeInstance(UrlBuilder::class)->getBackendModuleUrl([], self::BACKEND_MODULE);
+        return $this->urlBuilder->getBackendModuleUrl([], self::BACKEND_MODULE);
     }
 
     private function isNoConfigurationSelected(): bool

@@ -26,7 +26,6 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal since v12.0.0
@@ -36,9 +35,14 @@ abstract class AbstractBackendModuleController
     protected int $pageUid;
     protected ModuleTemplate $moduleTemplate;
 
+    public function __construct(
+        private readonly ModuleTemplateFactory $moduleTemplateFactory
+    ) {
+    }
+
     protected function setupView(ServerRequestInterface $request, int $pageUid): ModuleTemplate
     {
-        $moduleTemplate = (GeneralUtility::makeInstance(ModuleTemplateFactory::class))->create($request);
+        $moduleTemplate = $this->moduleTemplateFactory->create($request);
         $permissionClause = $this->getBackendUserAuthentication()->getPagePermsClause(Permission::PAGE_SHOW);
         $pageRecord = BackendUtility::readPageAccess($pageUid, $permissionClause);
         if ($pageRecord) {
