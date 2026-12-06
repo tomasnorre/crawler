@@ -40,6 +40,9 @@ person who reads it, not for the compiler or for cleverness.
   verbs like `addToQueue()` change state
 - Prefer plain, explicit code over clever code: no nested ternaries, no deep nesting, early returns over `else`
   chains, one thing per line
+- Follow the single responsibility principle: a class has one job and one reason to change, and its name says
+  which. Split a class by its responsibilities, not by its size: a long class with one job can stay, a short class
+  with several jobs gets split
 - Prefer value objects and enums over magic strings, integers and loosely shaped arrays
 - A comment explains *why*, the code itself explains *what*. If code needs a comment to explain what it does,
   rename or extract instead
