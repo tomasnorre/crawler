@@ -27,7 +27,6 @@ use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\Handler\CrawlUrlHandler;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Service\PageTreeUrlCollector;
-use AOE\Crawler\Utility\MessageUtility;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueParameters;
@@ -139,8 +138,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
         $pageId = MathUtility::forceIntegerInRange($typedInput->getIntArgument('page'), 0);
         if ($pageId === 0 || empty($this->pageRepository->getPage($pageId))) {
             $message = "Page {$pageId} is not a valid page, please check you root page id and try again.";
-            MessageUtility::addErrorMessage($message);
-            $output->writeln("<info>{$message}</info>");
+            $output->writeln("<error>{$message}</error>");
             return Command::FAILURE;
         }
 

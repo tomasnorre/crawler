@@ -72,6 +72,7 @@
 * `QueueExecutor::executeQueueItem()` returns `AOE\Crawler\Value\CrawlResult` instead of an array, `"ERROR"` or `false`
 * `CrawlUrlHandler` returns `AOE\Crawler\Value\CrawlResult` or `null` instead of an array, a string or `false`
 * `crawler:buildQueue --mode exec` shows a crawl result without crawler data JSON encoded, fx. `null` if the entry was not crawled
+* `crawler:buildQueue` reports an invalid page as an error in the console output, it no longer adds a flash message
 * `QueueRepository::getQueueEntriesByQid()` returns `AOE\Crawler\Value\QueueEntry` or `null` instead of an array or `false`
 * `QueueExecutor::executeQueueItem()` takes `AOE\Crawler\Value\QueueEntry` instead of an array
 * `CrawlRun::addQueueEntry()` and `CrawlRun::getQueueEntries()` use `AOE\Crawler\Value\QueueEntry` instead of arrays
@@ -106,6 +107,7 @@
 ### Removed
 * Command `crawler:processQueue`, use `messenger:consume crawler_high crawler crawler_low`
 * Backend module "Process" view and AJAX route `crawler_process_status`
+* `AOE\Crawler\Utility\MessageUtility`, the backend modules use `ModuleTemplate::addFlashMessage()`
 * Service `queryBuilder.tx_crawler_queue`, use `ConnectionPool::getQueryBuilderForTable('tx_crawler_queue')`
 * `DataHandlerHook::getQueueRepository()`
 * `DataHandlerHook::getQueueService()`

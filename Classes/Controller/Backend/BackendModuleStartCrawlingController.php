@@ -27,7 +27,6 @@ use AOE\Crawler\Event\InvokeQueueChangeEvent;
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
-use AOE\Crawler\Utility\MessageUtility;
 use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -39,6 +38,7 @@ use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 
 /**
  * @internal since v12.0.0
@@ -112,8 +112,9 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
         $queueRows = '';
         $noConfigurationSelected = $this->isNoConfigurationSelected();
         if ($noConfigurationSelected) {
-            MessageUtility::addWarningMessage(
-                $this->getLanguageService()->sL('crawler.messages:labels.noConfigSelected')
+            $this->moduleTemplate->addFlashMessage(
+                $this->getLanguageService()->sL('crawler.messages:labels.noConfigSelected'),
+                severity: ContextualFeedbackSeverity::WARNING
             );
         } else {
             if ($submitCrawlUrls) {

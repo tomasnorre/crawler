@@ -28,7 +28,6 @@ use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Service\BackendModuleLogService;
 use AOE\Crawler\Service\BackendModuleScriptUrlService;
-use AOE\Crawler\Utility\MessageUtility;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
@@ -44,6 +43,7 @@ use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\DebugUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -371,8 +371,9 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     private function outputCsvFile(array $csvData): void
     {
         if (!count($csvData)) {
-            MessageUtility::addWarningMessage(
-                $this->getLanguageService()->sL('crawler.messages:message.canNotExportEmptyQueueToCsvText')
+            $this->moduleTemplate->addFlashMessage(
+                $this->getLanguageService()->sL('crawler.messages:message.canNotExportEmptyQueueToCsvText'),
+                severity: ContextualFeedbackSeverity::WARNING
             );
             return;
         }
