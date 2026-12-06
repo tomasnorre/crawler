@@ -51,7 +51,7 @@ trait QueueEntryWriterTestTrait
             GeneralUtility::makeInstance(EventDispatcher::class),
             $this->get(UrlService::class),
             GeneralUtility::makeInstance(ProcessInstructionService::class),
-            new CrawlUrlMessageDispatcher($messageBus),
+            new CrawlUrlMessageDispatcher($messageBus, $this->get(ConnectionPool::class)),
             $this->get(ExtensionConfigurationProvider::class),
             $clock ?? new SystemClock(),
         );
