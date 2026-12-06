@@ -20,7 +20,6 @@ namespace AOE\Crawler\Utility;
  */
 
 use TYPO3\CMS\Core\Package\PackageManager;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal since v9.2.5
@@ -29,6 +28,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 class TcaUtility
 {
+    public function __construct(
+        private readonly PackageManager $packageManager
+    ) {
+    }
+
     /**
      * Get crawler processing instructions.
      * This function is called as a itemsProcFunc in tx_crawler_configuration.processing_instruction_filter
@@ -53,8 +57,7 @@ class TcaUtility
 
     private function getExtensionIcon(string $extensionKey): string
     {
-        $packageManager = GeneralUtility::makeInstance(PackageManager::class);
-        $package = $packageManager->getPackage($extensionKey);
+        $package = $this->packageManager->getPackage($extensionKey);
         if ($package->getPackageIcon()) {
             return $package->getPackagePath() . $package->getPackageIcon();
         }
