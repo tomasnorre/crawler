@@ -49,6 +49,8 @@
 * `UrlBuilder` requires the `UriBuilder` in its constructor
 * `BackendModuleScriptUrlService` requires the `UriBuilder` in its constructor
 * `BackendModuleLogService` requires the `UrlBuilder` in its constructor
+* `BackendModuleLogService::addRows()` takes `$showResultLog` and `$showFeVars` as `bool` instead of `string`
+* `BackendModuleLogService::configureContentArray()` takes `$showResultLog` and `$showFeVars` as `bool` instead of `string`
 * `AbstractBackendModuleController` requires the `ModuleTemplateFactory` in its constructor
 * `BackendModuleStartCrawlingController` requires the `EventDispatcherInterface`, the `UrlBuilder` and the `ModuleTemplateFactory` in its constructor
 * `BackendModuleCrawlerLogController` requires the `UrlBuilder` and the `ModuleTemplateFactory` in its constructor

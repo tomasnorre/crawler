@@ -45,17 +45,17 @@ class BackendModuleLogServiceTest extends UnitTestCase
 
     public static function contentArrayDataProvider(): iterable
     {
-        yield 'neither result log nor frontend variables' => ['', '', 9];
-        yield 'result log replaces scheduled and execution time' => ['1', '', 8];
-        yield 'frontend variables add three columns' => ['', '1', 12];
-        yield 'result log and frontend variables' => ['1', '1', 11];
+        yield 'neither result log nor frontend variables' => [false, false, 9];
+        yield 'result log replaces scheduled and execution time' => [true, false, 8];
+        yield 'frontend variables add three columns' => [false, true, 12];
+        yield 'result log and frontend variables' => [true, true, 11];
     }
 
     #[DataProvider('contentArrayDataProvider')]
     #[Test]
     public function configureContentArraySetsColumnSpan(
-        string $showResultLog,
-        string $showFeVars,
+        bool $showResultLog,
+        bool $showFeVars,
         int $expectedColSpan
     ): void {
         self::assertSame([
@@ -78,7 +78,7 @@ class BackendModuleLogServiceTest extends UnitTestCase
             'feUserGroupList' => '1,2',
             'procInstructions' => 'tx_indexedsearch_reindex; tx_other',
             'set_id' => '34',
-        ], $this->buildRowData('1', 'OK', $result, [
+        ], $this->buildRowData(true, 'OK', $result, [
             'url' => 'https://example.com/?a=1&b=2',
             'feUserGroupList' => '1,2',
             'procInstructions' => ['tx_indexedsearch_reindex', 'tx_other'],
@@ -88,13 +88,13 @@ class BackendModuleLogServiceTest extends UnitTestCase
     #[Test]
     public function buildRowDataShowsEmptyResultLogOfEntryNotCrawled(): void
     {
-        self::assertSame('', $this->buildRowData('1', '-', null)['result_log']);
+        self::assertSame('', $this->buildRowData(true, '-', null)['result_log']);
     }
 
     #[Test]
     public function buildRowDataShowsTimesWithoutResultLog(): void
     {
-        $rowData = $this->buildRowData('', '-', null);
+        $rowData = $this->buildRowData(false, '-', null);
 
         self::assertArrayNotHasKey('result_log', $rowData);
         self::assertSame('-', $rowData['scheduled']);
@@ -106,7 +106,7 @@ class BackendModuleLogServiceTest extends UnitTestCase
     {
         self::assertSame(
             str_repeat('a', 50) . '...',
-            $this->buildRowData('1', str_repeat('a', 60), null)['result_status']
+            $this->buildRowData(true, str_repeat('a', 60), null)['result_status']
         );
     }
 
@@ -211,7 +211,7 @@ class BackendModuleLogServiceTest extends UnitTestCase
     #[Test]
     public function buildRowDataReadsParameters(array $parameters, array $expected): void
     {
-        $rowData = $this->buildRowData('1', 'OK', null, $parameters);
+        $rowData = $this->buildRowData(true, 'OK', null, $parameters);
 
         self::assertSame($expected, [
             'url' => $rowData['url'],
@@ -258,7 +258,7 @@ class BackendModuleLogServiceTest extends UnitTestCase
             [
                 'url' => '/',
             ] + $expected,
-            (new \ReflectionMethod($this->subject, 'populateFeVars'))->invoke($this->subject, '1', $result, [
+            (new \ReflectionMethod($this->subject, 'populateFeVars'))->invoke($this->subject, true, $result, [
                 'url' => '/',
             ])
         );
@@ -277,7 +277,7 @@ class BackendModuleLogServiceTest extends UnitTestCase
             [
                 'url' => '/',
             ],
-            (new \ReflectionMethod($this->subject, 'populateFeVars'))->invoke($this->subject, '', $result, [
+            (new \ReflectionMethod($this->subject, 'populateFeVars'))->invoke($this->subject, false, $result, [
                 'url' => '/',
             ])
         );
@@ -288,7 +288,7 @@ class BackendModuleLogServiceTest extends UnitTestCase
      * @return array<string, mixed>
      */
     private function buildRowData(
-        string $showResultLog,
+        bool $showResultLog,
         string $resStatus,
         ?CrawlResult $result,
         array $parameters = []

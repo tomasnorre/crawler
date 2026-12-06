@@ -59,8 +59,8 @@ class BackendModuleLogService
         array $logEntriesOfPage,
         int $setId,
         string $titleString,
-        string $showResultLog,
-        string $showFeVars,
+        bool $showResultLog,
+        bool $showFeVars,
         bool $CSVExport = false,
     ): array {
         $contentArray = $this->configureContentArray($showResultLog, $showFeVars);
@@ -99,7 +99,7 @@ class BackendModuleLogService
     /**
      * @return array{titleRowSpan: int, colSpan: int}
      */
-    public function configureContentArray(string $showResultLog, string $showFeVars): array
+    public function configureContentArray(bool $showResultLog, bool $showFeVars): array
     {
         return [
             'titleRowSpan' => 1,
@@ -118,8 +118,8 @@ class BackendModuleLogService
         QueueEntry $logEntry,
         array $contentArray,
         int $setId,
-        string $showResultLog,
-        string $showFeVars,
+        bool $showResultLog,
+        bool $showFeVars,
         Icon $refreshIcon,
     ): array {
         $result = CrawlResult::fromResultData($logEntry->resultData);
@@ -148,7 +148,7 @@ class BackendModuleLogService
      */
     private function buildRowData(
         QueueEntry $logEntry,
-        string $showResultLog,
+        bool $showResultLog,
         string $resStatus,
         ?CrawlResult $result
     ): array {
@@ -236,7 +236,7 @@ class BackendModuleLogService
      * @param array<string, mixed> $rowData
      * @return array<string, mixed>
      */
-    private function populateFeVars(string $showFeVars, ?CrawlResult $result, array $rowData): array
+    private function populateFeVars(bool $showFeVars, ?CrawlResult $result, array $rowData): array
     {
         if ($showFeVars) {
             $resFeVars = $result?->getVars() ?? [];
