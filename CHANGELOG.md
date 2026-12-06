@@ -71,7 +71,7 @@
 * `ParameterExpander` requires the `ConnectionPool` and the `PageRepository` in its constructor
 * `CrawlUrlMessageDispatcher` requires the `ConnectionPool` in its constructor
 * `DataHandlerHook` requires the `PageRepository`, `QueueRepository` and `QueueService` in its constructor
-* `TcaUtility` requires the `PackageManager` in its constructor
+* The processing instruction filter of the crawler configurations gets its items from the TCA option `itemsProcessors` with `AOE\Crawler\Tca\ProcessingInstructionItemsProcessor`, instead of the `itemsProcFunc` `TcaUtility->getProcessingInstructions`
 * `FlushQueueCommand` requires the `QueueRepository` in its constructor
 * `QueueService` requires the `PageRepository` in its constructor
 * `UrlService` requires the `ConnectionPool` and the `SiteMatcher` in its constructor
@@ -118,6 +118,7 @@
 * Command `crawler:processQueue`, use `messenger:consume crawler_high crawler crawler_low`
 * Backend module "Process" view and AJAX route `crawler_process_status`
 * `AOE\Crawler\Utility\MessageUtility`, the backend modules use `ModuleTemplate::addFlashMessage()`
+* `AOE\Crawler\Utility\TcaUtility`, replaced by `AOE\Crawler\Tca\ProcessingInstructionItemsProcessor`
 * Service `queryBuilder.tx_crawler_queue`, use `ConnectionPool::getQueryBuilderForTable('tx_crawler_queue')`
 * `DataHandlerHook::getQueueRepository()`
 * `DataHandlerHook::getQueueService()`
