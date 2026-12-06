@@ -26,6 +26,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Http\Response;
@@ -69,7 +70,7 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
     {
         $context = $this->createMock(Context::class);
         $context->expects(self::never())->method('setAspect');
-        $subject = new FrontendUserAuthenticator($this->createQueryBuilder('12', [
+        $subject = new FrontendUserAuthenticator($this->createConnectionPool('12', [
             'qid' => 12,
             'set_id' => 34,
             'parameters' => "{'url':'https://example.com/'}",
@@ -93,7 +94,7 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
     {
         $context = $this->createMock(Context::class);
         $context->expects(self::never())->method('setAspect');
-        $subject = new FrontendUserAuthenticator($this->createQueryBuilder('12', [
+        $subject = new FrontendUserAuthenticator($this->createConnectionPool('12', [
             'qid' => 12,
             'set_id' => 34,
             'parameters' => '',
@@ -113,7 +114,7 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
     public function processSetsFrontendUserGroupsOfQueueRecord(): void
     {
         $context = new Context();
-        $subject = new FrontendUserAuthenticator($this->createQueryBuilder('12', [
+        $subject = new FrontendUserAuthenticator($this->createConnectionPool('12', [
             'qid' => 12,
             'set_id' => 34,
             'parameters' => '{"url":"https://example.com/","feUserGroupList":"1,2"}',
@@ -165,7 +166,7 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
             ->with($request, 'No crawler entry found')
             ->willReturn($errorResponse);
         $subject = new FrontendUserAuthenticator(
-            $this->createQueryBuilder('12', $queueRecord),
+            $this->createConnectionPool('12', $queueRecord),
             new Context(),
             $errorController
         );
@@ -208,7 +209,7 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
         return $handler;
     }
 
-    private function createQueryBuilder(string $queueId, array|false $queueRecord): QueryBuilder
+    private function createConnectionPool(string $queueId, array|false $queueRecord): ConnectionPool
     {
         $expressionBuilder = $this->createMock(ExpressionBuilder::class);
         $expressionBuilder->expects(self::once())->method('eq')->with('qid', ':qid')->willReturn('qid = :qid');
@@ -221,6 +222,10 @@ class FrontendUserAuthenticatorTest extends UnitTestCase
         $queryBuilder->expects(self::once())->method('from')->with('tx_crawler_queue')->willReturnSelf();
         $queryBuilder->expects(self::once())->method('where')->with('qid = :qid')->willReturnSelf();
         $queryBuilder->method('executeQuery')->willReturn($result);
-        return $queryBuilder;
+
+        $connectionPool = $this->createMock(ConnectionPool::class);
+        $connectionPool->expects(self::once())->method('getQueryBuilderForTable')->with('tx_crawler_queue')
+            ->willReturn($queryBuilder);
+        return $connectionPool;
     }
 }
