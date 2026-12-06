@@ -84,10 +84,7 @@ final class QueueEntryWriter
         $urlLog = [];
         $pageId = (int) $pageRow['uid'];
         $configurationHash = $this->getConfigurationHash($configuration);
-        $skipInnerCheck = $this->queueRepository->noUnprocessedQueueEntriesForPageWithConfigurationHashExist(
-            $pageId,
-            $configurationHash
-        );
+        $skipInnerCheck = !$this->queueRepository->hasPendingQueueEntriesForPage($pageId, $configurationHash);
         $userGroups = $configuration['subCfg']['userGroups'] ?? '';
         $processingInstructionFilter = $configuration['subCfg']['procInstrFilter'] ?? '';
 
@@ -182,7 +179,7 @@ final class QueueEntryWriter
         bool $skipInnerDuplicationCheck = false
     ): bool {
         $urlAdded = false;
-        $rows = [];
+        $duplicateQueueIds = [];
 
         $parameters = $this->createUrlParameters($url, $subCfg)->toJson();
         $queueEntry = new QueueEntry(
@@ -202,7 +199,7 @@ final class QueueEntryWriter
         } else {
             if (!$skipInnerDuplicationCheck) {
                 // check if there is already an equal entry
-                $rows = $this->queueRepository->getDuplicateQueueItemsIfExists(
+                $duplicateQueueIds = $this->queueRepository->findPendingDuplicateQueueIds(
                     $this->extensionSettings->enableTimeslot,
                     $scheduled,
                     $this->clock->now()->getTimestamp(),
@@ -210,7 +207,7 @@ final class QueueEntryWriter
                     $queueEntry->parametersHash
                 );
             }
-            if ($rows === []) {
+            if ($duplicateQueueIds === []) {
                 $uid = $this->queueRepository->add($fieldArray);
                 $urlAdded = true;
 

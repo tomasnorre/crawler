@@ -63,7 +63,7 @@ final class ExecModeCrawlerTest extends UnitTestCase
     public function crawlCrawlsEachEntryAndShowsItsResultBelowTheProgressBar(): void
     {
         $this->queueRepository->expects(self::exactly(2))->method('add')->willReturnOnConsecutiveCalls(101, 102);
-        $this->queueRepository->method('getQueueEntriesByQid')->willReturnCallback(
+        $this->queueRepository->method('findPendingQueueEntry')->willReturnCallback(
             static fn (int $queueId): QueueEntry => new QueueEntry(qid: $queueId, pageId: 2)
         );
         $this->queueExecutor->expects(self::exactly(2))
@@ -158,7 +158,7 @@ final class ExecModeCrawlerTest extends UnitTestCase
     {
         $this->queueRepository->expects(self::once())->method('add')->willReturn(1);
         // The entry is gone or already crawled, the handler returns no result
-        $this->queueRepository->method('getQueueEntriesByQid')->willReturn(null);
+        $this->queueRepository->method('findPendingQueueEntry')->willReturn(null);
         $this->queueExecutor->expects(self::never())->method('executeQueueItem');
 
         $output = $this->crawl([
@@ -217,7 +217,7 @@ final class ExecModeCrawlerTest extends UnitTestCase
     private function givenCrawlResult(CrawlResult $result, int $numberOfEntries = 1): void
     {
         $this->queueRepository->expects(self::exactly($numberOfEntries))->method('add')->willReturn(1);
-        $this->queueRepository->method('getQueueEntriesByQid')->willReturn(new QueueEntry(qid: 1, pageId: 2));
+        $this->queueRepository->method('findPendingQueueEntry')->willReturn(new QueueEntry(qid: 1, pageId: 2));
         $this->queueExecutor->method('executeQueueItem')->willReturn($result);
     }
 

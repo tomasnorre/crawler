@@ -72,11 +72,11 @@ class QueueEntryWriterTest extends FunctionalTestCase
     ): void {
         $mockedQueueRepository = $this->getAccessibleMock(
             QueueRepository::class,
-            ['getDuplicateQueueItemsIfExists'],
+            ['findPendingDuplicateQueueIds'],
             [$this->get(ConnectionPool::class), $this->get(ExtensionConfigurationProvider::class)]
         );
 
-        $mockedQueueRepository->method('getDuplicateQueueItemsIfExists')->willReturn($mockedDuplicateRowResult);
+        $mockedQueueRepository->method('findPendingDuplicateQueueIds')->willReturn($mockedDuplicateRowResult);
 
         $messageBus = $this->createMock(MessageBusInterface::class);
         $messageBus->expects($expected ? self::once() : self::never())
@@ -99,10 +99,10 @@ class QueueEntryWriterTest extends FunctionalTestCase
     {
         $mockedQueueRepository = $this->getAccessibleMock(
             QueueRepository::class,
-            ['getDuplicateQueueItemsIfExists'],
+            ['findPendingDuplicateQueueIds'],
             [$this->get(ConnectionPool::class), $this->get(ExtensionConfigurationProvider::class)]
         );
-        $mockedQueueRepository->method('getDuplicateQueueItemsIfExists')->willReturn([]);
+        $mockedQueueRepository->method('findPendingDuplicateQueueIds')->willReturn([]);
 
         $messageBus = $this->createMock(MessageBusInterface::class);
         $messageBus->expects(self::once())
@@ -141,7 +141,7 @@ class QueueEntryWriterTest extends FunctionalTestCase
             'name' => 'Crawler',
         ], 5, setId: 42);
 
-        $queueEntry = $this->get(QueueRepository::class)->getQueueEntriesByQid($queueId, true);
+        $queueEntry = $this->get(QueueRepository::class)->findQueueEntry($queueId);
         self::assertSame(5, $queueEntry?->pageId);
         self::assertSame(42, $queueEntry->setId);
         self::assertSame(1_000_000, $queueEntry->scheduled);

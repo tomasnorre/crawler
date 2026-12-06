@@ -94,7 +94,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
      */
     private function getQueueEntry(int $queueId, bool $showResultLog): array
     {
-        $queueEntry = $this->queueRepository->getQueueEntriesByQid($queueId, true);
+        $queueEntry = $this->queueRepository->findQueueEntry($queueId);
         if (!$queueEntry instanceof QueueEntry) {
             return [[], BackendModuleLogService::STATUS_NOT_CRAWLED];
         }
@@ -143,7 +143,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
      *
      * @return array{0: list<non-empty-list<array<string, mixed>>>, 1: list<array<string, mixed>>}
      */
-    private function getLogEntriesOfPageTree(CrawlerLogRequest $logRequest): array
+    private function getLogEntriesForPageTree(CrawlerLogRequest $logRequest): array
     {
         $queueFilter = new QueueFilter($logRequest->logDisplay);
 
@@ -154,14 +154,14 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         $logEntriesPerPage = [];
         $csvData = [];
         foreach ($this->crawlerLogPageTree->getPages($this->pageUid, $logRequest->logDepth) as $page) {
-            $logEntriesOfPage = $this->queueRepository->getQueueEntriesForPageId(
+            $logEntriesForPage = $this->queueRepository->findQueueEntriesForPage(
                 $page->pageUid,
                 $logRequest->itemsPerPage,
                 $queueFilter
             );
 
             [$logEntriesPerPage[], $csvRows] = $this->backendModuleLogService->addRows(
-                $logEntriesOfPage,
+                $logEntriesForPage,
                 $logRequest->setId,
                 $page->titleHtml,
                 $logRequest->showResultLog,
@@ -196,7 +196,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
                 'queueDetails' => DebugUtility::viewArray($queueEntry),
             ]);
         } else {
-            [$logEntriesPerPage, $csvData] = $this->getLogEntriesOfPageTree($logRequest);
+            [$logEntriesPerPage, $csvData] = $this->getLogEntriesForPageTree($logRequest);
             $this->moduleTemplate->assign('logEntriesPerPage', $logEntriesPerPage);
         }
 

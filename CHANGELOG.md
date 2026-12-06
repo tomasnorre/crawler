@@ -26,6 +26,11 @@
 * `AOE\Crawler\Service\PageTreeUrlCollector` collects the URLs of the page tree instead of `CrawlerController`
 * `CrawlerController::getPageTreeAndUrls()` is now `PageTreeUrlCollector::collect()`
 * `CrawlerController::drawURLs_addRowsForPage()` is now `PageTreeUrlCollector::getQueueRowsForPage()`, it takes the mount point as parameter
+* `QueueRepository::getQueueEntriesByQid()` is split into `findQueueEntry()` and `findPendingQueueEntry()`, which only returns entries that are not crawled yet
+* `QueueRepository::noUnprocessedQueueEntriesForPageWithConfigurationHashExist()` is now `hasPendingQueueEntriesForPage()` and returns the opposite
+* `QueueRepository::getDuplicateQueueItemsIfExists()` is now `findPendingDuplicateQueueIds()` and returns the queue ids as integers
+* `QueueRepository::getQueueEntriesForPageId()` is now `findQueueEntriesForPage()`
+* The parameters of `QueueRepository::isPageInQueue()` are named `$pageUid`, `$pendingOnly`, `$scheduledOnly` and `$scheduledTime`
 * The options and results of compiling the URLs are kept in `AOE\Crawler\Queue\CrawlRun`, which `QueueEntryWriter` and `PageTreeUrlCollector` take as parameter instead of keeping them in properties
 * `QueueEntryWriter`, `CrawlUrlHandler`, `BuildQueueCommand` and `BackendModuleStartCrawlingController` get the current time from the PSR-20 clock `Psr\Clock\ClockInterface` instead of `time()`
 * `QueueEntryWriter` is final
