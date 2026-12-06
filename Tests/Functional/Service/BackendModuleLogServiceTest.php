@@ -32,8 +32,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
     public function addRows(
         string $title,
         int $setId,
-        string $showResultLog,
-        string $showFeVars,
+        bool $showResultLog,
+        bool $showFeVars,
         bool $CSVExport,
         array $logEntries,
         array $expected
@@ -73,8 +73,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
     public function addRowsNoEntries(
         string $title,
         int $setId,
-        string $showResultLog,
-        string $showFeVars,
+        bool $showResultLog,
+        bool $showFeVars,
         bool $CSVExport,
         array $logEntries,
         array $expected
@@ -126,8 +126,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             array_map(QueueEntry::fromRow(...), $logEntries),
             $setId,
             'Testing',
-            '0',
-            '0',
+            false,
+            false,
             true
         );
 
@@ -144,8 +144,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         yield 'No log entries' => [
             'title' => $title,
             'setId' => $setId,
-            'showResultLog' => '1',
-            'showFeVars' => '1',
+            'showResultLog' => true,
+            'showFeVars' => true,
             'CSVExport' => false,
             'logEntries' => [],
             'expected' => [[[
@@ -166,8 +166,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         yield 'One log entry' => [
             'title' => $title,
             'setId' => $setId,
-            'showResultLog' => '1',
-            'showFeVars' => '1',
+            'showResultLog' => true,
+            'showFeVars' => true,
             'CSVExport' => false,
             'logEntries' => [
                 [
@@ -200,8 +200,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         yield 'Log entry without processing instructions' => [
             'title' => $title,
             'setId' => $setId,
-            'showResultLog' => '1',
-            'showFeVars' => '1',
+            'showResultLog' => true,
+            'showFeVars' => true,
             'CSVExport' => false,
             'logEntries' => [
                 [
@@ -234,8 +234,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         yield 'two log entries' => [
             'title' => $title,
             'setId' => $setId,
-            'showResultLog' => '1',
-            'showFeVars' => '1',
+            'showResultLog' => true,
+            'showFeVars' => true,
             'CSVExport' => false,
             'logEntries' => [
                 [
@@ -276,8 +276,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         yield 'One log entry, show resultLog and showFeVars, scheduled' => [
             'title' => $title,
             'setId' => $setId,
-            'showResultLog' => '0',
-            'showFeVars' => '0',
+            'showResultLog' => false,
+            'showFeVars' => false,
             'CSVExport' => false,
             'logEntries' => [
                 [
@@ -309,8 +309,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         yield 'One log entry, show resultLog and showFeVars, not scheduled' => [
             'title' => $title,
             'setId' => $setId,
-            'showResultLog' => '0',
-            'showFeVars' => '0',
+            'showResultLog' => false,
+            'showFeVars' => false,
             'CSVExport' => false,
             'logEntries' => [
                 [
@@ -342,8 +342,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         yield 'One log entry, Error in result_data' => [
             'title' => $title,
             'setId' => $setId,
-            'showResultLog' => '0',
-            'showFeVars' => '0',
+            'showResultLog' => false,
+            'showFeVars' => false,
             'CSVExport' => false,
             'logEntries' => [
                 [
@@ -377,8 +377,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         yield 'One crawled log entry with result log and frontend variables, CSVExport is true' => [
             'title' => $title,
             'setId' => $setId,
-            'showResultLog' => '1',
-            'showFeVars' => '1',
+            'showResultLog' => true,
+            'showFeVars' => true,
             'CSVExport' => true,
             'logEntries' => [
                 [
@@ -436,8 +436,8 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         yield 'One log entry, CSVExport is true' => [
             'title' => $title,
             'setId' => $setId,
-            'showResultLog' => '0',
-            'showFeVars' => '0',
+            'showResultLog' => false,
+            'showFeVars' => false,
             'CSVExport' => true,
             'logEntries' => [
                 [

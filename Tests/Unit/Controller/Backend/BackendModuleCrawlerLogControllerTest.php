@@ -28,173 +28,11 @@ use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(BackendModuleCrawlerLogController::class)]
 class BackendModuleCrawlerLogControllerTest extends UnitTestCase
 {
-    /**
-     * The set id is handed on to the links of the log filters, so changing a filter keeps the selected set.
-     */
-    #[DataProvider('setIdDataProvider')]
-    #[Test]
-    public function readsTheSetIdFromTheRequest(ServerRequest $request, int $expectedSetId): void
-    {
-        $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
-
-        (new \ReflectionMethod($subject, 'setPropertiesBasedOnPostVars'))->invoke($subject, $request);
-
-        self::assertSame($expectedSetId, (new \ReflectionProperty($subject, 'setId'))->getValue($subject));
-    }
-
-    public static function setIdDataProvider(): iterable
-    {
-        yield 'Set id in the query parameters' => [
-            'request' => (new ServerRequest())->withQueryParams([
-                'id' => 1,
-                'setID' => 123,
-            ]),
-            'expectedSetId' => 123,
-        ];
-        yield 'Set id in the parsed body' => [
-            'request' => (new ServerRequest())->withQueryParams([
-                'id' => 1,
-            ])->withParsedBody([
-                'setID' => 456,
-            ]),
-            'expectedSetId' => 456,
-        ];
-        yield 'No set id' => [
-            'request' => (new ServerRequest())->withQueryParams([
-                'id' => 1,
-            ]),
-            'expectedSetId' => 0,
-        ];
-    }
-
-    #[DataProvider('requestPropertiesDataProvider')]
-    #[Test]
-    public function readsThePropertiesFromTheRequest(ServerRequest $request, array $expectedProperties): void
-    {
-        $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
-
-        (new \ReflectionMethod($subject, 'setPropertiesBasedOnPostVars'))->invoke($subject, $request);
-
-        $properties = [];
-        foreach (array_keys($expectedProperties) as $propertyName) {
-            $properties[$propertyName] = (new \ReflectionProperty($subject, $propertyName))->getValue($subject);
-        }
-        self::assertSame($expectedProperties, $properties);
-    }
-
-    public static function requestPropertiesDataProvider(): iterable
-    {
-        yield 'Defaults' => [
-            'request' => new ServerRequest(),
-            'expectedProperties' => [
-                'pageUid' => -1,
-                'quiPath' => '',
-                'queueId' => null,
-                'logDisplay' => 'all',
-                'itemsPerPage' => 10,
-                'showResultLog' => '0',
-                'showFeVars' => '0',
-                'logDepth' => '0',
-            ],
-        ];
-        yield 'Values in the query parameters' => [
-            'request' => (new ServerRequest())->withQueryParams([
-                'id' => '5',
-                'qid_details' => '12abc',
-                'displayLog' => 'finished',
-                'itemsPerPage' => '50',
-                'ShowResultLog' => '1',
-                'ShowFeVars' => '1',
-                'logDepth' => '2',
-            ]),
-            'expectedProperties' => [
-                'pageUid' => 5,
-                'quiPath' => '&qid_details=12',
-                'queueId' => '12abc',
-                'logDisplay' => 'finished',
-                'itemsPerPage' => 50,
-                'showResultLog' => '1',
-                'showFeVars' => '1',
-                'logDepth' => '2',
-            ],
-        ];
-        yield 'Queue id in the parsed body wins over the query parameters' => [
-            'request' => (new ServerRequest())->withQueryParams([
-                'qid_details' => '12',
-            ])->withParsedBody([
-                'qid_details' => '13',
-            ]),
-            'expectedProperties' => [
-                'quiPath' => '&qid_details=13',
-                'queueId' => '13',
-            ],
-        ];
-        yield 'Parsed body is an object' => [
-            'request' => (new ServerRequest())->withQueryParams([
-                'qid_details' => '12',
-            ])->withParsedBody(new \stdClass()),
-            'expectedProperties' => [
-                'quiPath' => '&qid_details=12',
-                'queueId' => '12',
-            ],
-        ];
-        yield 'No queue id' => [
-            'request' => (new ServerRequest())->withQueryParams([
-                'qid_details' => '0',
-            ]),
-            'expectedProperties' => [
-                'quiPath' => '',
-                'queueId' => '0',
-            ],
-        ];
-    }
-
-    /**
-     * Flushing the queue keeps the log display, unless all entries are flushed. The "Flush" button wins.
-     */
-    #[DataProvider('flushDataProvider')]
-    #[Test]
-    public function isFlushRequestedChecksTheFlushButtons(
-        array $parsedBody,
-        bool $expectedFlush,
-        string $expectedLogDisplay
-    ): void {
-        $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
-        $logDisplay = new \ReflectionProperty($subject, 'logDisplay');
-        $logDisplay->setValue($subject, 'pending');
-
-        self::assertSame(
-            $expectedFlush,
-            (new \ReflectionMethod($subject, 'isFlushRequested'))->invoke($subject, $parsedBody)
-        );
-        self::assertSame($expectedLogDisplay, $logDisplay->getValue($subject));
-    }
-
-    public static function flushDataProvider(): iterable
-    {
-        yield 'No flush' => [[], false, 'pending'];
-        yield 'Flush button not pressed' => [[
-            '_flush' => '0',
-            '_flush_all' => '',
-        ], false, 'pending'];
-        yield 'Flush' => [[
-            '_flush' => '1',
-        ], true, 'pending'];
-        yield 'Flush all' => [[
-            '_flush_all' => '1',
-        ], true, 'all'];
-        yield 'Flush and flush all' => [[
-            '_flush' => '1',
-            '_flush_all' => '1',
-        ], true, 'pending'];
-    }
-
     #[Test]
     public function dispatchRecrawlRequestDispatchesTheEntryWithHighPriority(): void
     {
@@ -204,12 +42,7 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
             ->with(new CrawlUrlMessage(42, true), 0, 0, CrawlPriority::High);
         $subject = $this->createSubjectWithDispatcher($dispatcher);
 
-        (new \ReflectionMethod($subject, 'dispatchRecrawlRequest'))->invoke(
-            $subject,
-            (new ServerRequest())->withQueryParams([
-                'qid_read' => 42,
-            ])
-        );
+        (new \ReflectionMethod($subject, 'dispatchRecrawlRequest'))->invoke($subject, 42);
     }
 
     #[Test]
@@ -219,7 +52,7 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
         $dispatcher->expects(self::never())->method('dispatch');
         $subject = $this->createSubjectWithDispatcher($dispatcher);
 
-        (new \ReflectionMethod($subject, 'dispatchRecrawlRequest'))->invoke($subject, new ServerRequest());
+        (new \ReflectionMethod($subject, 'dispatchRecrawlRequest'))->invoke($subject, null);
     }
 
     public static function queueEntryDataProvider(): iterable
@@ -231,13 +64,13 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
             ]),
         ]);
         yield 'not crawled' => [
-            'showResultLog' => '1',
+            'showResultLog' => true,
             'resultData' => '',
             'expectedResultData' => null,
             'expectedStatus' => '-',
         ];
         yield 'crawled, with result log' => [
-            'showResultLog' => '1',
+            'showResultLog' => true,
             'resultData' => $resultData,
             'expectedResultData' => [
                 'content' => [
@@ -248,7 +81,7 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
             'expectedStatus' => '404 Not Found',
         ];
         yield 'crawled, without result log' => [
-            'showResultLog' => '0',
+            'showResultLog' => false,
             'resultData' => $resultData,
             'expectedResultData' => [
                 'content' => [
@@ -258,7 +91,7 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
             'expectedStatus' => '404 Not Found',
         ];
         yield 'return value of a callback' => [
-            'showResultLog' => '0',
+            'showResultLog' => false,
             'resultData' => '{"content":"\\"Hi\\""}',
             'expectedResultData' => [
                 'content' => 'Hi',
@@ -270,17 +103,17 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     #[DataProvider('queueEntryDataProvider')]
     #[Test]
     public function decodeQueueEntryDecodesParametersAndResult(
-        string $showResultLog,
+        bool $showResultLog,
         string $resultData,
         ?array $expectedResultData,
         string $expectedStatus
     ): void {
         $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
-        (new \ReflectionProperty($subject, 'showResultLog'))->setValue($subject, $showResultLog);
 
         $decoded = (new \ReflectionMethod($subject, 'decodeQueueEntry'))->invoke(
             $subject,
-            $this->createQueueEntry($resultData)
+            $this->createQueueEntry($resultData),
+            $showResultLog
         );
 
         self::assertSame([$this->getExpectedRow($expectedResultData), $expectedStatus], $decoded);
@@ -290,12 +123,11 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     public function decodeQueueEntryHasNoParametersIfTheyAreInvalid(): void
     {
         $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
-        (new \ReflectionProperty($subject, 'showResultLog'))->setValue($subject, '1');
 
         [$row] = (new \ReflectionMethod($subject, 'decodeQueueEntry'))->invoke($subject, new QueueEntry(
             qid: 12,
             parameters: 'invalid',
-        ));
+        ), true);
 
         self::assertNull($row['parameters']);
     }
@@ -303,9 +135,9 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     #[Test]
     public function getQueueEntryReturnsNoEntryAndNotCrawledStatusIfQueueEntryDoesNotExist(): void
     {
-        $subject = $this->createSubjectWithQueueRepository($this->createQueueRepository(12, null), '1');
+        $subject = $this->createSubjectWithQueueRepository($this->createQueueRepository(12, null));
 
-        self::assertSame([[], '-'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, 12));
+        self::assertSame([[], '-'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, 12, true));
     }
 
     #[Test]
@@ -317,15 +149,14 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
             ]),
         ]);
         $subject = $this->createSubjectWithQueueRepository(
-            $this->createQueueRepository(12, $this->createQueueEntry($resultData)),
-            '1'
+            $this->createQueueRepository(12, $this->createQueueEntry($resultData))
         );
 
         self::assertSame([$this->getExpectedRow([
             'content' => [
                 'errorlog' => ['404 Not Found'],
             ],
-        ]), '404 Not Found'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, 12));
+        ]), '404 Not Found'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, 12, true));
     }
 
     private function createQueueEntry(string $resultData): QueueEntry
@@ -366,8 +197,7 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     }
 
     private function createSubjectWithQueueRepository(
-        QueueRepository $queueRepository,
-        string $showResultLog
+        QueueRepository $queueRepository
     ): BackendModuleCrawlerLogController {
         $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
         \Closure::bind(
@@ -377,7 +207,6 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
             null,
             BackendModuleCrawlerLogController::class
         )($subject);
-        (new \ReflectionProperty($subject, 'showResultLog'))->setValue($subject, $showResultLog);
         return $subject;
     }
 

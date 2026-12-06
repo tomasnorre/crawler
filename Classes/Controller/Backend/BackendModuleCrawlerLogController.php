@@ -19,9 +19,9 @@ namespace AOE\Crawler\Controller\Backend;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Controller\Backend\Helper\RequestHelper;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Controller\Backend\Interface\BackendModuleControllerInterface;
+use AOE\Crawler\Controller\Backend\Value\CrawlerLogRequest;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlPriority;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
@@ -57,23 +57,10 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
 {
     public const BACKEND_MODULE = 'web_site_crawler_log';
 
-    private bool $CSVExport = false;
     /**
      * @var array<string, array<array-key, string>>
      */
     private readonly array $backendModuleMenu;
-    private int $setId;
-    private string $quiPath;
-    private string $logDisplay;
-    private int $itemsPerPage;
-    private string $showResultLog;
-    private string $showFeVars;
-    private int $showSetId;
-    private string $logDepth;
-    /**
-     * @var mixed|string|null
-     */
-    private mixed $queueId;
 
     public function __construct(
         private readonly QueueRepository $queueRepository,
@@ -92,7 +79,8 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     #[\Override]
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
     {
-        $this->setPropertiesBasedOnPostVars($request);
+        $logRequest = CrawlerLogRequest::fromRequest($request);
+        $this->pageUid = $logRequest->pageUid;
         $this->moduleTemplate = $this->setupView($request, $this->pageUid);
         $this->moduleTemplate = $this->moduleTemplate->makeDocHeaderModuleMenu([
             'id' => $this->pageUid,
@@ -102,32 +90,32 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
             $this->moduleTemplate->assign('noPageSelected', true);
             return $this->moduleTemplate->renderResponse('Backend/ShowLog');
         }
-        $this->moduleTemplate = $this->assignValues($request);
+        $this->moduleTemplate = $this->assignValues($request, $logRequest);
         return $this->moduleTemplate->renderResponse('Backend/ShowLog');
     }
 
     /**
      * @return array{array<string, mixed>, string} The queue entry with decoded parameters and result data, and its result status
      */
-    private function getQueueEntry(int $queueId): array
+    private function getQueueEntry(int $queueId, bool $showResultLog): array
     {
         $queueEntry = $this->queueRepository->getQueueEntriesByQid($queueId, true);
         if (!$queueEntry instanceof QueueEntry) {
             return [[], BackendModuleLogService::STATUS_NOT_CRAWLED];
         }
-        return $this->decodeQueueEntry($queueEntry);
+        return $this->decodeQueueEntry($queueEntry, $showResultLog);
     }
 
     /**
      * @return array{array<string, mixed>, string} The queue entry with decoded parameters and result data, and its result status
      */
-    private function decodeQueueEntry(QueueEntry $queueEntry): array
+    private function decodeQueueEntry(QueueEntry $queueEntry, bool $showResultLog): array
     {
         $row = $queueEntry->toRow();
         $row['parameters'] = $queueEntry->getQueueParameters()?->toArray();
         $result = CrawlResult::fromResultData($queueEntry->resultData);
         $row['result_data'] = $result instanceof CrawlResult ? [
-            'content' => $this->getDisplayedContent($result),
+            'content' => $this->getDisplayedContent($result, $showResultLog),
         ] : null;
         return [$row, $result?->getStatus() ?? BackendModuleLogService::STATUS_NOT_CRAWLED];
     }
@@ -135,10 +123,10 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     /**
      * The content of the crawl result, without the log unless the result log is shown
      */
-    private function getDisplayedContent(CrawlResult $result): mixed
+    private function getDisplayedContent(CrawlResult $result, bool $showResultLog): mixed
     {
         $content = $result->getContent();
-        if (!$this->showResultLog && is_array($content)) {
+        if (!$showResultLog && is_array($content)) {
             unset($content['log']);
         }
         return $content;
@@ -147,15 +135,12 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     /**
      * Re-crawls an already crawled entry, requested by an editor and therefore with high priority
      */
-    private function dispatchRecrawlRequest(ServerRequestInterface $request): void
+    private function dispatchRecrawlRequest(?int $queueId): void
     {
-        $quidRead = RequestHelper::getIntFromRequest($request, 'qid_read');
-        if ($quidRead) {
-            $this->crawlUrlMessageDispatcher->dispatch(
-                new CrawlUrlMessage($quidRead, true),
-                priority: CrawlPriority::High
-            );
+        if ($queueId === null) {
+            return;
         }
+        $this->crawlUrlMessageDispatcher->dispatch(new CrawlUrlMessage($queueId, true), priority: CrawlPriority::High);
     }
 
     /**
@@ -163,16 +148,12 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
      *
      * @return array{0: list<non-empty-list<array<string, mixed>>>, 1: list<array<string, mixed>>}
      */
-    private function getLogEntriesOfPageTree(ServerRequestInterface $request): array
+    private function getLogEntriesOfPageTree(CrawlerLogRequest $logRequest): array
     {
-        $tree = $this->buildPageTree();
+        $tree = $this->buildPageTree($logRequest->logDepth);
+        $queueFilter = new QueueFilter($logRequest->logDisplay);
 
-        // If Flush button is pressed, flush tables instead of selecting entries:
-        $doFlush = $this->isFlushRequested((array) ($request->getParsedBody() ?? []));
-
-        $queueFilter = new QueueFilter($this->logDisplay);
-
-        if ($doFlush) {
+        if ($logRequest->isFlushRequested) {
             $this->queueRepository->flushQueue($queueFilter);
         }
 
@@ -182,17 +163,17 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         foreach (array_slice($tree->tree, 0, 1000) as $data) {
             $logEntriesOfPage = $this->queueRepository->getQueueEntriesForPageId(
                 (int) $data['row']['uid'],
-                $this->itemsPerPage,
+                $logRequest->itemsPerPage,
                 $queueFilter
             );
 
             [$logEntriesPerPage[], $csvRows] = $this->backendModuleLogService->addRows(
                 $logEntriesOfPage,
-                RequestHelper::getIntFromRequest($request, 'setID'),
+                $logRequest->setId,
                 $data['HTML'] . BackendUtility::getRecordTitle('pages', $data['row'], true),
-                $this->showResultLog,
-                $this->showFeVars,
-                $this->CSVExport
+                $logRequest->showResultLog,
+                $logRequest->showFeVars,
+                $logRequest->isCsvExportRequested
             );
             array_push($csvData, ...$csvRows);
         }
@@ -200,24 +181,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         return [$logEntriesPerPage, $csvData];
     }
 
-    /**
-     * Flushing all entries also switches the log display to all entries
-     *
-     * @param array<array-key, mixed> $parsedBody
-     */
-    private function isFlushRequested(array $parsedBody): bool
-    {
-        if ($parsedBody['_flush'] ?? false) {
-            return true;
-        }
-        if ($parsedBody['_flush_all'] ?? false) {
-            $this->logDisplay = 'all';
-            return true;
-        }
-        return false;
-    }
-
-    private function buildPageTree(): PageTreeView
+    private function buildPageTree(int $logDepth): PageTreeView
     {
         $tree = GeneralUtility::makeInstance(PageTreeView::class);
         $perms_clause = $GLOBALS['BE_USER']->getPagePermsClause(1);
@@ -235,8 +199,8 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         }
 
         // Get branch beneath:
-        if ($this->logDepth) {
-            $tree->getTree($this->pageUid, (int) $this->logDepth);
+        if ($logDepth > 0) {
+            $tree->getTree($this->pageUid, $logDepth);
         }
 
         return $tree;
@@ -245,54 +209,54 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     /**
      * @throws RouteNotFoundException
      */
-    private function assignValues(ServerRequestInterface $request): ModuleTemplate
+    private function assignValues(ServerRequestInterface $request, CrawlerLogRequest $logRequest): ModuleTemplate
     {
-        // Look for set ID sent - if it is, we will display contents of that set:
-        $this->showSetId = RequestHelper::getIntFromRequest($request, 'setID');
-        $this->CSVExport = RequestHelper::getBoolFromRequest($request, '_csv');
         $logEntriesPerPage = [];
         $csvData = [];
 
-        $this->dispatchRecrawlRequest($request);
+        $this->dispatchRecrawlRequest($logRequest->queueIdToRecrawl);
 
-        if ($this->queueId) {
-            // Get entry record:
-            [$q_entry, $resStatus] = $this->getQueueEntry((int) $this->queueId);
+        if ($logRequest->queueIdToShow !== null) {
+            [$queueEntry, $resultStatus] = $this->getQueueEntry(
+                $logRequest->queueIdToShow,
+                $logRequest->showResultLog
+            );
             $this->moduleTemplate->assignMultiple([
-                'queueStatus' => $resStatus,
-                'queueDetails' => DebugUtility::viewArray($q_entry),
+                'queueStatus' => $resultStatus,
+                'queueDetails' => DebugUtility::viewArray($queueEntry),
             ]);
         } else {
-            [$logEntriesPerPage, $csvData] = $this->getLogEntriesOfPageTree($request);
+            [$logEntriesPerPage, $csvData] = $this->getLogEntriesOfPageTree($logRequest);
             $this->moduleTemplate->assign('logEntriesPerPage', $logEntriesPerPage);
         }
 
-        if ($this->CSVExport) {
+        if ($logRequest->isCsvExportRequested) {
             $this->outputCsvFile($csvData);
         }
 
         $queryParams = [
-            'setID' => $this->setId,
-            'displayLog' => $this->logDisplay,
-            'itemsPerPage' => $this->itemsPerPage,
-            'ShowFeVars' => $this->showFeVars,
-            'ShowResultLog' => $this->showResultLog,
-            'logDepth' => $this->logDepth,
+            'setID' => $logRequest->setId,
+            'displayLog' => $logRequest->logDisplay,
+            'itemsPerPage' => $logRequest->itemsPerPage,
+            'ShowFeVars' => (int) $logRequest->showFeVars,
+            'ShowResultLog' => (int) $logRequest->showResultLog,
+            'logDepth' => $logRequest->logDepth,
         ];
+        $queueDetailsQueryString = $this->getQueueDetailsQueryString($logRequest->queueIdToShow);
 
         return $this->moduleTemplate->assignMultiple([
             'backendModuleUrl' => $this->getBackendModuleUrl(),
             'actionUrl' => '',
-            'queueId' => $this->queueId,
-            'setId' => $this->showSetId,
+            'queueId' => $logRequest->queueIdToShow,
+            'setId' => $logRequest->setId,
             'noPageSelected' => false,
             'logEntriesPerPage' => $logEntriesPerPage,
-            'showResultLog' => $this->showResultLog,
-            'showFeVars' => $this->showFeVars,
+            'showResultLog' => $logRequest->showResultLog,
+            'showFeVars' => $logRequest->showFeVars,
             'displayActions' => 1,
             'displayLogFilterConfig' => [
                 'name' => 'displayLog',
-                'currentValue' => $this->logDisplay,
+                'currentValue' => $logRequest->logDisplay,
                 'menuItems' => $this->backendModuleMenu['displayLog'],
                 'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
                     $request,
@@ -303,7 +267,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
             ],
             'itemPerPageConfig' => [
                 'name' => 'itemsPerPage',
-                'currentValue' => $this->itemsPerPage,
+                'currentValue' => $logRequest->itemsPerPage,
                 'menuItems' => $this->backendModuleMenu['itemsPerPage'],
                 'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
                     $request,
@@ -314,29 +278,29 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
             ],
             'showResultLogConfig' => [
                 'name' => 'ShowResultLog',
-                'currentValue' => $this->showResultLog,
+                'currentValue' => $logRequest->showResultLog,
                 'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
                     $request,
                     'ShowResultLog',
                     $this->pageUid,
                     $queryParams,
-                    $this->quiPath
+                    $queueDetailsQueryString
                 ),
             ],
             'showFeVarsConfig' => [
                 'name' => 'ShowFeVars',
-                'currentValue' => $this->showFeVars,
+                'currentValue' => $logRequest->showFeVars,
                 'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
                     $request,
                     'ShowFeVars',
                     $this->pageUid,
                     $queryParams,
-                    $this->quiPath
+                    $queueDetailsQueryString
                 ),
             ],
             'depthDropDownConfig' => [
                 'name' => 'logDepth',
-                'currentValue' => $this->logDepth,
+                'currentValue' => $logRequest->logDepth,
                 'menuItems' => $this->backendModuleMenu['logDepth'],
                 'scriptUrl' => $this->backendModuleScriptUrlService->buildScriptUrl(
                     $request,
@@ -348,19 +312,12 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         ]);
     }
 
-    private function setPropertiesBasedOnPostVars(ServerRequestInterface $request): void
+    /**
+     * Keeps the shown queue entry when the result log or the frontend variables are switched on or off
+     */
+    private function getQueueDetailsQueryString(?int $queueIdToShow): string
     {
-        $this->pageUid = (int) ($request->getQueryParams()['id'] ?? -1);
-        $this->setId = RequestHelper::getIntFromRequest($request, 'setID');
-        $parsedBody = (array) ($request->getParsedBody() ?? []);
-        $quidDetails = $parsedBody['qid_details'] ?? $request->getQueryParams()['qid_details'] ?? null;
-        $this->quiPath = $quidDetails ? '&qid_details=' . (int) $quidDetails : '';
-        $this->queueId = $quidDetails ?? null;
-        $this->logDisplay = RequestHelper::getStringFromRequest($request, 'displayLog', 'all');
-        $this->itemsPerPage = RequestHelper::getIntFromRequest($request, 'itemsPerPage', 10);
-        $this->showResultLog = RequestHelper::getStringFromRequest($request, 'ShowResultLog', '0');
-        $this->showFeVars = RequestHelper::getStringFromRequest($request, 'ShowFeVars', '0');
-        $this->logDepth = RequestHelper::getStringFromRequest($request, 'logDepth', '0');
+        return $queueIdToShow === null ? '' : '&qid_details=' . $queueIdToShow;
     }
 
     /**
