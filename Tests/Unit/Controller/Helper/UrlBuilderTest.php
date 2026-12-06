@@ -26,14 +26,11 @@ use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(UrlBuilder::class)]
 final class UrlBuilderTest extends UnitTestCase
 {
-    protected bool $resetSingletonInstances = true;
-
     protected function tearDown(): void
     {
         unset($GLOBALS['TYPO3_REQUEST']);
@@ -45,11 +42,11 @@ final class UrlBuilderTest extends UnitTestCase
     {
         unset($GLOBALS['TYPO3_REQUEST']);
         $uri = new Uri('/typo3/module/web/site/crawler');
-        $this->expectUriBuilderCall('web_site_crawler', [
+        $subject = new UrlBuilder($this->createUriBuilderExpectingCall('web_site_crawler', [
             'foo' => 'bar',
-        ], $uri);
+        ], $uri));
 
-        self::assertSame($uri, UrlBuilder::getBackendModuleUrl([
+        self::assertSame($uri, $subject->getBackendModuleUrl([
             'foo' => 'bar',
         ]));
     }
@@ -64,13 +61,13 @@ final class UrlBuilderTest extends UnitTestCase
                 'foo' => 'from-request',
             ]);
         $uri = new Uri('/typo3/module/other');
-        $this->expectUriBuilderCall('other_module', [
+        $subject = new UrlBuilder($this->createUriBuilderExpectingCall('other_module', [
             'id' => 5,
             'foo' => 'from-parameters',
             'bar' => 'baz',
-        ], $uri);
+        ], $uri));
 
-        self::assertSame($uri, UrlBuilder::getBackendModuleUrl([
+        self::assertSame($uri, $subject->getBackendModuleUrl([
             'foo' => 'from-parameters',
             'bar' => 'baz',
         ], 'other_module'));
@@ -85,18 +82,18 @@ final class UrlBuilderTest extends UnitTestCase
                 'id' => 5,
             ]);
         $uri = new Uri('/typo3/module/web/site/crawler');
-        $this->expectUriBuilderCall('web_site_crawler', [], $uri);
+        $subject = new UrlBuilder($this->createUriBuilderExpectingCall('web_site_crawler', [], $uri));
 
-        self::assertSame($uri, UrlBuilder::getBackendModuleUrl());
+        self::assertSame($uri, $subject->getBackendModuleUrl());
     }
 
-    private function expectUriBuilderCall(string $module, array $parameters, Uri $uri): void
+    private function createUriBuilderExpectingCall(string $module, array $parameters, Uri $uri): UriBuilder
     {
         $uriBuilder = $this->createMock(UriBuilder::class);
         $uriBuilder->expects(self::once())
             ->method('buildUriFromRoute')
             ->with($module, $parameters)
             ->willReturn($uri);
-        GeneralUtility::setSingletonInstance(UriBuilder::class, $uriBuilder);
+        return $uriBuilder;
     }
 }

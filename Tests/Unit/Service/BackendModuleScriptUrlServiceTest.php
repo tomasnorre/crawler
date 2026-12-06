@@ -27,14 +27,11 @@ use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(BackendModuleScriptUrlService::class)]
 class BackendModuleScriptUrlServiceTest extends UnitTestCase
 {
-    protected bool $resetSingletonInstances = true;
-
     #[DataProvider('buildScriptUrlDataProvider')]
     #[Test]
     public function buildScriptUrlReplacesValueOfElementInQueryParameters(
@@ -46,14 +43,13 @@ class BackendModuleScriptUrlServiceTest extends UnitTestCase
         $uriBuilder->expects(self::once())->method('buildUriFromRoute')->with('web_site_crawler_log', [
             'id' => 5,
         ])->willReturn(new Uri('/typo3/module/crawler/log?id=5'));
-        GeneralUtility::setSingletonInstance(UriBuilder::class, $uriBuilder);
         $request = (new ServerRequest())->withAttribute('route', new Route('/module/crawler/log', [
             '_identifier' => 'web_site_crawler_log',
         ]));
 
         self::assertSame(
             $expected,
-            (new BackendModuleScriptUrlService())->buildScriptUrl(
+            (new BackendModuleScriptUrlService($uriBuilder))->buildScriptUrl(
                 $request,
                 'displayLog',
                 5,
@@ -69,7 +65,8 @@ class BackendModuleScriptUrlServiceTest extends UnitTestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionCode(1763290800);
 
-        (new BackendModuleScriptUrlService())->buildScriptUrl(new ServerRequest(), 'displayLog', 5, []);
+        $subject = new BackendModuleScriptUrlService($this->createStub(UriBuilder::class));
+        $subject->buildScriptUrl(new ServerRequest(), 'displayLog', 5, []);
     }
 
     public static function buildScriptUrlDataProvider(): iterable

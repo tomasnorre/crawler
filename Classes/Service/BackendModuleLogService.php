@@ -41,7 +41,8 @@ class BackendModuleLogService
     public const STATUS_NOT_CRAWLED = '-';
 
     public function __construct(
-        private readonly IconFactory $iconFactory
+        private readonly IconFactory $iconFactory,
+        private readonly UrlBuilder $urlBuilder
     ) {
     }
 
@@ -191,7 +192,7 @@ class BackendModuleLogService
      */
     private function getModuleUrl(string $parameterName, int $queueId, int $setId): UriInterface
     {
-        return UrlBuilder::getBackendModuleUrl(
+        return $this->urlBuilder->getBackendModuleUrl(
             [
                 $parameterName => $queueId,
                 'setID' => $setId,

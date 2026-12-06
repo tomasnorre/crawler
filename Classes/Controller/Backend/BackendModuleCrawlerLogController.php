@@ -38,6 +38,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
+use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -79,7 +80,10 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         private readonly CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher,
         private readonly BackendModuleLogService $backendModuleLogService,
         private readonly BackendModuleScriptUrlService $backendModuleScriptUrlService,
+        private readonly UrlBuilder $urlBuilder,
+        ModuleTemplateFactory $moduleTemplateFactory,
     ) {
+        parent::__construct($moduleTemplateFactory);
         $this->backendModuleMenu = $this->getModuleMenu();
     }
 
@@ -382,6 +386,6 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
 
     private function getBackendModuleUrl(): UriInterface
     {
-        return GeneralUtility::makeInstance(UrlBuilder::class)->getBackendModuleUrl([], self::BACKEND_MODULE);
+        return $this->urlBuilder->getBackendModuleUrl([], self::BACKEND_MODULE);
     }
 }

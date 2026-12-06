@@ -19,6 +19,7 @@ namespace AOE\Crawler\Tests\Unit\Service;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Service\BackendModuleLogService;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
@@ -36,7 +37,10 @@ class BackendModuleLogServiceTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->subject = new BackendModuleLogService($this->createStub(IconFactory::class));
+        $this->subject = new BackendModuleLogService(
+            $this->createStub(IconFactory::class),
+            $this->createStub(UrlBuilder::class)
+        );
     }
 
     public static function contentArrayDataProvider(): iterable
