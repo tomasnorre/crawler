@@ -139,6 +139,36 @@ class ConfigurationServiceTest extends FunctionalTestCase
         self::assertArrayHasKey('Not hidden or deleted', $configurations);
     }
 
+    #[Test]
+    public function getConfigurationFromDatabaseUsesSitemapRecordOnlyOnItsPage(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
+        $this->getConnectionPool()->getConnectionForTable('tx_crawler_configuration')->insert(
+            'tx_crawler_configuration',
+            [
+                'pid' => 1,
+                'name' => 'sitemap',
+                'sitemap' => 1,
+                'sitemap_url' => '/sitemap-type/news/sitemap.xml',
+                'configuration' => '',
+                'base_url' => '',
+                'exclude' => '',
+            ]
+        );
+        $configurationService = new ConfigurationService(
+            $this->createStub(UrlService::class),
+            new ConfigurationRepository($this->getConnectionPool()),
+            $this->createStub(GroupResolver::class),
+            new ParameterExpander(),
+            new ExcludeStringExpander(),
+        );
+
+        $configurations = $configurationService->getConfigurationFromDatabase(1, []);
+
+        self::assertSame('/sitemap-type/news/sitemap.xml', $configurations['sitemap']['subCfg']['sitemapUrl']);
+        self::assertSame([], $configurationService->getConfigurationFromDatabase(3, []));
+    }
+
     private function createCountingPageTree(int &$getTreeCalls): PageTreeView
     {
         $tree = $this->createMock(PageTreeView::class);

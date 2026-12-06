@@ -22,6 +22,7 @@ namespace AOE\Crawler\Tests\Functional\Service;
 use AOE\Crawler\Service\UrlService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -132,6 +133,31 @@ class UrlServiceTest extends FunctionalTestCase
         ]);
 
         self::assertNull($this->subject->getUrlFromPageAndQueryParameters(3, 'L=1', '', 1));
+    }
+
+    #[DataProvider('getSitemapUrlDataProvider')]
+    #[Test]
+    public function getSitemapUrlReturnsUrlOfSitemap(
+        int $pageId,
+        string $sitemapUrl,
+        ?string $alternativeBaseUrl,
+        int $httpsOrHttp,
+        ?string $expected
+    ): void {
+        $actual = $this->subject->getSitemapUrl($pageId, $sitemapUrl, $alternativeBaseUrl, $httpsOrHttp);
+
+        self::assertSame($expected, $actual instanceof UriInterface ? (string) $actual : null);
+    }
+
+    public static function getSitemapUrlDataProvider(): iterable
+    {
+        yield 'Default sitemap of the site' => [1, '', null, 0, 'https://acme.us/sitemap.xml'];
+        yield 'Default sitemap of the site of a subpage' => [2, '', null, 0, 'https://acme.us/sitemap.xml'];
+        yield 'Path' => [1, '/sitemap-type/news/sitemap.xml', null, 0, 'https://acme.us/sitemap-type/news/sitemap.xml'];
+        yield 'Absolute URL' => [1, 'http://example.org/map.xml', null, 1, 'http://example.org/map.xml'];
+        yield 'Base URL' => [1, '', 'http://acme.local:8080/', 0, 'http://acme.local:8080/sitemap.xml'];
+        yield 'Forced http' => [1, 'sitemap.xml?page=2', null, -1, 'http://acme.us/sitemap.xml?page=2'];
+        yield 'Page without site has no host' => [1234, '', null, 0, null];
     }
 
     public static function getUrlFromPageAndQueryParametersReturnExpectedUrlDataProvider(): iterable

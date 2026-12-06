@@ -41,6 +41,29 @@ return [
                 'required' => true,
             ],
         ],
+        'sitemap' => [
+            'exclude' => true,
+            'label' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.sitemap',
+            'description' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.sitemap.description',
+            'onChange' => 'reload',
+            'config' => [
+                'type' => 'check',
+                'renderType' => 'checkboxToggle',
+                'default' => 0,
+            ],
+        ],
+        'sitemap_url' => [
+            'exclude' => true,
+            'label' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.sitemap_url',
+            'description' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.sitemap_url.description',
+            'displayCond' => 'FIELD:sitemap:=:1',
+            'config' => [
+                'type' => 'input',
+                'size' => 50,
+                'max' => 2048,
+                'eval' => 'trim',
+            ],
+        ],
         'force_ssl' => [
             'exclude' => true,
             'label' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.crawling_protocol',
@@ -66,6 +89,7 @@ return [
         ],
         'processing_instruction_filter' => [
             'exclude' => true,
+            'displayCond' => 'FIELD:sitemap:!=:1',
             'label' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.processing_instruction_filter',
             'description' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.processing_instruction_filter.description',
             'config' => [
@@ -77,6 +101,7 @@ return [
         ],
         'processing_instruction_parameters_ts' => [
             'exclude' => true,
+            'displayCond' => 'FIELD:sitemap:!=:1',
             'label' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.processing_instruction_parameters_ts',
             'config' => [
                 'type' => 'text',
@@ -86,6 +111,7 @@ return [
         ],
         'configuration' => [
             'exclude' => true,
+            'displayCond' => 'FIELD:sitemap:!=:1',
             'label' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.configuration',
             'config' => [
                 'type' => 'text',
@@ -104,6 +130,7 @@ return [
         ],
         'pidsonly' => [
             'exclude' => true,
+            'displayCond' => 'FIELD:sitemap:!=:1',
             'label' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.pidsonly',
             'description' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.pidsonly.description',
             'config' => [
@@ -128,6 +155,7 @@ return [
         ],
         'fegroups' => [
             'exclude' => true,
+            'displayCond' => 'FIELD:sitemap:!=:1',
             'label' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.fegroups',
             'description' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.fegroups.description',
             'config' => [
@@ -141,6 +169,7 @@ return [
         ],
         'exclude' => [
             'exclude' => true,
+            'displayCond' => 'FIELD:sitemap:!=:1',
             'label' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.exclude',
             'description' => 'LLL:EXT:crawler/Resources/Private/Language/Backend.xlf:tx_crawler_configuration.exclude.description',
             'config' => [
@@ -152,7 +181,7 @@ return [
     ],
     'types' => [
         '0' => [
-            'showitem' => '--div--;core.form.tabs:general,name,force_ssl,processing_instruction_filter,base_url,pidsonly,exclude,configuration,processing_instruction_parameters_ts,fegroups,--div--;core.form.tabs:access,hidden,begroups',
+            'showitem' => '--div--;core.form.tabs:general,name,sitemap,sitemap_url,force_ssl,processing_instruction_filter,base_url,pidsonly,exclude,configuration,processing_instruction_parameters_ts,fegroups,--div--;core.form.tabs:access,hidden,begroups',
         ],
     ],
 ];

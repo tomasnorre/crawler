@@ -30,6 +30,8 @@ CREATE TABLE tx_crawler_queue
 CREATE TABLE tx_crawler_configuration
 (
     name                                 tinytext                 NOT NULL,
+    sitemap                              tinyint(4) DEFAULT '0'   NOT NULL,
+    sitemap_url                          varchar(2048) DEFAULT '' NOT NULL,
     force_ssl                            tinyint(4) DEFAULT '0' NOT NULL,
     processing_instruction_filter        varchar(200) DEFAULT ''  NOT NULL,
     processing_instruction_parameters_ts varchar(200) DEFAULT ''  NOT NULL,
