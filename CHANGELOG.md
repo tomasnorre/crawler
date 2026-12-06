@@ -56,6 +56,7 @@
 * `ConfigurationService` requires the `ExtensionConfigurationProvider` in its constructor
 * `PageService` requires the `ExtensionConfigurationProvider` in its constructor
 * `ParameterExpander` requires the `ConnectionPool` and the `PageRepository` in its constructor
+* `CrawlUrlMessageDispatcher` requires the `ConnectionPool` in its constructor
 * `DataHandlerHook` requires the `PageRepository`, `QueueRepository` and `QueueService` in its constructor
 * `FlushQueueCommand` requires the `QueueRepository` in its constructor
 * `QueueService` requires the `PageRepository` in its constructor

@@ -28,6 +28,7 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 class CrawlUrlMessageDispatcherTest extends FunctionalTestCase
@@ -49,7 +50,7 @@ class CrawlUrlMessageDispatcherTest extends FunctionalTestCase
         $messageBus->method('dispatch')->willReturnCallback(
             fn (object $message, array $stamps): Envelope => $this->dispatchedEnvelope = new Envelope($message, $stamps)
         );
-        $this->subject = new CrawlUrlMessageDispatcher($messageBus);
+        $this->subject = new CrawlUrlMessageDispatcher($messageBus, $this->get(ConnectionPool::class));
     }
 
     #[DataProvider('pagePriorityDataProvider')]

@@ -26,6 +26,7 @@ use Doctrine\DBAL\Result;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
@@ -37,7 +38,6 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\QueryRestrictionContainerInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
@@ -51,6 +51,8 @@ class CrawlUrlMessageDispatcherTest extends UnitTestCase
 
     private CrawlUrlMessageDispatcher $subject;
 
+    private MessageBusInterface&MockObject $messageBus;
+
     private ?PackageManager $originalPackageManager = null;
 
     protected function setUp(): void
@@ -58,11 +60,11 @@ class CrawlUrlMessageDispatcherTest extends UnitTestCase
         parent::setUp();
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['messenger']['routing'][CrawlUrlMessage::class] = 'crawler';
 
-        $messageBus = $this->createMock(MessageBusInterface::class);
-        $messageBus->expects(self::once())->method('dispatch')->willReturnCallback(
+        $this->messageBus = $this->createMock(MessageBusInterface::class);
+        $this->messageBus->expects(self::once())->method('dispatch')->willReturnCallback(
             fn (object $message, array $stamps): Envelope => $this->dispatchedEnvelope = new Envelope($message, $stamps)
         );
-        $this->subject = new CrawlUrlMessageDispatcher($messageBus);
+        $this->subject = new CrawlUrlMessageDispatcher($this->messageBus, $this->createStub(ConnectionPool::class));
     }
 
     protected function tearDown(): void
@@ -211,9 +213,12 @@ class CrawlUrlMessageDispatcherTest extends UnitTestCase
         string $expectedTransport
     ): void {
         $this->setSeoLoaded(true);
-        $this->addConnectionPoolReturningSitemapPriority(5, $sitemapPriority);
+        $subject = new CrawlUrlMessageDispatcher(
+            $this->messageBus,
+            $this->createConnectionPoolReturningSitemapPriority(5, $sitemapPriority)
+        );
 
-        $this->subject->dispatch(new CrawlUrlMessage(12), 5);
+        $subject->dispatch(new CrawlUrlMessage(12), 5);
 
         self::assertNotNull($this->dispatchedEnvelope);
         self::assertSame(
@@ -229,8 +234,10 @@ class CrawlUrlMessageDispatcherTest extends UnitTestCase
         yield 'Page not found' => [false, 'crawler'];
     }
 
-    private function addConnectionPoolReturningSitemapPriority(int $pageId, string|false $sitemapPriority): void
-    {
+    private function createConnectionPoolReturningSitemapPriority(
+        int $pageId,
+        string|false $sitemapPriority
+    ): ConnectionPool {
         $restrictions = $this->createMock(QueryRestrictionContainerInterface::class);
         $restrictions->expects(self::once())->method('removeAll')->willReturnSelf();
 
@@ -254,7 +261,7 @@ class CrawlUrlMessageDispatcherTest extends UnitTestCase
         $connectionPool = $this->createMock(ConnectionPool::class);
         $connectionPool->expects(self::once())->method('getQueryBuilderForTable')->with('pages')
             ->willReturn($queryBuilder);
-        GeneralUtility::addInstance(ConnectionPool::class, $connectionPool);
+        return $connectionPool;
     }
 
     private function setSeoLoaded(bool $loaded): void

@@ -26,7 +26,6 @@ use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Dispatches crawl messages to the message bus.
@@ -49,6 +48,7 @@ class CrawlUrlMessageDispatcher
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
+        private readonly ConnectionPool $connectionPool,
     ) {
     }
 
@@ -77,7 +77,7 @@ class CrawlUrlMessageDispatcher
         }
 
         if (!isset($this->pagePriorities[$pageId])) {
-            $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable('pages');
+            $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
             $queryBuilder->getRestrictions()->removeAll();
             $sitemapPriority = $queryBuilder
                 ->select('sitemap_priority')
