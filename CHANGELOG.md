@@ -65,6 +65,7 @@
 * `QueueRepository` requires the `ExtensionConfigurationProvider` in its constructor
 * `ExtensionConfigurationProvider` requires the `ExtensionConfiguration` in its constructor
 * `BuildQueueCommand` requires the `ExtensionConfigurationProvider` in its constructor
+* `BuildQueueCommand` requires the `ExecModeCrawler` instead of the `CrawlUrlHandler` in its constructor, `ExecModeCrawler` crawls the entries of `--mode exec` right away
 * `ConfigurationService` requires the `ExtensionConfigurationProvider` in its constructor
 * `PageService` requires the `ExtensionConfigurationProvider` in its constructor
 * `ParameterExpander` requires the `ConnectionPool` and the `PageRepository` in its constructor
