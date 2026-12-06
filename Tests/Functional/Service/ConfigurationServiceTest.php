@@ -118,7 +118,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
             'maxCompileUrls' => 100,
         ];
 
-        $urlService = GeneralUtility::makeInstance(UrlService::class);
+        $urlService = $this->get(UrlService::class);
         $configurationRepository = new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class));
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_crawler_configuration.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');

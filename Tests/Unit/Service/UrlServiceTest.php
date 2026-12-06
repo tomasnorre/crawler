@@ -31,7 +31,6 @@ use TYPO3\CMS\Core\Routing\SiteMatcher;
 use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Service\UrlService::class)]
@@ -39,25 +38,15 @@ class UrlServiceTest extends UnitTestCase
 {
     protected array $testExtensionsToLoad = ['typo3conf/ext/crawler'];
 
-    protected \AOE\Crawler\Service\UrlService $urlService;
     protected bool $resetSingletonInstances = true;
-
-    /**
-     * Creates the test environment.
-     */
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->urlService = GeneralUtility::makeInstance(UrlService::class);
-    }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('compileUrlsDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
     public function compileUrls(array $paramArray, array $urls, array $expected, int $expectedCount): void
     {
-        self::assertEquals($expected, $this->urlService->compileUrls($paramArray, $urls));
+        self::assertEquals($expected, $this->createUrlService()->compileUrls($paramArray, $urls));
 
-        self::assertCount($expectedCount, $this->urlService->compileUrls($paramArray, $urls));
+        self::assertCount($expectedCount, $this->createUrlService()->compileUrls($paramArray, $urls));
     }
 
     public static function compileUrlsDataProvider(): iterable
@@ -121,7 +110,7 @@ class UrlServiceTest extends UnitTestCase
     {
         self::assertSame(
             ['?id=1&0=a%20b&tx%5Bpage%5D=1', '?id=1&0=a%20b', '?id=1&tx%5Bpage%5D=1', '?id=1'],
-            $this->urlService->compileUrls([
+            $this->createUrlService()->compileUrls([
                 0 => ['a b', ''],
                 'tx[page]' => [1, ''],
             ], ['?id=1'])
@@ -133,7 +122,7 @@ class UrlServiceTest extends UnitTestCase
     {
         self::assertSame(
             ['?id=1&L=0', '?id=1&L=1', '?id=1&L=2'],
-            $this->urlService->compileUrls([
+            $this->createUrlService()->compileUrls([
                 'L' => [0, 1, 2, 3],
             ], ['?id=1'], 3)
         );
@@ -147,9 +136,13 @@ class UrlServiceTest extends UnitTestCase
     ): void {
         $siteMatcher = $this->createMock(SiteMatcher::class);
         $siteMatcher->expects(self::once())->method('matchByPageId')->with(5)->willReturn(new NullSite());
-        GeneralUtility::setSingletonInstance(SiteMatcher::class, $siteMatcher);
 
-        $url = $this->urlService->getUrlFromPageAndQueryParameters(5, '&L=1', 'https://base.example.com', $httpsOrHttp);
+        $url = $this->createUrlService($siteMatcher)->getUrlFromPageAndQueryParameters(
+            5,
+            '&L=1',
+            'https://base.example.com',
+            $httpsOrHttp
+        );
 
         self::assertSame($expected, (string) $url);
     }
@@ -178,9 +171,13 @@ class UrlServiceTest extends UnitTestCase
         $site->method('getRouter')->willReturn($router);
         $siteMatcher = $this->createStub(SiteMatcher::class);
         $siteMatcher->method('matchByPageId')->willReturn($site);
-        GeneralUtility::setSingletonInstance(SiteMatcher::class, $siteMatcher);
 
-        $url = $this->urlService->getUrlFromPageAndQueryParameters(5, $queryString, $alternativeBaseUrl, $httpsOrHttp);
+        $url = $this->createUrlService($siteMatcher)->getUrlFromPageAndQueryParameters(
+            5,
+            $queryString,
+            $alternativeBaseUrl,
+            $httpsOrHttp
+        );
 
         self::assertSame($expected, (string) $url);
     }
@@ -233,12 +230,11 @@ class UrlServiceTest extends UnitTestCase
         $site->method('getLanguageById')->willThrowException(new \InvalidArgumentException('', 1522960188));
         $siteMatcher = $this->createStub(SiteMatcher::class);
         $siteMatcher->method('matchByPageId')->willReturn($site);
-        GeneralUtility::setSingletonInstance(SiteMatcher::class, $siteMatcher);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1522960188);
 
-        $this->urlService->getUrlFromPageAndQueryParameters(5, '&L=0', null, 0);
+        $this->createUrlService($siteMatcher)->getUrlFromPageAndQueryParameters(5, '&L=0', null, 0);
     }
 
     /**
@@ -260,7 +256,6 @@ class UrlServiceTest extends UnitTestCase
         $site->method('getRouter')->willReturn($router);
         $siteMatcher = $this->createStub(SiteMatcher::class);
         $siteMatcher->method('matchByPageId')->willReturn($site);
-        GeneralUtility::setSingletonInstance(SiteMatcher::class, $siteMatcher);
 
         $result = $this->createStub(Result::class);
         $result->method('fetchAssociative')->willReturn($row);
@@ -276,9 +271,13 @@ class UrlServiceTest extends UnitTestCase
         $queryBuilder->method('executeQuery')->willReturn($result);
         $connectionPool = $this->createStub(ConnectionPool::class);
         $connectionPool->method('getQueryBuilderForTable')->willReturn($queryBuilder);
-        GeneralUtility::addInstance(ConnectionPool::class, $connectionPool);
 
-        $url = $this->urlService->getUrlFromPageAndQueryParameters(5, '&L=1', null, 0);
+        $url = $this->createUrlService($siteMatcher, $connectionPool)->getUrlFromPageAndQueryParameters(
+            5,
+            '&L=1',
+            null,
+            0
+        );
 
         self::assertSame($expected, $url instanceof UriInterface ? (string) $url : null);
     }
@@ -292,5 +291,15 @@ class UrlServiceTest extends UnitTestCase
             'https://example.com/fr/page',
         ];
         yield 'Page does not exist in the language' => [false, null];
+    }
+
+    private function createUrlService(
+        ?SiteMatcher $siteMatcher = null,
+        ?ConnectionPool $connectionPool = null
+    ): UrlService {
+        return new UrlService(
+            $connectionPool ?? $this->createStub(ConnectionPool::class),
+            $siteMatcher ?? $this->createStub(SiteMatcher::class)
+        );
     }
 }

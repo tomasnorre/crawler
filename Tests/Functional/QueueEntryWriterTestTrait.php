@@ -49,7 +49,7 @@ trait QueueEntryWriterTestTrait
         return new QueueEntryWriter(
             $queueRepository ?? $this->get(QueueRepository::class),
             GeneralUtility::makeInstance(EventDispatcher::class),
-            GeneralUtility::makeInstance(UrlService::class),
+            $this->get(UrlService::class),
             GeneralUtility::makeInstance(ProcessInstructionService::class),
             new CrawlUrlMessageDispatcher($messageBus),
             $this->get(ExtensionConfigurationProvider::class),
