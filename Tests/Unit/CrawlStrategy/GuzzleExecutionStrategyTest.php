@@ -22,63 +22,42 @@ namespace AOE\Crawler\Tests\Unit\CrawlStrategy;
 use AOE\Crawler\CrawlStrategy\GuzzleExecutionStrategy;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Http\Request;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Uri;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\CrawlStrategy\GuzzleExecutionStrategy::class)]
+#[CoversClass(GuzzleExecutionStrategy::class)]
 class GuzzleExecutionStrategyTest extends UnitTestCase
 {
-    protected bool $resetSingletonInstances = true;
-
-    /**
-     * @var GuzzleExecutionStrategy
-     */
-    protected \PHPUnit\Framework\MockObject\MockObject $guzzleExecutionStrategy;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->guzzleExecutionStrategy = $this->createPartialMock(GuzzleExecutionStrategy::class, ['getResponse']);
-
-        $response = $this->createPartialMock(Response::class, ['getHeaderLine', 'getStatusCode']);
-        $response->method('getStatusCode')
-            ->willReturn(200);
-        $response->method('getHeaderLine')
-            ->willReturn(json_encode([
-                'content' => 'Crawler extension for TYPO3',
-                'running' => true,
-            ]));
-
-        $this->guzzleExecutionStrategy
-            ->method('getResponse')
-            ->willReturn($response);
-    }
-
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function fetchUrlContents(): void
     {
-        $crawlerId = sha1('this-is-testing');
-        $url = new Uri('https://not-important.tld');
+        $subject = $this->createSubjectReceiving(new Response('php://temp', 200, [
+            'X-T3Crawler-Meta' => json_encode([
+                'content' => 'Crawler extension for TYPO3',
+                'running' => true,
+            ]),
+        ]));
 
         self::assertSame(
             [
                 'content' => 'Crawler extension for TYPO3',
                 'running' => true,
             ],
-            $this->guzzleExecutionStrategy->fetchUrlContents($url, $crawlerId)->getContent()
+            $subject->fetchUrlContents(new Uri('https://not-important.tld'), sha1('this-is-testing'))->getContent()
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function fetchUrlContentsTreatsMetaHeaderWithoutArrayAsMissing(): void
     {
-        $subject = $this->createPartialMock(GuzzleExecutionStrategy::class, ['getResponse']);
-        $subject->method('getResponse')->willReturn(new Response('php://temp', 200, [
+        $subject = $this->createSubjectReceiving(new Response('php://temp', 200, [
             'X-T3Crawler-Meta' => '"Crawler extension for TYPO3"',
         ]));
 
@@ -90,43 +69,34 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
         ], $subject->fetchUrlContents(new Uri('https://not-important.tld'), 'crawler-id')->getContent());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function fetchUrlContentsNoHeader(): void
     {
-        $this->guzzleExecutionStrategy = $this->createPartialMock(GuzzleExecutionStrategy::class, ['getResponse']);
-
+        // Created without constructor, so the response has no reason phrase
         $response = $this->createPartialMock(Response::class, ['getHeaderLine', 'getStatusCode', 'hasHeader']);
         $response->method('getStatusCode')
             ->willReturn(200);
         $response->method('hasHeader')
             ->willReturn(false);
+        $subject = $this->createSubjectReceiving($response);
 
-        $this->guzzleExecutionStrategy
-            ->method('getResponse')
-            ->willReturn($response);
-
-        $crawlerId = sha1('this-is-testing');
-        $url = new Uri('https://not-important.tld');
-
-        $response = $this->guzzleExecutionStrategy->fetchUrlContents($url, $crawlerId)->getContent();
-        $this->assertEquals(
+        self::assertEquals(
             [
                 'errorlog' => ['Response has no X-T3Crawler-Meta header'],
                 'vars' => [
                     'status' => '200 ',
                 ],
             ],
-            $response
+            $subject->fetchUrlContents(new Uri('https://not-important.tld'), sha1('this-is-testing'))->getContent()
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function fetchUrlContentThrowsException(): void
     {
         $errorMessage = 'cURL error 6: Could not resolve host: not-important.tld (see https://curl.se/libcurl/c/libcurl-errors.html) for https://not-important.tld';
         $crawlerId = sha1('this-is-testing');
 
-        // Replaces only the RequestFactory instead of getResponse(), so getResponse() is covered without network access.
         $requestFactory = $this->createMock(RequestFactory::class);
         $requestFactory->expects(self::once())->method('request')->with('https://not-important.tld', 'GET', [
             'headers' => [
@@ -138,7 +108,6 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
         ])->willThrowException(
             new ConnectException($errorMessage, new Request('https://not-important.tld', 'GET'))
         );
-        GeneralUtility::addInstance(RequestFactory::class, $requestFactory);
 
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('debug')->with(
@@ -148,19 +117,19 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
             ]
         );
 
-        $guzzleExecutionStrategy = $this->createPartialMock(GuzzleExecutionStrategy::class, []);
-        $guzzleExecutionStrategy->setLogger($logger);
+        $subject = new GuzzleExecutionStrategy($requestFactory);
+        $subject->setLogger($logger);
 
         self::assertSame([
             'errorlog' => ['0 ' . $errorMessage],
-        ], $guzzleExecutionStrategy->fetchUrlContents(new Uri('https://not-important.tld'), $crawlerId)->getContent());
+        ], $subject->fetchUrlContents(new Uri('https://not-important.tld'), $crawlerId)->getContent());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function fetchUrlContentsRequestsUrlWithCrawlerHeaders(): void
     {
-        $subject = $this->createPartialMock(GuzzleExecutionStrategy::class, ['getResponse']);
-        $subject->expects(self::once())->method('getResponse')->with('https://example.com/page', [
+        $requestFactory = $this->createMock(RequestFactory::class);
+        $requestFactory->expects(self::once())->method('request')->with('https://example.com/page', 'GET', [
             'headers' => [
                 'Connection' => 'close',
                 'X-T3Crawler' => 'crawler-id',
@@ -170,6 +139,7 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
         ])->willReturn(new Response('php://temp', 200, [
             'X-T3Crawler-Meta' => '{"vars":{"status":"200 OK"}}',
         ]));
+        $subject = new GuzzleExecutionStrategy($requestFactory);
 
         self::assertSame([
             'vars' => [
@@ -178,17 +148,19 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
         ], $subject->fetchUrlContents(new Uri('https://example.com/page'), 'crawler-id')->getContent());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function fetchUrlContentsAuthenticatesWithUserInfoOfUrl(): void
     {
-        $subject = $this->createPartialMock(GuzzleExecutionStrategy::class, ['getResponse']);
-        $subject->expects(self::once())->method('getResponse')->with(
+        $requestFactory = $this->createMock(RequestFactory::class);
+        $requestFactory->expects(self::once())->method('request')->with(
             'https://user:secret@example.com/',
+            'GET',
             self::callback(static function (array $options): bool {
                 self::assertSame(['user', 'secret'], $options['auth']);
                 return true;
             })
         )->willReturn(new Response('php://temp', 404, [], 'Not Found'));
+        $subject = new GuzzleExecutionStrategy($requestFactory);
 
         self::assertSame([
             'errorlog' => ['Response has no X-T3Crawler-Meta header'],
@@ -198,14 +170,9 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
         ], $subject->fetchUrlContents(new Uri('https://user:secret@example.com/'), 'crawler-id')->getContent());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function fetchUrlContentsReturnsStatusOfErrorResponse(): void
     {
-        $exception = new RequestException(
-            'Server error',
-            new Request('https://example.com/', 'GET'),
-            new Response('php://temp', 503, [], 'Service Unavailable')
-        );
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('debug')->with(
             'Error while opening "https://example.com/" - 503 Service Unavailable',
@@ -213,8 +180,11 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
                 'crawlerId' => 'crawler-id',
             ]
         );
-        $subject = $this->createPartialMock(GuzzleExecutionStrategy::class, ['getResponse']);
-        $subject->method('getResponse')->willThrowException($exception);
+        $subject = $this->createSubjectThrowing(new RequestException(
+            'Server error',
+            new Request('https://example.com/', 'GET'),
+            new Response('php://temp', 503, [], 'Service Unavailable')
+        ));
         $subject->setLogger($logger);
 
         self::assertSame([
@@ -222,11 +192,10 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
         ], $subject->fetchUrlContents(new Uri('https://example.com/'), 'crawler-id')->getContent());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function fetchUrlContentsReturnsMessageOfRequestExceptionWithoutResponse(): void
     {
-        $subject = $this->createPartialMock(GuzzleExecutionStrategy::class, ['getResponse']);
-        $subject->method('getResponse')->willThrowException(
+        $subject = $this->createSubjectThrowing(
             new RequestException('Too many redirects', new Request('https://example.com/', 'GET'))
         );
         $subject->setLogger($this->createStub(LoggerInterface::class));
@@ -236,7 +205,7 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
         ], $subject->fetchUrlContents(new Uri('https://example.com/'), 'crawler-id')->getContent());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function fetchUrlContentsReturnsCodeAndMessageOfConnectException(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
@@ -246,8 +215,7 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
                 'crawlerId' => 'crawler-id',
             ]
         );
-        $subject = $this->createPartialMock(GuzzleExecutionStrategy::class, ['getResponse']);
-        $subject->method('getResponse')->willThrowException(
+        $subject = $this->createSubjectThrowing(
             new ConnectException('Connection refused', new Request('https://example.com/', 'GET'))
         );
         $subject->setLogger($logger);
@@ -255,5 +223,19 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
         self::assertSame([
             'errorlog' => ['0 Connection refused'],
         ], $subject->fetchUrlContents(new Uri('https://example.com/'), 'crawler-id')->getContent());
+    }
+
+    private function createSubjectReceiving(ResponseInterface $response): GuzzleExecutionStrategy
+    {
+        $requestFactory = $this->createStub(RequestFactory::class);
+        $requestFactory->method('request')->willReturn($response);
+        return new GuzzleExecutionStrategy($requestFactory);
+    }
+
+    private function createSubjectThrowing(\Throwable $exception): GuzzleExecutionStrategy
+    {
+        $requestFactory = $this->createStub(RequestFactory::class);
+        $requestFactory->method('request')->willThrowException($exception);
+        return new GuzzleExecutionStrategy($requestFactory);
     }
 }

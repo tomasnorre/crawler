@@ -36,6 +36,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Container\ContainerInterface;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
+use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -52,7 +53,9 @@ class QueueExecutorTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $crawlStrategyFactory = $this->createCrawlStrategyFactory(new GuzzleExecutionStrategy());
+        $crawlStrategyFactory = $this->createCrawlStrategyFactory(
+            new GuzzleExecutionStrategy($this->createStub(RequestFactory::class))
+        );
 
         $callbacks = $this->createStub(ContainerInterface::class);
         $callbacks->method('has')->willReturn(false);
