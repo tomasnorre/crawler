@@ -8,7 +8,6 @@ use AOE\Crawler\Service\BackendModuleLogService;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
 use AOE\Crawler\Value\QueueEntry;
 use TYPO3\CMS\Core\Localization\LanguageService;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Service\BackendModuleLogService::class)]
@@ -24,7 +23,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
     {
         parent::setUp();
         $this->setupBackendRequest();
-        $this->subject = GeneralUtility::makeInstance(BackendModuleLogService::class);
+        $this->subject = $this->get(BackendModuleLogService::class);
         $GLOBALS['LANG'] = $this->createMock(LanguageService::class);
     }
 

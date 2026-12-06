@@ -52,8 +52,8 @@ class PageConfigurationResolverTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_crawler_configuration.csv');
 
         $this->subject = new PageConfigurationResolver(
-            GeneralUtility::makeInstance(PageService::class),
-            GeneralUtility::makeInstance(ConfigurationService::class),
+            $this->get(PageService::class),
+            $this->get(ConfigurationService::class),
             new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class)),
         );
     }

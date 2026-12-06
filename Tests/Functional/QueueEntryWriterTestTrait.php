@@ -60,8 +60,8 @@ trait QueueEntryWriterTestTrait
     private function createPageConfigurationResolver(): PageConfigurationResolver
     {
         return new PageConfigurationResolver(
-            GeneralUtility::makeInstance(PageService::class),
-            GeneralUtility::makeInstance(ConfigurationService::class),
+            $this->get(PageService::class),
+            $this->get(ConfigurationService::class),
             new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class)),
         );
     }
