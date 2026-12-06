@@ -1,0 +1,61 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<table class="table">
+    <thead>
+    <tr>
+        <th>
+            <f:translate key="LLL:EXT:crawler/Resources/Private/Language/locallang.xlf:labels.configurations"/>
+        </th>
+        <th>
+            <f:translate key="LLL:EXT:crawler/Resources/Private/Language/locallang.xlf:labels.depth"/>
+        </th>
+        <th>
+            <f:translate key="LLL:EXT:crawler/Resources/Private/Language/locallang.xlf:labels.scheduled"/>
+        </th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td>
+            <select class="form-select" name="configurationSelection[]" multiple>
+                <f:for each="{configurationOptions}" as="configurationOption">
+                    <option value="{configurationOption.name}" {f:if(condition: configurationOption.isSelected, then: 'selected="selected"')}>{configurationOption.name}</option>
+                </f:for>
+            </select>
+        </td>
+        <td>
+            <select class="form-select" name="crawlingDepth">
+                <f:render section="Options" arguments="{
+                    selectedValue: crawlingDepth,
+                    labelKeysByValue: {
+                        0: 'core.core:labels.depth_0',
+                        1: 'core.core:labels.depth_1',
+                        2: 'core.core:labels.depth_2',
+                        3: 'core.core:labels.depth_3',
+                        4: 'core.core:labels.depth_4',
+                        99: 'core.core:labels.depth_infi'
+                    }
+                }"/>
+            </select>
+        </td>
+        <td>
+            <select class="form-select" name="tstamp">
+                <f:render section="Options" arguments="{
+                    selectedValue: scheduledTime,
+                    labelKeysByValue: {
+                        now: 'crawler.messages:labels.time.now',
+                        midnight: 'crawler.messages:labels.time.midnight',
+                        '04:00': 'crawler.messages:labels.time.4am'
+                    }
+                }"/>
+            </select>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+<f:section name="Options">
+    <f:for each="{labelKeysByValue}" key="value" as="labelKey">
+        <option value="{value}" {f:if(condition: '{value} == {selectedValue}', then: 'selected="selected"')}><f:translate key="{labelKey}"/></option>
+    </f:for>
+</f:section>
+</html>

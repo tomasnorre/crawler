@@ -22,6 +22,7 @@ namespace AOE\Crawler\Controller\Backend;
 use AOE\Crawler\Controller\Backend\Helper\RequestHelper;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Controller\Backend\Interface\BackendModuleControllerInterface;
+use AOE\Crawler\Controller\Backend\Value\ConfigurationOption;
 use AOE\Crawler\Domain\Model\Reason;
 use AOE\Crawler\Event\InvokeQueueChangeEvent;
 use AOE\Crawler\Queue\CrawlRun;
@@ -138,7 +139,9 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
             'noConfigurationSelected' => $noConfigurationSelected,
             'submitCrawlUrls' => $submitCrawlUrls,
             'amountOfUrls' => $run->countHandledUrls(),
-            'selectors' => $this->generateConfigurationSelectors($this->pageUid, (string) $crawlingDepth, $request),
+            'configurationOptions' => $this->getConfigurationOptions($crawlingDepth),
+            'crawlingDepth' => $crawlingDepth,
+            'scheduledTime' => RequestHelper::getStringFromRequest($request, 'tstamp', 'now'),
             'queueRows' => $queueRows,
             'displayActions' => 0,
             'actionUrl' => $this->getActionUrl(),
@@ -164,98 +167,26 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
     }
 
     /**
-     * Generates the configuration selectors for compiling URLs:
+     * The configurations of the page and its subpages down to the crawling depth, for the configuration select box.
      *
-     * @return array<string, string>
+     * @return list<ConfigurationOption>
      */
-    private function generateConfigurationSelectors(
-        int $pageId,
-        string $crawlingDepth,
-        ServerRequestInterface $request
-    ): array {
-        $selectors = [];
-        $selectors['depth'] = $this->selectorBox(
-            [
-                0 => $this->getLanguageService()->sL('core.core:labels.depth_0'),
-                1 => $this->getLanguageService()->sL('core.core:labels.depth_1'),
-                2 => $this->getLanguageService()->sL('core.core:labels.depth_2'),
-                3 => $this->getLanguageService()->sL('core.core:labels.depth_3'),
-                4 => $this->getLanguageService()->sL('core.core:labels.depth_4'),
-                99 => $this->getLanguageService()->sL('core.core:labels.depth_infi'),
-            ],
-            'crawlingDepth',
+    private function getConfigurationOptions(int $crawlingDepth): array
+    {
+        $configurationNames = $this->pageConfigurationResolver->getConfigurationNamesForBranch(
+            $this->pageUid,
             $crawlingDepth,
-            false
         );
 
-        // Configurations
-        $availableConfigurations = $this->pageConfigurationResolver->getConfigurationNamesForBranch(
-            $pageId,
-            (int) $crawlingDepth,
-        );
-        $selectors['configurations'] = $this->selectorBox(
-            $availableConfigurations === [] ? [] : array_combine($availableConfigurations, $availableConfigurations),
-            'configurationSelection',
-            $this->incomingConfigurationSelection,
-            true
-        );
-
-        // Scheduled time:
-        $selectors['scheduled'] = $this->selectorBox(
-            [
-                'now' => $this->getLanguageService()->sL('crawler.messages:labels.time.now'),
-                'midnight' => $this->getLanguageService()->sL('crawler.messages:labels.time.midnight'),
-                '04:00' => $this->getLanguageService()->sL('crawler.messages:labels.time.4am'),
-            ],
-            'tstamp',
-            RequestHelper::getStringFromRequest($request, 'tstamp', 'now'),
-            false
-        );
-
-        return $selectors;
-    }
-
-    /**
-     * Create selector box
-     *
-     * @param array<array-key, string> $optArray Options key(value) => label pairs
-     * @param string $name Selector box name
-     * @param string|array<array-key, mixed>|null $value Selector box value (array for multiple...)
-     * @param bool $multiple If set, will draw multiple box.
-     *
-     * @return string HTML select element
-     */
-    private function selectorBox(array $optArray, string $name, string|array|null $value, bool $multiple): string
-    {
-        if (!is_string($value) && !is_array($value)) {
-            $value = '';
+        $configurationOptions = [];
+        foreach ($configurationNames as $configurationName) {
+            $configurationOptions[] = new ConfigurationOption(
+                $configurationName,
+                in_array($configurationName, $this->incomingConfigurationSelection, true),
+            );
         }
 
-        $options = [];
-        foreach ($optArray as $key => $val) {
-            $selected = $this->isOptionSelected($key, $value, $multiple);
-            $options[] = '
-                <option value="' . $key . '" ' . ($selected ? ' selected="selected"' : '') . '>' . htmlspecialchars(
-                (string) $val,
-                ENT_QUOTES | ENT_HTML5
-            ) . '</option>';
-        }
-
-        return '<select class="form-select" name="' . htmlspecialchars(
-            $name . ($multiple ? '[]' : ''),
-            ENT_QUOTES | ENT_HTML5
-        ) . '"' . ($multiple ? ' multiple' : '') . '>' . implode('', $options) . '</select>';
-    }
-
-    /**
-     * @param string|array<array-key, mixed> $value
-     */
-    private function isOptionSelected(int|string $key, string|array $value, bool $multiple): bool
-    {
-        if ($multiple) {
-            return in_array($key, (array) $value, true);
-        }
-        return is_string($value) && !strcmp($value, (string) $key);
+        return $configurationOptions;
     }
 
     private function getScheduledTime(string $time): int
