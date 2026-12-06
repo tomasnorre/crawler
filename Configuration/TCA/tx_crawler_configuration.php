@@ -71,7 +71,11 @@ return [
             'config' => [
                 'type' => 'select',
                 'renderType' => 'selectCheckBox',
-                'itemsProcFunc' => AOE\Crawler\Utility\TcaUtility::class . '->getProcessingInstructions',
+                'itemsProcessors' => [
+                    100 => [
+                        'class' => AOE\Crawler\Tca\ProcessingInstructionItemsProcessor::class,
+                    ],
+                ],
                 'maxitems' => 100,
             ],
         ],
