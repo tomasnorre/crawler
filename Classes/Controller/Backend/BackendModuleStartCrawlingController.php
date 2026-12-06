@@ -19,10 +19,10 @@ namespace AOE\Crawler\Controller\Backend;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Controller\Backend\Helper\RequestHelper;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Controller\Backend\Interface\BackendModuleControllerInterface;
 use AOE\Crawler\Controller\Backend\Value\ConfigurationOption;
+use AOE\Crawler\Controller\Backend\Value\StartCrawlingRequest;
 use AOE\Crawler\Domain\Model\Reason;
 use AOE\Crawler\Event\InvokeQueueChangeEvent;
 use AOE\Crawler\Queue\CrawlRun;
@@ -54,11 +54,6 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
     private const CARRIAGE_RETURN = 13;
     private int $reqMinute = 1000;
 
-    /**
-     * @var array<array-key, mixed> holds the selection of configuration from the configuration selector box
-     */
-    private array $incomingConfigurationSelection = [];
-
     public function __construct(
         private readonly PageTreeUrlCollector $pageTreeUrlCollector,
         private readonly PageConfigurationResolver $pageConfigurationResolver,
@@ -76,49 +71,43 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
     #[\Override]
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
     {
-        $this->pageUid = (int) ($request->getQueryParams()['id'] ?? -1);
+        $startCrawlingRequest = StartCrawlingRequest::fromRequest($request);
+        $this->pageUid = $startCrawlingRequest->pageUid;
         $this->moduleTemplate = $this->setupView($request, $this->pageUid);
         $this->moduleTemplate->makeDocHeaderModuleMenu([
-            'id' => $request->getQueryParams()['id'] ?? -1,
+            'id' => $this->pageUid,
         ]);
 
-        return $this->assignValues($request)
+        return $this->assignValues($startCrawlingRequest)
             ?? $this->moduleTemplate->renderResponse('Backend/ShowCrawlerInformation');
     }
 
     /**
      * Assigns the values to the view, or returns the download response when the URLs were requested as a download.
      */
-    private function assignValues(ServerRequestInterface $request): ?ResponseInterface
+    private function assignValues(StartCrawlingRequest $startCrawlingRequest): ?ResponseInterface
     {
         $logUrl = $this->backendUriBuilder->buildUriFromRoute('web_site_crawler_log', [
             'id' => $this->pageUid,
         ]);
 
-        $crawlingDepth = RequestHelper::getIntFromRequest($request, 'crawlingDepth');
-        $submitCrawlUrls = RequestHelper::getBoolFromRequest($request, '_crawl');
-        $downloadCrawlUrls = RequestHelper::getBoolFromRequest($request, '_download');
-        $scheduledTime = $this->getScheduledTime(RequestHelper::getStringFromRequest($request, 'tstamp', 'now'));
-
-        $this->incomingConfigurationSelection = RequestHelper::getArrayFromRequest($request, 'configurationSelection');
-
         $run = new CrawlRun(
-            $scheduledTime,
+            $this->getScheduledTime($startCrawlingRequest->scheduledTime),
             $this->reqMinute,
-            submitUrls: $submitCrawlUrls,
-            collectDownloadUrls: $downloadCrawlUrls,
-            configurationSelection: $this->incomingConfigurationSelection,
+            submitUrls: $startCrawlingRequest->isCrawlRequested,
+            collectDownloadUrls: $startCrawlingRequest->isDownloadRequested,
+            configurationSelection: $startCrawlingRequest->configurationSelection,
         );
 
         $queueRows = '';
-        $noConfigurationSelected = $this->isNoConfigurationSelected();
+        $noConfigurationSelected = !$startCrawlingRequest->isConfigurationSelected();
         if ($noConfigurationSelected) {
             $this->moduleTemplate->addFlashMessage(
                 $this->getLanguageService()->sL('crawler.messages:labels.noConfigSelected'),
                 severity: ContextualFeedbackSeverity::WARNING
             );
         } else {
-            if ($submitCrawlUrls) {
+            if ($startCrawlingRequest->isCrawlRequested) {
                 $reason = new Reason();
                 $reason->setReason(Reason::REASON_GUI_SUBMIT);
                 $reason->setDetailText(
@@ -127,21 +116,25 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
                 $this->eventDispatcher->dispatch(new InvokeQueueChangeEvent($reason));
             }
 
-            $queueRows = $this->pageTreeUrlCollector->collect($this->pageUid, $crawlingDepth, $run);
+            $queueRows = $this->pageTreeUrlCollector->collect(
+                $this->pageUid,
+                $startCrawlingRequest->crawlingDepth,
+                $run
+            );
         }
 
-        if ($downloadCrawlUrls) {
+        if ($startCrawlingRequest->isDownloadRequested) {
             return $this->createDownloadResponse($run->getDownloadUrls());
         }
 
         $this->moduleTemplate->assignMultiple([
             'currentPageId' => $this->pageUid,
             'noConfigurationSelected' => $noConfigurationSelected,
-            'submitCrawlUrls' => $submitCrawlUrls,
+            'submitCrawlUrls' => $startCrawlingRequest->isCrawlRequested,
             'amountOfUrls' => $run->countHandledUrls(),
-            'configurationOptions' => $this->getConfigurationOptions($crawlingDepth),
-            'crawlingDepth' => $crawlingDepth,
-            'scheduledTime' => RequestHelper::getStringFromRequest($request, 'tstamp', 'now'),
+            'configurationOptions' => $this->getConfigurationOptions($startCrawlingRequest),
+            'crawlingDepth' => $startCrawlingRequest->crawlingDepth,
+            'scheduledTime' => $startCrawlingRequest->scheduledTime,
             'queueRows' => $queueRows,
             'displayActions' => 0,
             'actionUrl' => $this->getActionUrl(),
@@ -171,18 +164,18 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
      *
      * @return list<ConfigurationOption>
      */
-    private function getConfigurationOptions(int $crawlingDepth): array
+    private function getConfigurationOptions(StartCrawlingRequest $startCrawlingRequest): array
     {
         $configurationNames = $this->pageConfigurationResolver->getConfigurationNamesForBranch(
             $this->pageUid,
-            $crawlingDepth,
+            $startCrawlingRequest->crawlingDepth,
         );
 
         $configurationOptions = [];
         foreach ($configurationNames as $configurationName) {
             $configurationOptions[] = new ConfigurationOption(
                 $configurationName,
-                in_array($configurationName, $this->incomingConfigurationSelection, true),
+                in_array($configurationName, $startCrawlingRequest->configurationSelection, true),
             );
         }
 
@@ -207,11 +200,5 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
     private function getActionUrl(): UriInterface
     {
         return $this->urlBuilder->getBackendModuleUrl([], self::BACKEND_MODULE);
-    }
-
-    private function isNoConfigurationSelected(): bool
-    {
-        return $this->incomingConfigurationSelection === []
-            || (count($this->incomingConfigurationSelection) === 1 && empty($this->incomingConfigurationSelection[0]));
     }
 }

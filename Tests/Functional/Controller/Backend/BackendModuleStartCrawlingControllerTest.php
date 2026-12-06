@@ -21,60 +21,107 @@ namespace AOE\Crawler\Tests\Functional\Controller\Backend;
 
 use AOE\Crawler\Controller\Backend\BackendModuleStartCrawlingController;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
-use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
-use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
-use TYPO3\CMS\Core\Http\ServerRequest;
-use TYPO3\CMS\Core\Localization\LanguageService;
-use TYPO3\CMS\Core\Routing\Route;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use AOE\Crawler\Tests\Functional\LanguageServiceTestTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
-class BackendModuleStartCrawlingControllerTest extends FunctionalTestCase
+#[CoversClass(BackendModuleStartCrawlingController::class)]
+final class BackendModuleStartCrawlingControllerTest extends FunctionalTestCase
 {
     use BackendRequestTestTrait;
-    protected array $coreExtensionsToLoad = ['info'];
+    use LanguageServiceTestTrait;
+    use SiteBasedTestTrait;
+
+    /**
+     * @noRector \Rector\DeadCode\Rector\ClassConst\RemoveUnusedClassConstantRector
+     */
+    protected const LANGUAGE_PRESETS = [
+        'EN' => [
+            'id' => 0,
+            'title' => 'English',
+            'locale' => 'en_US.UTF8',
+            'iso' => 'en',
+            'hrefLang' => 'en-US',
+            'direction' => '',
+        ],
+    ];
+
+    protected array $coreExtensionsToLoad = ['info', 'seo'];
 
     protected array $testExtensionsToLoad = ['typo3conf/ext/crawler'];
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function checkResponseOfHandleRequest(): never
+    protected function setUp(): void
     {
-        $this->markTestSkipped('WIP');
+        parent::setUp();
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/be_users.csv');
         $this->setupBackendRequest();
+        $this->setupBackendUser(2);
+        $this->setupLanguageService();
+        $this->importCSVDataSet(__DIR__ . '/../../Service/Fixtures/pages_with_mount_points.csv');
+        $this->writeSiteConfiguration(
+            'acme-com',
+            $this->buildSiteConfiguration(1, 'https://acme.com/'),
+            [$this->buildDefaultLanguageConfiguration('EN', 'https://acme.com/')]
+        );
+    }
 
-        // Set extension settings
-        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [
-            'makeDirectRequests' => '0',
-        ];
+    /**
+     * The download returns before the module is rendered, so the controller can be called without a module
+     */
+    #[Test]
+    public function handleRequestReturnsTheUrlsOfTheSelectedConfigurationAsDownload(): void
+    {
+        $response = $this->get(BackendModuleStartCrawlingController::class)->handleRequest(
+            $this->createStartCrawlingRequest([
+                'configurationSelection' => ['default'],
+                'crawlingDepth' => '1',
+                '_download' => '1',
+            ])
+        );
 
-        $GLOBALS['BE_USER'] = $this->createStub(BackendUserAuthentication::class);
+        self::assertSame('attachment; filename=CrawlerUrls.txt', $response->getHeaderLine('Content-Disposition'));
+        self::assertSame(
+            implode("\r\n", [
+                'https://acme.com/',
+                'https://acme.com/mounted',
+                'https://acme.com/mount-point/subpage',
+                'https://acme.com/mount-point',
+                'https://acme.com/mount-point-overlay/subpage',
+                'https://acme.com/mount-point-overlay/',
+            ]),
+            (string) $response->getBody()
+        );
+    }
 
-        $GLOBALS['LANG'] = $this->createStub(LanguageService::class);
+    #[Test]
+    public function handleRequestDownloadsNoUrlsWithoutSelectedConfiguration(): void
+    {
+        $response = $this->get(BackendModuleStartCrawlingController::class)->handleRequest(
+            $this->createStartCrawlingRequest([
+                'crawlingDepth' => '1',
+                '_download' => '1',
+            ])
+        );
 
-        $subject = GeneralUtility::makeInstance(BackendModuleStartCrawlingController::class);
+        self::assertSame('attachment; filename=CrawlerUrls.txt', $response->getHeaderLine('Content-Disposition'));
+        self::assertSame('', (string) $response->getBody());
+    }
 
-        $request = (new ServerRequest('https://example.com/typo3/'))
-            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
-            ->withAttribute('route', new Route('path', [
-                'packageName' => 'tomasnorre/crawler',
-            ]));
+    /**
+     * @param array<string, mixed> $parsedBody
+     */
+    private function createStartCrawlingRequest(array $parsedBody): ServerRequestInterface
+    {
+        /** @var ServerRequestInterface $backendRequest */
+        $backendRequest = $GLOBALS['TYPO3_REQUEST'];
 
-        $GLOBALS['TYPO3_REQUEST'] = $request;
-
-        /**
-         * Have a look in core tests. The "Request" object needs prober setup (which is normally handled by the middleware stack I think).
-         * $request = (new ServerRequest('https://example.com/typo3/'))
-         * ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
-         * ->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']));
-         * // your needed stuff for the request object, params etc
-         * $GLOBALS['TYPO3_REQUEST'] = $request;
-         * $controller->handleRequest($request);
-         * the request object needs to have the route attribute, with the packageName of the extension (composer package ame). Maybe add that to your
-         * request object you hand over to the controller request handle method (edited)
-         * with the package name, default kicks in (extension default template files -> ext:<ext>/Resources/Private/(Templates/Partials/Layouts)/` ...
-         * would bet the missing route/packagename is the missing puzzle piece
-         */
-        $response = $subject->handleRequest($request);
-        self::assertEquals('test', $response->getBody());
+        return $backendRequest
+            ->withQueryParams([
+                'id' => '1',
+            ])
+            ->withParsedBody($parsedBody);
     }
 }
