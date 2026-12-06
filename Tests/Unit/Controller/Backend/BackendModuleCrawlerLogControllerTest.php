@@ -20,19 +20,72 @@ namespace AOE\Crawler\Tests\Unit\Controller\Backend;
  */
 
 use AOE\Crawler\Controller\Backend\BackendModuleCrawlerLogController;
+use AOE\Crawler\Controller\Backend\Helper\CrawlerLogCsvDownload;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlPriority;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Value\QueueEntry;
+use AOE\Crawler\Writer\FileWriter\CsvWriter\Interface\CsvWriterInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
+use TYPO3\CMS\Backend\Template\ModuleTemplate;
+use TYPO3\CMS\Core\Http\ResponseFactory;
+use TYPO3\CMS\Core\Http\StreamFactory;
+use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Messaging\FlashMessage;
+use TYPO3\CMS\Core\Messaging\FlashMessageQueue;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(BackendModuleCrawlerLogController::class)]
 class BackendModuleCrawlerLogControllerTest extends UnitTestCase
 {
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['LANG']);
+        parent::tearDown();
+    }
+
+    #[Test]
+    public function createCsvDownloadReturnsTheDownloadOfTheRows(): void
+    {
+        $csvRows = [[
+            'qid' => 12,
+        ]];
+        $csvWriter = $this->createMock(CsvWriterInterface::class);
+        $csvWriter->expects(self::once())->method('arrayToCsv')->with($csvRows)->willReturn("qid\r\n12");
+        $subject = $this->createSubjectWithCsvWriter($csvWriter);
+
+        $download = (new \ReflectionMethod($subject, 'createCsvDownload'))->invoke($subject, $csvRows);
+
+        self::assertInstanceOf(ResponseInterface::class, $download);
+        self::assertSame("qid\r\n12", (string) $download->getBody());
+    }
+
+    #[Test]
+    public function createCsvDownloadWarnsInsteadOfExportingNoRows(): void
+    {
+        $languageService = $this->createStub(LanguageService::class);
+        $languageService->method('sL')->willReturn('Nothing to export');
+        $GLOBALS['LANG'] = $languageService;
+        $flashMessageQueue = $this->createMock(FlashMessageQueue::class);
+        $flashMessageQueue->expects(self::once())->method('enqueue')->with(self::callback(
+            static fn (FlashMessage $message): bool => $message->getMessage() === 'Nothing to export'
+                && $message->getSeverity() === ContextualFeedbackSeverity::WARNING
+        ));
+        $csvWriter = $this->createMock(CsvWriterInterface::class);
+        $csvWriter->expects(self::never())->method('arrayToCsv');
+        $subject = $this->createSubjectWithCsvWriter($csvWriter);
+        $moduleTemplate = (new \ReflectionClass(ModuleTemplate::class))->newInstanceWithoutConstructor();
+        (new \ReflectionProperty($moduleTemplate, 'flashMessageQueue'))->setValue($moduleTemplate, $flashMessageQueue);
+        (new \ReflectionProperty($subject, 'moduleTemplate'))->setValue($subject, $moduleTemplate);
+
+        self::assertNull((new \ReflectionMethod($subject, 'createCsvDownload'))->invoke($subject, []));
+    }
+
     #[Test]
     public function dispatchRecrawlRequestDispatchesTheEntryWithHighPriority(): void
     {
@@ -221,6 +274,21 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
             ->with($queueId, true)
             ->willReturn($queueEntry);
         return $queueRepository;
+    }
+
+    private function createSubjectWithCsvWriter(CsvWriterInterface $csvWriter): BackendModuleCrawlerLogController
+    {
+        $csvDownload = new CrawlerLogCsvDownload($csvWriter, new ResponseFactory(), new StreamFactory());
+        $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
+        \Closure::bind(
+            static function (BackendModuleCrawlerLogController $subject) use ($csvDownload): void {
+                $subject->crawlerLogCsvDownload = $csvDownload;
+            },
+            null,
+            BackendModuleCrawlerLogController::class
+        )($subject);
+
+        return $subject;
     }
 
     private function createSubjectWithDispatcher(
