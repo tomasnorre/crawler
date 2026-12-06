@@ -27,9 +27,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
-use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Calls Guzzle / CURL (based on TYPO3 settings) for fetching a URL.
@@ -38,6 +36,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInterface
 {
     use LoggerAwareTrait;
+
+    public function __construct(
+        private readonly RequestFactory $requestFactory
+    ) {
+    }
 
     /**
      * Sets up a CURL / Guzzle Request for fetching the request.
@@ -56,7 +59,7 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
         }
         try {
             $url = (string) $url;
-            $response = $this->getResponse($url, $options);
+            $response = $this->requestFactory->request($url, 'GET', $options);
             $meta = json_decode($response->getHeaderLine('X-T3Crawler-Meta'), true);
             if (is_array($meta)) {
                 return CrawlResult::fromContent($meta);
@@ -66,9 +69,9 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
             ]);
         } catch (RequestException $e) {
             $response = $e->getResponse();
-            $message = ($response instanceof \Psr\Http\Message\ResponseInterface ? $response->getStatusCode() : 0)
+            $message = ($response instanceof ResponseInterface ? $response->getStatusCode() : 0)
                 . chr(32)
-                . ($response instanceof \Psr\Http\Message\ResponseInterface ? $response->getReasonPhrase() : $e->getMessage());
+                . ($response instanceof ResponseInterface ? $response->getReasonPhrase() : $e->getMessage());
 
             $this->logger->debug(
                 sprintf('Error while opening "%s" - ' . $message, $url),
@@ -88,13 +91,6 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
             );
             return CrawlResult::error($message);
         }
-    }
-
-    protected function getResponse(string $url, array $options): ResponseInterface
-    {
-        $guzzleClientFactory = GeneralUtility::makeInstance(GuzzleClientFactory::class);
-        return GeneralUtility::makeInstance(RequestFactory::class, $guzzleClientFactory)
-            ->request($url, 'GET', $options);
     }
 
     /**

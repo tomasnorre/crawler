@@ -40,6 +40,7 @@
 * `CrawlStrategyFactory` takes the crawl strategies as a service locator, the `ExtensionConfigurationProvider` is required
 * `CrawlerInitialization` requires the `Context` in its constructor
 * `FrontendUserAuthenticator` requires the `Context` in its constructor
+* `GuzzleExecutionStrategy` requires the `RequestFactory` in its constructor
 * `UrlBuilder::getBackendModuleUrl()` is no longer static, inject `UrlBuilder` to call it
 * `UrlBuilder` requires the `UriBuilder` in its constructor
 * `BackendModuleScriptUrlService` requires the `UriBuilder` in its constructor
@@ -176,6 +177,7 @@
 * `Reason::$row`
 * `BackendModuleCrawlerLogController::setQueryBuilder()`, the crawler log reads queue entries with `QueueRepository`
 * `BackendModuleStartCrawlingController::setEventDispatcher()`
+* `GuzzleExecutionStrategy::getResponse()`
 
 ## Crawler 13.0.1
 Crawler 13.0.1 was released on October 23rd, 2026
