@@ -48,10 +48,11 @@ service, so it gets its dependencies by constructor injection:
 
 The return value is stored JSON encoded as the result of the queue entry.
 
-With `autoconfigure: true` in the :file:`Configuration/Services.yaml` of your
-extension, which is the default, the callback is registered automatically.
-Classes that are not services are created with
-`GeneralUtility::makeInstance()`, without constructor arguments.
+The callback must be a service. With `autoconfigure: true` in the
+:file:`Configuration/Services.yaml` of your extension, which is the default,
+the callback is registered automatically. A callback class that is not
+registered this way is not executed: processing its queue entry fails with an
+`InvalidArgumentException`.
 
 Add the callback to the queue
 =============================

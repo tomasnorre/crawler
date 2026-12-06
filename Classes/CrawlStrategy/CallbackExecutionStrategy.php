@@ -22,7 +22,6 @@ namespace AOE\Crawler\CrawlStrategy;
 use AOE\Crawler\Queue\Interface\QueueCallbackInterface;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Executes the QueueCallbackInterface of a queue entry added with QueueEntryWriter::addCallback().
@@ -51,19 +50,11 @@ class CallbackExecutionStrategy
 
     private function getCallback(string $callbackClassName): QueueCallbackInterface
     {
-        if ($this->callbacks->has($callbackClassName)) {
-            $callback = $this->callbacks->get($callbackClassName);
-        } elseif (class_exists($callbackClassName)) {
-            // Callbacks of extensions without autoconfiguration
-            $callback = GeneralUtility::makeInstance($callbackClassName);
-        } else {
-            $callback = null;
-        }
-
+        $callback = $this->callbacks->has($callbackClassName) ? $this->callbacks->get($callbackClassName) : null;
         if (!$callback instanceof QueueCallbackInterface) {
             throw new \InvalidArgumentException(
                 sprintf(
-                    'Callback class "%s" must exist and implement %s',
+                    'Callback class "%s" must be a service that implements %s, registered by autoconfiguration',
                     $callbackClassName,
                     QueueCallbackInterface::class
                 ),

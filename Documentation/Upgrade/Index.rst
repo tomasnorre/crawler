@@ -106,8 +106,10 @@ Queue callbacks implement an interface
 
 Callbacks in the queue implement `AOE\Crawler\Queue\Interface\QueueCallbackInterface`
 instead of a `crawler_execute()` method, and no longer receive the
-`CrawlerController`. Callbacks that are services get their dependencies by
-constructor injection instead.
+`CrawlerController`. Callbacks must be services, registered by
+autoconfiguration, and get their dependencies by constructor injection instead.
+Classes that are not services are no longer created with
+`GeneralUtility::makeInstance()`.
 
 Migration
 ---------
@@ -122,6 +124,10 @@ Migration
          {
         -    public function crawler_execute(array $parameters, CrawlerController $crawlerController)
         +    public function execute(array $parameters): mixed
+
+#.  Make sure the callback is a service: the :file:`Configuration/Services.yaml`
+    of your extension sets `autoconfigure: true` and includes the callback
+    class.
 
 #.  Add queue entries with `QueueEntryWriter::addCallback()`, the replacement
     of the removed `CrawlerController::addQueueEntry_callBack()`.
