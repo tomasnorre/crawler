@@ -56,7 +56,7 @@
 * `CrawlerLogRowBuilder` requires the `BackendModuleUrlBuilder` instead of the `UrlBuilder` in its constructor
 * `QueueEntryWriter` requires the `PageUrlBuilder` instead of the `UrlService` in its constructor
 * Integer arguments and options of `crawler:buildQueue` and `crawler:flushQueue`, and integer values of backend module requests, must be numeric, otherwise their default is used, fx. `12abc` is no longer read as `12`
-* `BackendModuleScriptUrlService->buildScriptUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error
+* `BackendModuleUrlBuilder->buildMenuUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error
 * `CrawlerInitialization` treats a request without a `frontend.cache.instruction` attribute as cacheable, instead of failing with an error
 * The tests use PHPUnit test doubles instead of Prophecy, `phpspec/prophecy-phpunit` is no longer a dev dependency
 * Direct requests (`makeDirectRequests`) render the pages within the worker process by handing a request to the TYPO3 frontend application, instead of running `cli/bootstrap.php` in a PHP sub-process [#974](https://github.com/tomasnorre/crawler/issues/974)
@@ -70,7 +70,6 @@
 * `ConfigurationService` requires the `TypoScriptStringFactory` in its constructor
 * `UrlBuilder::getBackendModuleUrl()` is no longer static, inject `UrlBuilder` to call it
 * `UrlBuilder` requires the `UriBuilder` in its constructor
-* `BackendModuleScriptUrlService` requires the `UriBuilder` in its constructor
 * `BackendModuleLogService` requires the `UrlBuilder` in its constructor
 * `BackendModuleLogService->addRows()` takes `$showResultLog` and `$showFeVars` as `bool` instead of `string`
 * `BackendModuleLogService->configureContentArray()` takes `$showResultLog` and `$showFeVars` as `bool` instead of `string`
