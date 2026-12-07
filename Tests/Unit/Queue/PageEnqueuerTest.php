@@ -28,6 +28,7 @@ use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -129,15 +130,15 @@ class PageEnqueuerTest extends UnitTestCase
         );
     }
 
-    private function getConfiguration(string $key, string $procInstrFilter): array
+    private function getConfiguration(string $key, string $procInstrFilter): CrawlerConfiguration
     {
-        return [
-            'subCfg' => [
+        return new CrawlerConfiguration(
+            settings: [
                 'key' => $key,
                 'procInstrFilter' => $procInstrFilter,
             ],
-            'URLs' => ['?id=5&config=' . $key],
-        ];
+            queryStrings: ['?id=5&config=' . $key],
+        );
     }
 
     private function createQueueEntryWriter(QueueRepository $queueRepository): QueueEntryWriter

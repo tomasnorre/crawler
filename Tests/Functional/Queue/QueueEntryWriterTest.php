@@ -29,6 +29,7 @@ use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
 use AOE\Crawler\Tests\Functional\QueueEntryWriterTestTrait;
 use AOE\Crawler\Tests\Unit\CrawlStrategy\CallbackObjectForTesting;
 use AOE\Crawler\Tests\Unit\FrozenClock;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -65,7 +66,6 @@ class QueueEntryWriterTest extends FunctionalTestCase
         string $url,
         array $subCfg,
         int $tstamp,
-        string $configurationHash,
         bool $skipInnerDuplicationCheck,
         array $mockedDuplicateRowResult,
         bool $registerQueueEntriesInternallyOnly,
@@ -94,7 +94,14 @@ class QueueEntryWriterTest extends FunctionalTestCase
 
         self::assertEquals(
             $expected,
-            $subject->addUrl($run, $id, $url, $subCfg, $tstamp, $configurationHash, $skipInnerDuplicationCheck)
+            $subject->addUrl(
+                $run,
+                $id,
+                $url,
+                new CrawlerConfiguration($subCfg),
+                $tstamp,
+                $skipInnerDuplicationCheck
+            )
         );
         self::assertCount($registerQueueEntriesInternallyOnly ? 1 : 0, $run->getQueueEntries());
     }
@@ -124,9 +131,9 @@ class QueueEntryWriterTest extends FunctionalTestCase
 
         $subject = $this->createQueueEntryWriter($messageBus, $mockedQueueRepository, new FrozenClock(1_000_000));
 
-        self::assertTrue($subject->addUrl(new CrawlRun(0, 30), 1, 'https://example.com/', [
+        self::assertTrue($subject->addUrl(new CrawlRun(0, 30), 1, 'https://example.com/', new CrawlerConfiguration([
             'key' => 'some-key',
-        ], 1_000_060));
+        ]), 1_000_060));
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
@@ -174,7 +181,6 @@ class QueueEntryWriterTest extends FunctionalTestCase
                 'userGroups' => '12,14',
             ],
             'tstamp' => 1_563_287_062,
-            'configurationHash' => '',
             'skipInnerDuplicationCheck' => false,
             'mockedDuplicateRowResult' => [],
             'registerQueueEntriesInternallyOnly' => false,
@@ -187,7 +193,6 @@ class QueueEntryWriterTest extends FunctionalTestCase
                 'key' => 'some-key',
             ],
             'tstamp' => 1_563_287_062,
-            'configurationHash' => '',
             'skipInnerDuplicationCheck' => false,
             'mockedDuplicateRowResult' => [
                 'duplicate-exists' => true,
@@ -202,7 +207,6 @@ class QueueEntryWriterTest extends FunctionalTestCase
                 'key' => 'some-key',
             ],
             'tstamp' => 1_563_287_062,
-            'configurationHash' => '',
             'skipInnerDuplicationCheck' => true,
             'mockedDuplicateRowResult' => [
                 'duplicate-exists' => true,
@@ -217,7 +221,6 @@ class QueueEntryWriterTest extends FunctionalTestCase
                 'key' => 'some-key',
             ],
             'tstamp' => 1_563_287_062,
-            'configurationHash' => '',
             'skipInnerDuplicationCheck' => true,
             'mockedDuplicateRowResult' => [
                 'duplicate-exists' => true,

@@ -26,6 +26,7 @@ use AOE\Crawler\Event\AfterUrlAddedToQueueEvent;
 use AOE\Crawler\Queue\Interface\QueueCallbackInterface;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Service\PageUrlBuilder;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueParameters;
 use AOE\Crawler\Value\UrlListEntry;
@@ -64,31 +65,26 @@ final class QueueEntryWriter
      * Adds the URLs of a configuration to the run. Depending on the options of the run, they are added to the queue
      * or collected for download.
      *
-     * @param array<string, mixed> $configuration A configuration of the page, see PageConfigurationResolver
      * @param array<string, mixed> $pageRow
      * @return list<UrlListEntry> The URLs, to list them in the backend module or on the command line
      */
-    public function addUrlsOfConfiguration(array $configuration, array $pageRow, CrawlRun $run): array
+    public function addUrlsOfConfiguration(CrawlerConfiguration $configuration, array $pageRow, CrawlRun $run): array
     {
-        if (!is_array($configuration['URLs'])) {
-            return [];
-        }
-        if (!$run->isProcessingInstructionFilterSelected($configuration['subCfg']['procInstrFilter'] ?? '')) {
+        $processingInstructionFilter = $configuration->getProcessingInstructionFilter();
+        if (!$run->isProcessingInstructionFilterSelected($processingInstructionFilter)) {
             return [];
         }
         $urlListEntries = [];
         $pageId = (int) $pageRow['uid'];
-        $configurationHash = $this->getConfigurationHash($configuration);
-        $skipInnerCheck = !$this->queueRepository->hasPendingQueueEntriesForPage($pageId, $configurationHash);
-        $userGroups = $configuration['subCfg']['userGroups'] ?? '';
-        $processingInstructionFilter = $configuration['subCfg']['procInstrFilter'] ?? '';
+        $skipInnerCheck = !$this->queueRepository->hasPendingQueueEntriesForPage($pageId, $configuration->getHash());
+        $userGroups = $configuration->getUserGroups();
 
-        foreach ($configuration['URLs'] as $urlQuery) {
+        foreach ($configuration->queryStrings as $queryString) {
             $url = $this->pageUrlBuilder->buildUrl(
                 $pageId,
-                $urlQuery,
-                $configuration['subCfg']['baseUrl'] ?? null,
-                (int) ($configuration['subCfg']['force_ssl'] ?? 0)
+                $queryString,
+                $configuration->getBaseUrl(),
+                $configuration->getForceSsl()
             );
 
             if (!$url instanceof UriInterface) {
@@ -100,14 +96,7 @@ final class QueueEntryWriter
             if ($run->isUrlHandled($url, $userGroups, $processingInstructionFilter)) {
                 $urlListEntries[] = UrlListEntry::alreadyInRun($url);
             } else {
-                $urlListEntries[] = $this->addUrlToRun(
-                    $run,
-                    $pageId,
-                    $url,
-                    $configuration['subCfg'],
-                    $configurationHash,
-                    $skipInnerCheck
-                );
+                $urlListEntries[] = $this->addUrlToRun($run, $pageId, $url, $configuration, $skipInnerCheck);
             }
             $run->markUrlHandled($url, $userGroups, $processingInstructionFilter);
         }
@@ -117,15 +106,12 @@ final class QueueEntryWriter
 
     /**
      * Adds the URL to the queue or collects it, depending on the mode of the run
-     *
-     * @param array<string, mixed> $subConfiguration
      */
     private function addUrlToRun(
         CrawlRun $run,
         int $pageId,
         string $url,
-        array $subConfiguration,
-        string $configurationHash,
+        CrawlerConfiguration $configuration,
         bool $skipInnerCheck
     ): UrlListEntry {
         $scheduledTime = $run->getScheduledTimeOfNextUrl();
@@ -135,15 +121,7 @@ final class QueueEntryWriter
         }
 
         if ($run->mode->isCreatingQueueEntries()) {
-            $added = $this->addUrl(
-                $run,
-                $pageId,
-                $url,
-                $subConfiguration,
-                $run->scheduledTime,
-                $configurationHash,
-                $skipInnerCheck
-            );
+            $added = $this->addUrl($run, $pageId, $url, $configuration, $run->scheduledTime, $skipInnerCheck);
             // Collected queue entries are never stored, so addUrl() returns false for them as well
             if ($added === false && $run->mode === CrawlRunMode::AddToQueue) {
                 return UrlListEntry::alreadyInQueue($url, $scheduledTime);
@@ -156,7 +134,6 @@ final class QueueEntryWriter
      * Adds a URL to the queue, unless an equal entry is already queued. Returns whether it was added.
      * If the run only collects queue entries, the entry is added to the run instead and false is returned.
      *
-     * @param array<string, mixed> $subCfg Sub configuration array (from TS config)
      * @param int $scheduled Scheduled time
      * @param bool $skipInnerDuplicationCheck Skip the check for an equal entry
      */
@@ -164,23 +141,22 @@ final class QueueEntryWriter
         CrawlRun $run,
         int $pageId,
         string $url,
-        array $subCfg,
+        CrawlerConfiguration $configuration,
         int $scheduled,
-        string $configurationHash = '',
         bool $skipInnerDuplicationCheck = false
     ): bool {
         $urlAdded = false;
         $duplicateQueueIds = [];
 
-        $parameters = $this->createUrlParameters($url, $subCfg)->toJson();
+        $parameters = $this->createUrlParameters($url, $configuration)->toJson();
         $queueEntry = new QueueEntry(
             pageId: $pageId,
             parameters: $parameters,
             parametersHash: md5($parameters),
-            configurationHash: $configurationHash,
+            configurationHash: $configuration->getHash(),
             scheduled: $scheduled,
             setId: $run->setId,
-            configuration: (string) $subCfg['key'],
+            configuration: $configuration->getName(),
         );
 
         if ($run->mode === CrawlRunMode::CollectQueueEntries) {
@@ -211,19 +187,18 @@ final class QueueEntryWriter
         return $urlAdded;
     }
 
-    /**
-     * @param array<string, mixed> $subCfg
-     */
-    private function createUrlParameters(string $url, array $subCfg): QueueParameters
+    private function createUrlParameters(string $url, CrawlerConfiguration $configuration): QueueParameters
     {
         // fe user group simulation, "0" are no user groups
-        $userGroups = implode(',', array_unique(GeneralUtility::intExplode(',', $subCfg['userGroups'] ?? '', true)));
-        $processingInstructionParameters = $subCfg['procInstrParams.'] ?? null;
+        $userGroups = implode(
+            ',',
+            array_unique(GeneralUtility::intExplode(',', $configuration->getUserGroups(), true))
+        );
         return QueueParameters::forUrl(
             $url,
             $userGroups === '0' ? '' : $userGroups,
-            GeneralUtility::trimExplode(',', $subCfg['procInstrFilter'] ?? ''),
-            is_array($processingInstructionParameters) ? $processingInstructionParameters : null,
+            GeneralUtility::trimExplode(',', $configuration->getProcessingInstructionFilter()),
+            $configuration->getProcessingInstructionParameters(),
         );
     }
 
@@ -255,18 +230,6 @@ final class QueueEntryWriter
         $this->dispatchCrawlUrlMessage($queueId, $pageId, $scheduled);
 
         return $queueId;
-    }
-
-    /**
-     * Returns a md5 hash generated from a serialized configuration array.
-     *
-     * @param array<string, mixed> $configuration
-     */
-    private function getConfigurationHash(array $configuration): string
-    {
-        unset($configuration['paramExpanded']);
-        unset($configuration['URLs']);
-        return md5(serialize($configuration));
     }
 
     /**

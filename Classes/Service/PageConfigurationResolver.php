@@ -20,6 +20,7 @@ namespace AOE\Crawler\Service;
  */
 
 use AOE\Crawler\Domain\Repository\ConfigurationRepository;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -49,7 +50,7 @@ class PageConfigurationResolver
      *
      * @param array<string, mixed> $pageRow Page record with at least the doktype and uid columns
      * @param string $mountPoint The mount point as "<mounted page>-<mount point page>", fx. "5-12"
-     * @return array<array-key, array<string, mixed>>
+     * @return array<array-key, CrawlerConfiguration>
      */
     public function getConfigurationsForPageRow(array $pageRow, string $mountPoint = ''): array
     {
@@ -82,7 +83,7 @@ class PageConfigurationResolver
      * Returns the configurations of the page, without checking if the page should be crawled.
      *
      * @param string $mountPoint The mount point as "<mounted page>-<mount point page>", fx. "5-12"
-     * @return array<array-key, array<string, mixed>>
+     * @return array<array-key, CrawlerConfiguration>
      */
     public function getConfigurationsForPage(int $pageId, string $mountPoint = ''): array
     {
@@ -91,14 +92,27 @@ class PageConfigurationResolver
         $configurations = $this->configurationService->getConfigurationsFromPageTS($pageTSconfig, $pageId, $mountPoint);
         $configurations = $this->configurationService->addConfigurationsFromDatabase($pageId, $configurations);
 
+        return $this->runProcessUrlsHooks($configurations);
+    }
+
+    /**
+     * The processUrls hooks can change the configurations. They get and return them as arrays.
+     *
+     * @param array<array-key, CrawlerConfiguration> $configurations
+     * @return array<array-key, CrawlerConfiguration>
+     */
+    private function runProcessUrlsHooks(array $configurations): array
+    {
+        $params = [
+            'res' => array_map(
+                static fn (CrawlerConfiguration $configuration): array => $configuration->toArray(),
+                $configurations
+            ),
+        ];
         foreach ($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls'] ?? [] as $func) {
-            $params = [
-                'res' => $configurations,
-            ];
             GeneralUtility::callUserFunction($func, $params, $this);
-            $configurations = $params['res'];
         }
-        return $configurations;
+        return array_map(CrawlerConfiguration::fromArray(...), array_filter($params['res'], is_array(...)));
     }
 
     /**

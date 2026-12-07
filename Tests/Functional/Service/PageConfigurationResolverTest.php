@@ -98,13 +98,19 @@ class PageConfigurationResolverTest extends FunctionalTestCase
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls'][] =
             static function (array &$params): void {
                 $params['res']['fromHook'] = [
-                    'urls' => [],
+                    'subCfg' => [
+                        'key' => 'fromHook',
+                    ],
+                    'URLs' => ['?id=5&fromHook=1'],
                 ];
+                $params['res']['notAConfiguration'] = 'ignored';
             };
 
-        self::assertSame([
-            'urls' => [],
-        ], $this->subject->getConfigurationsForPage(5)['fromHook'] ?? null);
+        $configurations = $this->subject->getConfigurationsForPage(5);
+
+        self::assertArrayNotHasKey('notAConfiguration', $configurations);
+        self::assertSame('fromHook', $configurations['fromHook']->getName());
+        self::assertSame(['?id=5&fromHook=1'], $configurations['fromHook']->queryStrings);
     }
 
     #[Test]
