@@ -28,6 +28,7 @@ use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueParameters;
+use AOE\Crawler\Value\UrlListEntry;
 use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\UriInterface;
@@ -61,22 +62,22 @@ final class QueueEntryWriter
     }
 
     /**
-     * Creates the URLs of a configuration and, depending on the options of the run, adds them to the queue
-     * or collects them for download.
+     * Adds the URLs of a configuration to the run. Depending on the options of the run, they are added to the queue
+     * or collected for download.
      *
      * @param array<string, mixed> $configuration A configuration of the page, see PageConfigurationResolver
      * @param array<string, mixed> $pageRow
-     * @return string List of URLs (meant for display in backend module)
+     * @return list<UrlListEntry> The URLs, to list them in the backend module or on the command line
      */
-    public function compileUrlList(array $configuration, array $pageRow, CrawlRun $run): string
+    public function addUrlsOfConfiguration(array $configuration, array $pageRow, CrawlRun $run): array
     {
         if (!is_array($configuration['URLs'])) {
-            return 'ERROR - no URL generated';
+            return [];
         }
         if (!$run->isProcessingInstructionFilterSelected($configuration['subCfg']['procInstrFilter'] ?? '')) {
-            return '';
+            return [];
         }
-        $urlLog = [];
+        $urlListEntries = [];
         $pageId = (int) $pageRow['uid'];
         $configurationHash = $this->getConfigurationHash($configuration);
         $skipInnerCheck = !$this->queueRepository->hasPendingQueueEntriesForPage($pageId, $configurationHash);
@@ -98,10 +99,9 @@ final class QueueEntryWriter
             $url = (string) $url;
 
             if ($run->isUrlHandled($url, $userGroups, $processingInstructionFilter)) {
-                // if the url key is registered just display it and do not resubmit is
-                $urlLog[] = '<em><span class="text-muted">' . htmlspecialchars($url) . '</span></em>';
+                $urlListEntries[] = UrlListEntry::alreadyInRun($url);
             } else {
-                $urlLog[] = $this->handleUrl(
+                $urlListEntries[] = $this->addUrlToRun(
                     $run,
                     $pageId,
                     $url,
@@ -113,30 +113,26 @@ final class QueueEntryWriter
             $run->markUrlHandled($url, $userGroups, $processingInstructionFilter);
         }
 
-        // Todo: Find a better option to have this correct in both backend (<br>) and cli (<new line>)
-        return implode('<br>', $urlLog);
+        return $urlListEntries;
     }
 
     /**
-     * Submits the URL for crawling or collects it for download, depending on the options of the run
+     * Adds the URL to the queue or collects it for download, depending on the options of the run
      *
-     * @return string The log line of the URL
      * @param array<string, mixed> $subConfiguration
      */
-    private function handleUrl(
+    private function addUrlToRun(
         CrawlRun $run,
         int $pageId,
         string $url,
         array $subConfiguration,
         string $configurationHash,
         bool $skipInnerCheck
-    ): string {
-        $formattedDate = BackendUtility::datetime($run->getScheduledTimeOfNextUrl());
-        $run->addUrlListEntry('[' . $formattedDate . '] ' . $url);
-        $urlLog = '[' . $formattedDate . '] ' . htmlspecialchars($url);
+    ): UrlListEntry {
+        $scheduledTime = $run->getScheduledTimeOfNextUrl();
+        $run->addUrlListEntry('[' . BackendUtility::datetime($scheduledTime) . '] ' . $url);
 
         if ($run->submitUrls) {
-            // Submit for crawling!
             $added = $this->addUrl(
                 $run,
                 $pageId,
@@ -148,12 +144,12 @@ final class QueueEntryWriter
             );
             // Collected queue entries are never stored, so addUrl() returns false for them as well
             if ($added === false && !$run->collectQueueEntriesOnly) {
-                $urlLog .= ' (URL already existed)';
+                return UrlListEntry::alreadyInQueue($url, $scheduledTime);
             }
         } elseif ($run->collectDownloadUrls) {
             $run->addDownloadUrl($url);
         }
-        return $urlLog;
+        return UrlListEntry::scheduled($url, $scheduledTime);
     }
 
     /**

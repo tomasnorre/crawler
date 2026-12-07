@@ -81,7 +81,21 @@
                                     <td>{row.configurationKey}</td>
                                     <td>{row.parameterConfig -> f:format.raw()}</td>
                                     <td>{row.valuesExpanded -> f:format.raw()}</td>
-                                    <td>{row.urls}</td>
+                                    <td>
+                                        <f:for each="{row.urls}" as="urlListEntry">
+                                            <f:if condition="{urlListEntry.alreadyInRun}">
+                                                <f:then>
+                                                    <em><span class="text-muted">{urlListEntry.url}</span></em><br/>
+                                                </f:then>
+                                                <f:else>
+                                                    [<f:format.date>{urlListEntry.scheduledTime}</f:format.date>
+                                                    <f:format.date format="H:i">{urlListEntry.scheduledTime}</f:format.date>]
+                                                    {urlListEntry.url}
+                                                    <f:if condition="{urlListEntry.alreadyInQueue}">(URL already existed)</f:if><br/>
+                                                </f:else>
+                                            </f:if>
+                                        </f:for>
+                                    </td>
                                     <td>
                                         <f:for each="{row.options}" as="option">
                                             {option}<br/>

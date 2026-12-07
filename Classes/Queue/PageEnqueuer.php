@@ -60,7 +60,7 @@ class PageEnqueuer
         $run = new CrawlRun($scheduledTime, self::REQUESTS_PER_MINUTE, submitUrls: true, setId: $this->setId);
 
         foreach ($configurations as $configuration) {
-            $this->queueEntryWriter->compileUrlList($configuration, $pageRow, $run);
+            $this->queueEntryWriter->addUrlsOfConfiguration($configuration, $pageRow, $run);
         }
     }
 }
