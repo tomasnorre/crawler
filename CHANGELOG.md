@@ -5,7 +5,7 @@
 ### Added
 * Queue entries are processed by the TYPO3 message bus (`AOE\Crawler\Queue\Message\CrawlUrlMessage`, `messenger:consume crawler_high crawler crawler_low`) [#1310](https://github.com/tomasnorre/crawler/issues/1310)
 * `AOE\Crawler\Queue\Interface\QueueCallbackInterface` for callbacks in the queue, registered by autoconfiguration
-* `AOE\Crawler\Queue\QueueEntryWriter::addCallback()` adds a callback to the queue, optionally with a set id
+* `AOE\Crawler\Queue\QueueEntryWriter->addCallback()` adds a callback to the queue, optionally with a set id
 * Support for PHP 8.6
 * Page properties "Exclude from crawling" and "Exclude subpages from crawling" skip a page, or a page and its subpages, in every crawler configuration [#849](https://github.com/tomasnorre/crawler/issues/849)
 * `AOE\Crawler\Service\PageRootlineProvider` reads the rootline of a page with the crawler exclusion fields
@@ -22,30 +22,30 @@
 * The hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls']` receives `AOE\Crawler\Service\PageConfigurationResolver` as parent object instead of `AOE\Crawler\Controller\CrawlerController`
 * Callbacks in the queue implement `AOE\Crawler\Queue\Interface\QueueCallbackInterface` instead of a `crawler_execute()` method, and no longer receive the `CrawlerController`
 * Callbacks in the queue must be services registered by autoconfiguration, classes that are not services are no longer created with `GeneralUtility::makeInstance()`
-* `QueueExecutor::executeQueueItem()` no longer takes the `CrawlerController`
+* `QueueExecutor->executeQueueItem()` no longer takes the `CrawlerController`
 * `AOE\Crawler\Service\PageTreeUrlCollector` collects the URLs of the page tree instead of `CrawlerController`
-* `CrawlerController::getPageTreeAndUrls()` is now `PageTreeUrlCollector::collect()`
-* `CrawlerController::drawURLs_addRowsForPage()` is now `PageTreeUrlCollector::getQueueRowsForPage()`, it takes the mount point as parameter
-* `QueueRepository::getQueueEntriesByQid()` is split into `findQueueEntry()` and `findPendingQueueEntry()`, which only returns entries that are not crawled yet
-* `QueueRepository::noUnprocessedQueueEntriesForPageWithConfigurationHashExist()` is now `hasPendingQueueEntriesForPage()` and returns the opposite
-* `QueueRepository::getDuplicateQueueItemsIfExists()` is now `findPendingDuplicateQueueIds()` and returns the queue ids as integers
-* `QueueRepository::getQueueEntriesForPageId()` is now `findQueueEntriesForPage()`
-* The parameters of `QueueRepository::isPageInQueue()` are named `$pageUid`, `$pendingOnly`, `$scheduledOnly` and `$scheduledTime`
+* `CrawlerController->getPageTreeAndUrls()` is now `PageTreeUrlCollector->collect()`
+* `CrawlerController->drawURLs_addRowsForPage()` is now `PageTreeUrlCollector->getQueueRowsForPage()`, it takes the mount point as parameter
+* `QueueRepository->getQueueEntriesByQid()` is split into `findQueueEntry()` and `findPendingQueueEntry()`, which only returns entries that are not crawled yet
+* `QueueRepository->noUnprocessedQueueEntriesForPageWithConfigurationHashExist()` is now `hasPendingQueueEntriesForPage()` and returns the opposite
+* `QueueRepository->getDuplicateQueueItemsIfExists()` is now `findPendingDuplicateQueueIds()` and returns the queue ids as integers
+* `QueueRepository->getQueueEntriesForPageId()` is now `findQueueEntriesForPage()`
+* The parameters of `QueueRepository->isPageInQueue()` are named `$pageUid`, `$pendingOnly`, `$scheduledOnly` and `$scheduledTime`
 * `AOE\Crawler\Service\PageService` is now `AOE\Crawler\Service\PageSkipReasonResolver`
-* `PageService::checkIfPageShouldBeSkipped()` is now `PageSkipReasonResolver::getSkipReason()` and returns `null` instead of `false` if the page is crawled
-* `PageService::getExclusionReason()` is now `PageSkipReasonResolver::getExclusionReason()` and returns `null` instead of `false` if the page is not excluded
+* `PageService->checkIfPageShouldBeSkipped()` is now `PageSkipReasonResolver->getSkipReason()` and returns `null` instead of `false` if the page is crawled
+* `PageService->getExclusionReason()` is now `PageSkipReasonResolver->getExclusionReason()` and returns `null` instead of `false` if the page is not excluded
 * The options and results of compiling the URLs are kept in `AOE\Crawler\Queue\CrawlRun`, which `QueueEntryWriter` and `PageTreeUrlCollector` take as parameter instead of keeping them in properties
 * `QueueEntryWriter`, `CrawlUrlHandler`, `BuildQueueCommand` and `BackendModuleStartCrawlingController` get the current time from the PSR-20 clock `Psr\Clock\ClockInterface` instead of `time()`
 * `QueueEntryWriter` is final
-* `ConfigurationService::removeDisallowedConfigurations()` is now `CrawlRun::getSelectedConfigurations()`
-* `ConfigurationService::getConfigurationFromPageTS()` is now `getConfigurationsFromPageTS()` and no longer takes the `$res` parameter
-* `ConfigurationService::getConfigurationFromDatabase()` is now `addConfigurationsFromDatabase()`
+* `ConfigurationService::removeDisallowedConfigurations()` is now `CrawlRun->getSelectedConfigurations()`
+* `ConfigurationService->getConfigurationFromPageTS()` is now `getConfigurationsFromPageTS()` and no longer takes the `$res` parameter
+* `ConfigurationService->getConfigurationFromDatabase()` is now `addConfigurationsFromDatabase()`
 * `AOE\Crawler\Domain\Model\Reason` keeps its values in typed properties instead of the row array, missing values default to `0` or `''`
-* `QueueEntryWriter::getCurrentTime()` is removed, use `Psr\Clock\ClockInterface`
+* `QueueEntryWriter->getCurrentTime()` is removed, use `Psr\Clock\ClockInterface`
 * `BuildQueueCommand` and `FlushQueueCommand` read their arguments and options with fixed types through the internal `AOE\Crawler\Command\TypedInput` instead of casting them inline
 * `AOE\Crawler\Controller\Backend\Helper\RequestHelper` is now `AOE\Crawler\Controller\Backend\Value\TypedRequest`, which wraps the request instead of taking it in static methods
 * Integer arguments and options of `crawler:buildQueue` and `crawler:flushQueue`, and integer values of backend module requests, must be numeric, otherwise their default is used, fx. `12abc` is no longer read as `12`
-* `BackendModuleScriptUrlService::buildScriptUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error
+* `BackendModuleScriptUrlService->buildScriptUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error
 * `CrawlerInitialization` treats a request without a `frontend.cache.instruction` attribute as cacheable, instead of failing with an error
 * The tests use PHPUnit test doubles instead of Prophecy, `phpspec/prophecy-phpunit` is no longer a dev dependency
 * Direct requests (`makeDirectRequests`) render the pages within the worker process by handing a request to the TYPO3 frontend application, instead of running `cli/bootstrap.php` in a PHP sub-process [#974](https://github.com/tomasnorre/crawler/issues/974)
@@ -61,8 +61,8 @@
 * `UrlBuilder` requires the `UriBuilder` in its constructor
 * `BackendModuleScriptUrlService` requires the `UriBuilder` in its constructor
 * `BackendModuleLogService` requires the `UrlBuilder` in its constructor
-* `BackendModuleLogService::addRows()` takes `$showResultLog` and `$showFeVars` as `bool` instead of `string`
-* `BackendModuleLogService::configureContentArray()` takes `$showResultLog` and `$showFeVars` as `bool` instead of `string`
+* `BackendModuleLogService->addRows()` takes `$showResultLog` and `$showFeVars` as `bool` instead of `string`
+* `BackendModuleLogService->configureContentArray()` takes `$showResultLog` and `$showFeVars` as `bool` instead of `string`
 * `AbstractBackendModuleController` requires the `ModuleTemplateFactory` in its constructor
 * `BackendModuleStartCrawlingController` requires the `EventDispatcherInterface`, the `UrlBuilder` and the `ModuleTemplateFactory` in its constructor
 * `BackendModuleCrawlerLogController` requires the `UrlBuilder` and the `ModuleTemplateFactory` in its constructor
@@ -88,18 +88,18 @@
 * `QueueService` requires the `PageRepository` in its constructor
 * `UrlService` requires the `ConnectionPool` and the `SiteMatcher` in its constructor
 * The extension setting `frontendBasePath` no longer falls back to `config.absRefPrefix`, it defaults to `/`
-* `ExtensionConfigurationProvider::getExtensionSettings()` returns the extension settings as `AOE\Crawler\Configuration\ExtensionSettings` with typed properties, missing or invalid settings get the defaults of `ext_conf_template.txt`
-* !!! `AfterUrlCrawledEvent::getResult()` returns the crawl result as `AOE\Crawler\Value\CrawlResult` instead of an array with the JSON encoded result in `content`
-* `CrawlStrategyInterface::fetchUrlContents()` returns `AOE\Crawler\Value\CrawlResult` instead of an array or `false`
-* `QueueExecutor::executeQueueItem()` returns `AOE\Crawler\Value\CrawlResult` instead of an array, `"ERROR"` or `false`
+* `ExtensionConfigurationProvider->getExtensionSettings()` returns the extension settings as `AOE\Crawler\Configuration\ExtensionSettings` with typed properties, missing or invalid settings get the defaults of `ext_conf_template.txt`
+* !!! `AfterUrlCrawledEvent->getResult()` returns the crawl result as `AOE\Crawler\Value\CrawlResult` instead of an array with the JSON encoded result in `content`
+* `CrawlStrategyInterface->fetchUrlContents()` returns `AOE\Crawler\Value\CrawlResult` instead of an array or `false`
+* `QueueExecutor->executeQueueItem()` returns `AOE\Crawler\Value\CrawlResult` instead of an array, `"ERROR"` or `false`
 * `CrawlUrlHandler` returns `AOE\Crawler\Value\CrawlResult` or `null` instead of an array, a string or `false`
 * `crawler:buildQueue --mode exec` shows a crawl result without crawler data JSON encoded, fx. `null` if the entry was not crawled
 * `crawler:buildQueue` reports an invalid page as an error in the console output, it no longer adds a flash message
-* `QueueRepository::getQueueEntriesByQid()` returns `AOE\Crawler\Value\QueueEntry` or `null` instead of an array or `false`
-* `QueueExecutor::executeQueueItem()` takes `AOE\Crawler\Value\QueueEntry` instead of an array
-* `CrawlRun::addQueueEntry()` and `CrawlRun::getQueueEntries()` use `AOE\Crawler\Value\QueueEntry` instead of arrays
-* `QueueRepository::getQueueEntriesForPageId()` returns `AOE\Crawler\Value\QueueEntry` objects instead of arrays
-* `BackendModuleLogService::addRows()` takes `AOE\Crawler\Value\QueueEntry` objects instead of arrays
+* `QueueRepository->getQueueEntriesByQid()` returns `AOE\Crawler\Value\QueueEntry` or `null` instead of an array or `false`
+* `QueueExecutor->executeQueueItem()` takes `AOE\Crawler\Value\QueueEntry` instead of an array
+* `CrawlRun->addQueueEntry()` and `CrawlRun->getQueueEntries()` use `AOE\Crawler\Value\QueueEntry` instead of arrays
+* `QueueRepository->getQueueEntriesForPageId()` returns `AOE\Crawler\Value\QueueEntry` objects instead of arrays
+* `BackendModuleLogService->addRows()` takes `AOE\Crawler\Value\QueueEntry` objects instead of arrays
 * The parameters of queue entries are built and read by `AOE\Crawler\Value\QueueParameters`, their JSON is unchanged
 * The queue record of `BeforeQueueItemAddedEvent` holds the fields of `tx_crawler_queue` the crawler knows, columns added by other extensions are left out
 * A queue entry whose parameters cannot be read gets the error "The parameters of the queue entry could not be read" as result instead of `"ERROR"`
@@ -110,8 +110,8 @@
 * `QueueExecutor` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
 * `BackendModuleLogService` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
 * !!! `AOE\Crawler\Service\BackendModuleLogService` is now `AOE\Crawler\Controller\Backend\Helper\CrawlerLogRowBuilder` and is internal
-* !!! `BackendModuleLogService::addRows()` is now `CrawlerLogRowBuilder::buildRowsForPage()`
-* !!! `BackendModuleLogService::configureContentArray()` is now `CrawlerLogRowBuilder::getRowDefaults()`
+* !!! `BackendModuleLogService->addRows()` is now `CrawlerLogRowBuilder->buildRowsForPage()`
+* !!! `BackendModuleLogService->configureContentArray()` is now `CrawlerLogRowBuilder->getRowDefaults()`
 * !!! `BackendModuleLogService::STATUS_NOT_CRAWLED` is now `CrawlerLogRowBuilder::STATUS_NOT_CRAWLED`
 
 ### Fixed
@@ -134,12 +134,12 @@
 ### Removed
 * Command `crawler:processQueue`, use `messenger:consume crawler_high crawler crawler_low`
 * Backend module "Process" view and AJAX route `crawler_process_status`
-* `AOE\Crawler\Utility\MessageUtility`, the backend modules use `ModuleTemplate::addFlashMessage()`
+* `AOE\Crawler\Utility\MessageUtility`, the backend modules use `ModuleTemplate->addFlashMessage()`
 * `AOE\Crawler\Utility\TcaUtility`, replaced by `AOE\Crawler\Tca\ProcessingInstructionItemsProcessor`
-* Service `queryBuilder.tx_crawler_queue`, use `ConnectionPool::getQueryBuilderForTable('tx_crawler_queue')`
-* `DataHandlerHook::getQueueRepository()`
-* `DataHandlerHook::getQueueService()`
-* `DataHandlerHook::getPageRepository()`
+* Service `queryBuilder.tx_crawler_queue`, use `ConnectionPool->getQueryBuilderForTable('tx_crawler_queue')`
+* `DataHandlerHook->getQueueRepository()`
+* `DataHandlerHook->getQueueService()`
+* `DataHandlerHook->getPageRepository()`
 * Table `tx_crawler_process` and columns `process_id`, `process_id_completed`, `process_scheduled` of `tx_crawler_queue`
 * Extension settings `sleepTime`, `sleepAfterFinish`, `countInARun`, `processLimit`, `processMaxRunTime`, `purgeQueueDays`, `processDebug`, `processVerbose`
 * Hooks `cli_hooks` and `refresh_hooks`
@@ -177,7 +177,7 @@
 * `AOE\Crawler\Hooks\ProcessCleanUpHook`
 * `AOE\Crawler\Process\*`
 * `AOE\Crawler\Service\BackendModuleLinkService`
-* `AOE\Crawler\Service\ProcessInstructionService`, use `CrawlRun::isProcessingInstructionFilterSelected()`
+* `AOE\Crawler\Service\ProcessInstructionService`, use `CrawlRun->isProcessingInstructionFilterSelected()`
 * `AOE\Crawler\Service\ProcessService`
 * `AOE\Crawler\Service\UserService`
 * `AOE\Crawler\Utility\HookUtility`
@@ -185,40 +185,40 @@
 * `AOE\Crawler\Value\CrawlAction`
 
 #### Functions & Properties
-* `ExtensionConfigurationProvider::getExtensionConfiguration()`
-* `CrawlerController::readUrl()`
-* `CrawlerController::readUrlFromArray()`
-* `CrawlerController::drawURLs_PIfilter()`
-* `CrawlerController::$processID`
+* `ExtensionConfigurationProvider->getExtensionConfiguration()`
+* `CrawlerController->readUrl()`
+* `CrawlerController->readUrlFromArray()`
+* `CrawlerController->drawURLs_PIfilter()`
+* `CrawlerController->processID`
 * `CrawlerController->addQueueEntry_callBack`
-* `CrawlerController::setMaximumUrlsToCompile()`
-* `CrawlerController::$maximumUrlsToCompile`
-* `CrawlerController::setExtensionSettings()`
+* `CrawlerController->setMaximumUrlsToCompile()`
+* `CrawlerController->maximumUrlsToCompile`
+* `CrawlerController->setExtensionSettings()`
 * `CrawlerController` no longer implements `LoggerAwareInterface`, it never logged anything
-* `CrawlerController::injectCrawlUrlMessageDispatcher()`
-* `CrawlerController::getPageService()`
-* `CrawlerController::getUrlsForPageRow()`
-* `CrawlerController::getUrlsForPageId()`
-* `CrawlerController::getPageTSconfigForId()`
-* `CrawlerController::getConfigurationsForBranch()`
-* `CrawlerController::urlListFromUrlArray()`
-* `CrawlerController::addUrl()`
-* `CrawlerController::getCurrentTime()`
-* `CrawlerController::$setID`
-* `CrawlerController::$registerQueueEntriesInternallyOnly`
-* `CrawlerController::$queueEntries`
-* `CrawlerController::$urlList`
-* `CrawlerController::$extensionSettings`
-* `CrawlerController::$MP`
-* `AbstractBackendModuleController::checkPhpBinaryForDirectRequests()`
-* `AbstractBackendModuleController::setExtensionSettings()`
-* `AbstractBackendModuleController::$extensionSettings`
+* `CrawlerController->injectCrawlUrlMessageDispatcher()`
+* `CrawlerController->getPageService()`
+* `CrawlerController->getUrlsForPageRow()`
+* `CrawlerController->getUrlsForPageId()`
+* `CrawlerController->getPageTSconfigForId()`
+* `CrawlerController->getConfigurationsForBranch()`
+* `CrawlerController->urlListFromUrlArray()`
+* `CrawlerController->addUrl()`
+* `CrawlerController->getCurrentTime()`
+* `CrawlerController->setID`
+* `CrawlerController->registerQueueEntriesInternallyOnly`
+* `CrawlerController->queueEntries`
+* `CrawlerController->urlList`
+* `CrawlerController->extensionSettings`
+* `CrawlerController->MP`
+* `AbstractBackendModuleController->checkPhpBinaryForDirectRequests()`
+* `AbstractBackendModuleController->setExtensionSettings()`
+* `AbstractBackendModuleController->extensionSettings`
 * `QueueRepository`: all process related methods, `getUnprocessedItems()`, `countAllPendingItems()`, `countAllAssignedPendingItems()`, `cleanupQueue()`, `fetchRecordsToBeCrawled()`
-* `Reason::getRow()`
-* `Reason::$row`
-* `BackendModuleCrawlerLogController::setQueryBuilder()`, the crawler log reads queue entries with `QueueRepository`
-* `BackendModuleStartCrawlingController::setEventDispatcher()`
-* `GuzzleExecutionStrategy::getResponse()`
+* `Reason->getRow()`
+* `Reason->row`
+* `BackendModuleCrawlerLogController->setQueryBuilder()`, the crawler log reads queue entries with `QueueRepository`
+* `BackendModuleStartCrawlingController->setEventDispatcher()`
+* `GuzzleExecutionStrategy->getResponse()`
 
 ## Crawler 13.0.1
 Crawler 13.0.1 was released on October 23rd, 2026
