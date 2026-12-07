@@ -27,7 +27,6 @@ use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
-use AOE\Crawler\Service\ProcessInstructionService;
 use AOE\Crawler\Service\UrlService;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -50,7 +49,6 @@ trait QueueEntryWriterTestTrait
             $queueRepository ?? $this->get(QueueRepository::class),
             GeneralUtility::makeInstance(EventDispatcher::class),
             $this->get(UrlService::class),
-            GeneralUtility::makeInstance(ProcessInstructionService::class),
             new CrawlUrlMessageDispatcher($messageBus, $this->get(ConnectionPool::class)),
             $this->get(ExtensionConfigurationProvider::class),
             $clock ?? new SystemClock(),

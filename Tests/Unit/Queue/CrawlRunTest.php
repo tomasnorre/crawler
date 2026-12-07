@@ -112,6 +112,70 @@ final class CrawlRunTest extends UnitTestCase
         yield 'interval of 17.14 seconds is rounded down' => [1_000_062, 7, 2, 1_000_020];
     }
 
+    /**
+     * @param list<string> $selectedProcessingInstructions
+     */
+    #[DataProvider('processingInstructionFilterDataProvider')]
+    #[Test]
+    public function isProcessingInstructionFilterSelectedComparesTheFilterWithTheSelection(
+        string $processingInstructionFilter,
+        array $selectedProcessingInstructions,
+        bool $expected
+    ): void {
+        $subject = new CrawlRun(0, 30, processingInstructions: $selectedProcessingInstructions);
+
+        self::assertSame($expected, $subject->isProcessingInstructionFilterSelected($processingInstructionFilter));
+    }
+
+    public static function processingInstructionFilterDataProvider(): iterable
+    {
+        yield 'Not in the filter' => [
+            'processingInstructionFilter' => 'tx_indexedsearch_reindex,tx_esetcache_clean_main',
+            'selectedProcessingInstructions' => ['tx_unknown_extension_instruction'],
+            'expected' => false,
+        ];
+        yield 'In the filter' => [
+            'processingInstructionFilter' => 'tx_indexedsearch_reindex,tx_esetcache_clean_main',
+            'selectedProcessingInstructions' => ['tx_indexedsearch_reindex'],
+            'expected' => true,
+        ];
+        yield 'Last one in the filter' => [
+            'processingInstructionFilter' => 'tx_indexedsearch_reindex,tx_esetcache_clean_main',
+            'selectedProcessingInstructions' => ['tx_unknown_extension_instruction', 'tx_esetcache_clean_main'],
+            'expected' => true,
+        ];
+        yield 'Selected twice' => [
+            'processingInstructionFilter' => 'tx_indexedsearch_reindex,tx_esetcache_clean_main',
+            'selectedProcessingInstructions' => ['tx_indexedsearch_reindex', 'tx_indexedsearch_reindex'],
+            'expected' => true,
+        ];
+        yield 'No selection' => [
+            'processingInstructionFilter' => '',
+            'selectedProcessingInstructions' => [],
+            'expected' => true,
+        ];
+        yield 'No selection and a filter' => [
+            'processingInstructionFilter' => 'tx_indexedsearch_reindex',
+            'selectedProcessingInstructions' => [],
+            'expected' => true,
+        ];
+        yield 'Selection and an empty filter' => [
+            'processingInstructionFilter' => '',
+            'selectedProcessingInstructions' => ['tx_indexedsearch_reindex'],
+            'expected' => false,
+        ];
+        yield 'Empty selection item and an empty filter' => [
+            'processingInstructionFilter' => '',
+            'selectedProcessingInstructions' => [''],
+            'expected' => true,
+        ];
+        yield 'Case sensitive' => [
+            'processingInstructionFilter' => 'tx_indexedsearch_reindex,tx_esetcache_clean_main',
+            'selectedProcessingInstructions' => ['TX_INDEXEDSEARCH_REINDEX'],
+            'expected' => false,
+        ];
+    }
+
     #[DataProvider('selectedConfigurationsDataProvider')]
     #[Test]
     public function getSelectedConfigurationsReturnsTheConfigurationsOfTheSelection(

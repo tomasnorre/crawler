@@ -34,7 +34,6 @@ use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
-use AOE\Crawler\Service\ProcessInstructionService;
 use AOE\Crawler\Service\UrlService;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlResult;
@@ -860,7 +859,6 @@ final class BuildQueueCommandTest extends UnitTestCase
                 $this->writerQueueRepository,
                 $this->createStub(EventDispatcherInterface::class),
                 $urlService,
-                new ProcessInstructionService(),
                 $this->createStub(CrawlUrlMessageDispatcher::class),
                 $extensionConfigurationProvider,
                 $clock,

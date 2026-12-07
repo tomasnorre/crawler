@@ -99,6 +99,21 @@ final class CrawlRun
         );
     }
 
+    /**
+     * True without a selection of processing instructions, or if one of the selected processing instructions is
+     * in the processing instruction filter of a configuration
+     *
+     * @param string $processingInstructionFilter Comma separated processing instructions, fx. "tx_indexedsearch_reindex"
+     */
+    public function isProcessingInstructionFilterSelected(string $processingInstructionFilter): bool
+    {
+        if ($this->processingInstructions === []) {
+            return true;
+        }
+        $filteredProcessingInstructions = GeneralUtility::trimExplode(',', $processingInstructionFilter);
+        return array_intersect($this->processingInstructions, $filteredProcessingInstructions) !== [];
+    }
+
     public function isUrlHandled(string $url, string $userGroups = '', string $processingInstructionFilter = ''): bool
     {
         return isset($this->handledUrls[$this->getUrlKey($url, $userGroups, $processingInstructionFilter)]);

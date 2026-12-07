@@ -25,7 +25,6 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\PageConfigurationResolver;
-use AOE\Crawler\Service\ProcessInstructionService;
 use AOE\Crawler\Service\QueueService;
 use AOE\Crawler\Service\UrlService;
 use AOE\Crawler\Tests\Unit\FrozenClock;
@@ -155,7 +154,6 @@ class QueueServiceTest extends UnitTestCase
             $queueRepository,
             $this->createStub(EventDispatcherInterface::class),
             $urlService,
-            new ProcessInstructionService(),
             $this->createStub(CrawlUrlMessageDispatcher::class),
             $extensionConfigurationProvider,
             new FrozenClock(1_000_000),
