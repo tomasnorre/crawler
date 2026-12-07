@@ -19,31 +19,31 @@ namespace AOE\Crawler\Tests\Unit\Event;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Domain\Model\Reason;
 use AOE\Crawler\Event\InvokeQueueChangeEvent;
+use AOE\Crawler\Event\QueueChangeReason;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Domain\Model\Reason::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Event\InvokeQueueChangeEvent::class)]
-class InvokeQueueChangeEventTest extends UnitTestCase
+#[CoversClass(InvokeQueueChangeEvent::class)]
+final class InvokeQueueChangeEventTest extends UnitTestCase
 {
-    protected bool $resetSingletonInstances = true;
-    private InvokeQueueChangeEvent $subject;
-
-    protected function setUp(): void
+    #[Test]
+    public function givesTheReasonAndItsDetailedText(): void
     {
-        parent::setUp();
-        $reason = new Reason();
-        $reason->setReason(Reason::REASON_CLI_SUBMIT);
-        $reason->setDetailText('More detailed text');
-        $this->subject = new InvokeQueueChangeEvent($reason);
+        $event = new InvokeQueueChangeEvent(QueueChangeReason::Command, 'More detailed text');
+
+        self::assertSame(QueueChangeReason::Command, $event->getReason());
+        self::assertSame('crawler_cli_submit_reason', $event->getReasonText());
+        self::assertSame('More detailed text', $event->getReasonDetailedText());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function defaultValueTest(): void
+    #[Test]
+    public function reasonTextOfTheBackendModuleIsUnchanged(): void
     {
-        self::assertEquals(Reason::REASON_CLI_SUBMIT, $this->subject->getReasonText());
+        $event = new InvokeQueueChangeEvent(QueueChangeReason::BackendModule);
 
-        self::assertEquals('More detailed text', $this->subject->getReasonDetailedText());
+        self::assertSame('crawler_gui_submit_reason', $event->getReasonText());
+        self::assertSame('', $event->getReasonDetailedText());
     }
 }

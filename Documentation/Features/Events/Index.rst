@@ -70,10 +70,13 @@ the errors (:php:`getErrorLog()`), the log (:php:`getLog()`) and the frontend va
 InvokeQueueChangeEvent
 ======================
 
-The InvokeQueueChangeEvent enables you to act on queue changes, it can be
-e.g. automatically adding new processes. The event takes a `Reason` as arguments
-which gives you more information about what has happened and for GUI also by
-whom.
+The InvokeQueueChangeEvent enables you to act on queue changes, fx. to start
+processing the queue. It is dispatched when the backend module "Start Crawling"
+or the command `crawler:buildQueue` adds URLs to the queue.
+
+`getReason()` returns a `QueueChangeReason` enum: `QueueChangeReason::BackendModule`
+or `QueueChangeReason::Command`. `getReasonDetailedText()` tells more about what
+happened, for the backend module also by whom.
 
 ..  rst-class:: bignums-xxl
 

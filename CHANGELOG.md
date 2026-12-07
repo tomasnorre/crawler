@@ -9,6 +9,7 @@
 * Support for PHP 8.6
 * Page properties "Exclude from crawling" and "Exclude subpages from crawling" skip a page, or a page and its subpages, in every crawler configuration [#849](https://github.com/tomasnorre/crawler/issues/849)
 * `AOE\Crawler\Service\PageRootlineProvider` reads the rootline of a page with the crawler exclusion fields
+* `AOE\Crawler\Event\QueueChangeReason` enum, `InvokeQueueChangeEvent->getReason()` returns it
 
 ### Changed
 * Priority crawling uses the transports `crawler_high`, `crawler` and `crawler_low` (based on `sitemap_priority`) instead of sorting the queue
@@ -40,7 +41,6 @@
 * `ConfigurationService::removeDisallowedConfigurations()` is now `CrawlRun->getSelectedConfigurations()`
 * `ConfigurationService->getConfigurationFromPageTS()` is now `getConfigurationsFromPageTS()` and no longer takes the `$res` parameter
 * `ConfigurationService->getConfigurationFromDatabase()` is now `addConfigurationsFromDatabase()`
-* `AOE\Crawler\Domain\Model\Reason` keeps its values in typed properties instead of the row array, missing values default to `0` or `''`
 * `QueueEntryWriter->getCurrentTime()` is removed, use `Psr\Clock\ClockInterface`
 * `BuildQueueCommand` and `FlushQueueCommand` read their arguments and options with fixed types through the internal `AOE\Crawler\Command\TypedInput` instead of casting them inline
 * `AOE\Crawler\Controller\Backend\Helper\RequestHelper` is now `AOE\Crawler\Controller\Backend\Value\TypedRequest`, which wraps the request instead of taking it in static methods
@@ -61,6 +61,7 @@
 * `QueueExecutor->executeQueueItem()` is now `QueueExecutor->executeQueueEntry()`
 * `AOE\Crawler\Value\QueueRow` is `final` and `readonly`, all its values are set in the constructor with named arguments
 * `QueueRow->urls` is a list of `AOE\Crawler\Value\UrlListEntry` instead of an HTML string
+* `InvokeQueueChangeEvent` takes a `QueueChangeReason` and the detailed text in its constructor instead of a `Reason`. `getReasonText()` returns the same values as before
 * `QueueEntryWriter` requires the `PageUrlBuilder` instead of the `UrlService` in its constructor
 * Integer arguments and options of `crawler:buildQueue` and `crawler:flushQueue`, and integer values of backend module requests, must be numeric, otherwise their default is used, fx. `12abc` is no longer read as `12`
 * `BackendModuleUrlBuilder->buildMenuUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error
@@ -159,6 +160,10 @@
 * `DataHandlerHook->getQueueService()`
 * `DataHandlerHook->getPageRepository()`
 * `ConfigurationService->expandExcludeString()`, use `ExcludeStringExpander->expand()`
+* !!! `AOE\Crawler\Domain\Model\Reason`, `InvokeQueueChangeEvent` takes a `QueueChangeReason` instead
+* `Reason::REASON_DEFAULT`, it was never used
+* `Reason::REASON_GUI_SUBMIT`, use `QueueChangeReason::BackendModule`
+* `Reason::REASON_CLI_SUBMIT`, use `QueueChangeReason::Command`
 * `QueueRow->setPageTitleHTML()`, use the constructor of `QueueRow`
 * `QueueRow->setMessage()`, use the constructor of `QueueRow`
 * `QueueRow->setConfigurationKey()`, use the constructor of `QueueRow`
@@ -242,8 +247,6 @@
 * `AbstractBackendModuleController->setExtensionSettings()`
 * `AbstractBackendModuleController->extensionSettings`
 * `QueueRepository`: all process related methods, `getUnprocessedItems()`, `countAllPendingItems()`, `countAllAssignedPendingItems()`, `cleanupQueue()`, `fetchRecordsToBeCrawled()`
-* `Reason->getRow()`
-* `Reason->row`
 * `BackendModuleCrawlerLogController->setQueryBuilder()`, the crawler log reads queue entries with `QueueRepository`
 * `BackendModuleStartCrawlingController->setEventDispatcher()`
 * `GuzzleExecutionStrategy->getResponse()`

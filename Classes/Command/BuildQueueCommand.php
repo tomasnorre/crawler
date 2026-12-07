@@ -20,9 +20,9 @@ namespace AOE\Crawler\Command;
  */
 
 use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
-use AOE\Crawler\Domain\Model\Reason;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\InvokeQueueChangeEvent;
+use AOE\Crawler\Event\QueueChangeReason;
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Value\QueueRow;
@@ -142,10 +142,10 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
         $configurationKeys = $this->getConfigurationKeys($typedInput->getStringArgument('conf'));
 
         if ($mode->isAddingToQueue()) {
-            $reason = new Reason();
-            $reason->setReason(Reason::REASON_CLI_SUBMIT);
-            $reason->setDetailText('The cli script of the crawler added to the queue');
-            $this->eventDispatcher->dispatch(new InvokeQueueChangeEvent($reason));
+            $this->eventDispatcher->dispatch(new InvokeQueueChangeEvent(
+                QueueChangeReason::Command,
+                'The cli script of the crawler added to the queue'
+            ));
         }
 
         if ($extensionSettings->cleanUpOldQueueEntries) {
