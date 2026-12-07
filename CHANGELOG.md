@@ -124,6 +124,7 @@
 * List `crawler:buildQueue` and `crawler:flushQueue` in `typo3 list`, they were registered a second time as aliases of themselves
 * Install the DDEV devbox again, it upgrades PHP to the latest patch version from deb.sury.org, `roave/security-advisories` blocked the install on the outdated PHP of the DDEV image
 * The crawler log shows queue entries with the result `"ERROR"` (parameters that could not be read) instead of failing with a `TypeError`
+* Crawler configurations with a numeric name, fx. `123`, can be selected in "Start Crawling" and with `crawler:buildQueue --conf`, they were always dropped
 
 ### Deprecated
 #### Classes
