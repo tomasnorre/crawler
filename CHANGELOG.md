@@ -44,6 +44,11 @@
 * `QueueEntryWriter->getCurrentTime()` is removed, use `Psr\Clock\ClockInterface`
 * `BuildQueueCommand` and `FlushQueueCommand` read their arguments and options with fixed types through the internal `AOE\Crawler\Command\TypedInput` instead of casting them inline
 * `AOE\Crawler\Controller\Backend\Helper\RequestHelper` is now `AOE\Crawler\Controller\Backend\Value\TypedRequest`, which wraps the request instead of taking it in static methods
+* `AOE\Crawler\Service\UrlService` is now `AOE\Crawler\Service\PageUrlBuilder`
+* `UrlService->getUrlFromPageAndQueryParameters()` is now `PageUrlBuilder->buildUrl()`
+* `UrlService->compileUrls()` is now `AOE\Crawler\Service\QueryStringCombiner->combine()`, which takes the base query string instead of a list of URLs
+* `ConfigurationService` requires the `QueryStringCombiner` instead of the `UrlService` in its constructor
+* `QueueEntryWriter` requires the `PageUrlBuilder` instead of the `UrlService` in its constructor
 * Integer arguments and options of `crawler:buildQueue` and `crawler:flushQueue`, and integer values of backend module requests, must be numeric, otherwise their default is used, fx. `12abc` is no longer read as `12`
 * `BackendModuleScriptUrlService->buildScriptUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error
 * `CrawlerInitialization` treats a request without a `frontend.cache.instruction` attribute as cacheable, instead of failing with an error

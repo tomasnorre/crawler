@@ -34,7 +34,7 @@ use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
-use AOE\Crawler\Service\UrlService;
+use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
@@ -837,8 +837,8 @@ final class BuildQueueCommandTest extends UnitTestCase
         $configurationService = $this->createStub(ConfigurationService::class);
         $configurationService->method('expandExcludeString')->willReturn([]);
 
-        $urlService = $this->createStub(UrlService::class);
-        $urlService->method('getUrlFromPageAndQueryParameters')->willReturnCallback(
+        $pageUrlBuilder = $this->createStub(PageUrlBuilder::class);
+        $pageUrlBuilder->method('buildUrl')->willReturnCallback(
             static fn (int $pageId, string $query): UriInterface => new Uri(
                 'https://example.com/' . $pageId . '?' . $query
             )
@@ -858,7 +858,7 @@ final class BuildQueueCommandTest extends UnitTestCase
             new QueueEntryWriter(
                 $this->writerQueueRepository,
                 $this->createStub(EventDispatcherInterface::class),
-                $urlService,
+                $pageUrlBuilder,
                 $this->createStub(CrawlUrlMessageDispatcher::class),
                 $extensionConfigurationProvider,
                 $clock,

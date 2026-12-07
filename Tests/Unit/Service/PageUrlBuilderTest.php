@@ -19,7 +19,7 @@ namespace AOE\Crawler\Tests\Unit\Service;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Service\UrlService;
+use AOE\Crawler\Service\PageUrlBuilder;
 use Doctrine\DBAL\Result;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -33,111 +33,21 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Service\UrlService::class)]
-class UrlServiceTest extends UnitTestCase
+#[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Service\PageUrlBuilder::class)]
+class PageUrlBuilderTest extends UnitTestCase
 {
     protected array $testExtensionsToLoad = ['typo3conf/ext/crawler'];
 
     protected bool $resetSingletonInstances = true;
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('compileUrlsDataProvider')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('buildUrlWithoutSiteDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function compileUrls(array $paramArray, array $urls, array $expected, int $expectedCount): void
+    public function buildUrlReturnsUrlWithSchemeOnlyWithoutSite(int $httpsOrHttp, string $expected): void
     {
-        self::assertEquals($expected, $this->createUrlService()->compileUrls($paramArray, $urls));
-
-        self::assertCount($expectedCount, $this->createUrlService()->compileUrls($paramArray, $urls));
-    }
-
-    public static function compileUrlsDataProvider(): iterable
-    {
-        yield 'Empty Params array' => [
-            'paramArray' => [],
-            'urls' => ['/home', '/search', '/about'],
-            'expected' => ['/home', '/search', '/about'],
-            'expectedCount' => 3,
-        ];
-        yield 'Empty Urls array' => [
-            'paramArray' => [
-                'pagination' => [1, 2, 3, 4],
-            ],
-            'urls' => [],
-            'expected' => [],
-            'expectedCount' => 0,
-        ];
-        yield 'Exactly number of URLs matches maximumUrlsToCompile' => [
-            'paramArray' => [
-                'pagination' => [1, 2, 3, 4, 5],
-            ],
-            'urls' => ['index.php?id=10', 'index.php?id=11'],
-            'expected' => [
-                'index.php?id=10&pagination=1',
-                'index.php?id=10&pagination=2',
-                'index.php?id=10&pagination=3',
-                'index.php?id=10&pagination=4',
-                'index.php?id=10&pagination=5',
-                'index.php?id=11&pagination=1',
-                'index.php?id=11&pagination=2',
-                'index.php?id=11&pagination=3',
-                'index.php?id=11&pagination=4',
-                'index.php?id=11&pagination=5',
-            ],
-            'expectedCount' => 10,
-        ];
-        yield 'More urls than maximumUrlsToCompile' => [
-            'paramArray' => [
-                'pagination' => [1, 2, 3, 4, 5],
-            ],
-            'urls' => ['index.php?id=10', 'index.php?id=11', 'index.php?id=12'],
-            'expected' => [
-                'index.php?id=10&pagination=1',
-                'index.php?id=10&pagination=2',
-                'index.php?id=10&pagination=3',
-                'index.php?id=10&pagination=4',
-                'index.php?id=10&pagination=5',
-                'index.php?id=11&pagination=1',
-                'index.php?id=11&pagination=2',
-                'index.php?id=11&pagination=3',
-                'index.php?id=11&pagination=4',
-                'index.php?id=11&pagination=5',
-            ],
-            'expectedCount' => 10,
-        ];
-    }
-
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function compileUrlsEncodesParametersAndSkipsEmptyValues(): void
-    {
-        self::assertSame(
-            ['?id=1&0=a%20b&tx%5Bpage%5D=1', '?id=1&0=a%20b', '?id=1&tx%5Bpage%5D=1', '?id=1'],
-            $this->createUrlService()->compileUrls([
-                0 => ['a b', ''],
-                'tx[page]' => [1, ''],
-            ], ['?id=1'])
-        );
-    }
-
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function compileUrlsLimitsNumberOfUrls(): void
-    {
-        self::assertSame(
-            ['?id=1&L=0', '?id=1&L=1', '?id=1&L=2'],
-            $this->createUrlService()->compileUrls([
-                'L' => [0, 1, 2, 3],
-            ], ['?id=1'], 3)
-        );
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('getUrlFromPageWithoutSiteDataProvider')]
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function getUrlFromPageAndQueryParametersReturnsUrlWithSchemeOnlyWithoutSite(
-        int $httpsOrHttp,
-        string $expected
-    ): void {
         $siteMatcher = $this->createMock(SiteMatcher::class);
         $siteMatcher->expects(self::once())->method('matchByPageId')->with(5)->willReturn(new NullSite());
 
-        $url = $this->createUrlService($siteMatcher)->getUrlFromPageAndQueryParameters(
+        $url = $this->createPageUrlBuilder($siteMatcher)->buildUrl(
             5,
             '&L=1',
             'https://base.example.com',
@@ -147,16 +57,16 @@ class UrlServiceTest extends UnitTestCase
         self::assertSame($expected, (string) $url);
     }
 
-    public static function getUrlFromPageWithoutSiteDataProvider(): iterable
+    public static function buildUrlWithoutSiteDataProvider(): iterable
     {
         yield 'Keep scheme' => [0, ''];
         yield 'Force http' => [-1, 'http:'];
         yield 'Force https' => [1, 'https:'];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('getUrlFromPageWithSiteDataProvider')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('buildUrlWithSiteDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getUrlFromPageAndQueryParametersBuildsUrlWithRouterOfSite(
+    public function buildUrlBuildsUrlWithRouterOfSite(
         string $queryString,
         ?string $alternativeBaseUrl,
         int $httpsOrHttp,
@@ -172,7 +82,7 @@ class UrlServiceTest extends UnitTestCase
         $siteMatcher = $this->createStub(SiteMatcher::class);
         $siteMatcher->method('matchByPageId')->willReturn($site);
 
-        $url = $this->createUrlService($siteMatcher)->getUrlFromPageAndQueryParameters(
+        $url = $this->createPageUrlBuilder($siteMatcher)->buildUrl(
             5,
             $queryString,
             $alternativeBaseUrl,
@@ -182,7 +92,7 @@ class UrlServiceTest extends UnitTestCase
         self::assertSame($expected, (string) $url);
     }
 
-    public static function getUrlFromPageWithSiteDataProvider(): iterable
+    public static function buildUrlWithSiteDataProvider(): iterable
     {
         yield 'Page id is removed from query' => [
             '?id=5&foo=bar',
@@ -224,7 +134,7 @@ class UrlServiceTest extends UnitTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getUrlFromPageAndQueryParametersThrowsExceptionForUnknownLanguage(): void
+    public function buildUrlThrowsExceptionForUnknownLanguage(): void
     {
         $site = $this->createStub(Site::class);
         $site->method('getLanguageById')->willThrowException(new \InvalidArgumentException('', 1522960188));
@@ -234,7 +144,7 @@ class UrlServiceTest extends UnitTestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1522960188);
 
-        $this->createUrlService($siteMatcher)->getUrlFromPageAndQueryParameters(5, '&L=0', null, 0);
+        $this->createPageUrlBuilder($siteMatcher)->buildUrl(5, '&L=0', null, 0);
     }
 
     /**
@@ -243,10 +153,8 @@ class UrlServiceTest extends UnitTestCase
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('pageExistsInLanguageDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getUrlFromPageAndQueryParametersChecksThatThePageExistsInTheLanguage(
-        array|false $row,
-        ?string $expected
-    ): void {
+    public function buildUrlChecksThatThePageExistsInTheLanguage(array|false $row, ?string $expected): void
+    {
         $siteLanguage = $this->createStub(SiteLanguage::class);
         $siteLanguage->method('getFallbackLanguageIds')->willReturn([0]);
         $router = $this->createStub(RouterInterface::class);
@@ -272,12 +180,7 @@ class UrlServiceTest extends UnitTestCase
         $connectionPool = $this->createStub(ConnectionPool::class);
         $connectionPool->method('getQueryBuilderForTable')->willReturn($queryBuilder);
 
-        $url = $this->createUrlService($siteMatcher, $connectionPool)->getUrlFromPageAndQueryParameters(
-            5,
-            '&L=1',
-            null,
-            0
-        );
+        $url = $this->createPageUrlBuilder($siteMatcher, $connectionPool)->buildUrl(5, '&L=1', null, 0);
 
         self::assertSame($expected, $url instanceof UriInterface ? (string) $url : null);
     }
@@ -293,11 +196,11 @@ class UrlServiceTest extends UnitTestCase
         yield 'Page does not exist in the language' => [false, null];
     }
 
-    private function createUrlService(
+    private function createPageUrlBuilder(
         ?SiteMatcher $siteMatcher = null,
         ?ConnectionPool $connectionPool = null
-    ): UrlService {
-        return new UrlService(
+    ): PageUrlBuilder {
+        return new PageUrlBuilder(
             $connectionPool ?? $this->createStub(ConnectionPool::class),
             $siteMatcher ?? $this->createStub(SiteMatcher::class)
         );

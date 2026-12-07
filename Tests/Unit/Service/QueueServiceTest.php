@@ -25,8 +25,8 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\PageConfigurationResolver;
+use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Service\QueueService;
-use AOE\Crawler\Service\UrlService;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -141,8 +141,8 @@ class QueueServiceTest extends UnitTestCase
 
     private function createQueueEntryWriter(QueueRepository $queueRepository): QueueEntryWriter
     {
-        $urlService = $this->createStub(UrlService::class);
-        $urlService->method('getUrlFromPageAndQueryParameters')->willReturnCallback(
+        $pageUrlBuilder = $this->createStub(PageUrlBuilder::class);
+        $pageUrlBuilder->method('buildUrl')->willReturnCallback(
             static fn (int $pageId, string $query): Uri => new Uri('https://example.com/' . $query)
         );
         $extensionConfigurationProvider = $this->createStub(ExtensionConfigurationProvider::class);
@@ -153,7 +153,7 @@ class QueueServiceTest extends UnitTestCase
         return new QueueEntryWriter(
             $queueRepository,
             $this->createStub(EventDispatcherInterface::class),
-            $urlService,
+            $pageUrlBuilder,
             $this->createStub(CrawlUrlMessageDispatcher::class),
             $extensionConfigurationProvider,
             new FrozenClock(1_000_000),

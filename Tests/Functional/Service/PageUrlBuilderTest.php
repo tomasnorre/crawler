@@ -19,14 +19,14 @@ namespace AOE\Crawler\Tests\Functional\Service;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Service\UrlService;
+use AOE\Crawler\Service\PageUrlBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
-class UrlServiceTest extends FunctionalTestCase
+class PageUrlBuilderTest extends FunctionalTestCase
 {
     use SiteBasedTestTrait;
 
@@ -65,7 +65,7 @@ class UrlServiceTest extends FunctionalTestCase
 
     protected array $testExtensionsToLoad = ['typo3conf/ext/crawler'];
 
-    protected UrlService $subject;
+    protected PageUrlBuilder $subject;
 
     /**
      * Creates the test environment.
@@ -74,7 +74,7 @@ class UrlServiceTest extends FunctionalTestCase
     {
         parent::setUp();
 
-        $this->subject = $this->get(UrlService::class);
+        $this->subject = $this->get(PageUrlBuilder::class);
 
         $this->importCSVDataSet(__DIR__ . '/../data/pages.csv');
         $this->importCSVDataSet(__DIR__ . '/../data/sys_template.csv');
@@ -90,21 +90,16 @@ class UrlServiceTest extends FunctionalTestCase
         );
     }
 
-    #[DataProvider('getUrlFromPageAndQueryParametersReturnExpectedUrlDataProvider')]
+    #[DataProvider('buildUrlReturnsExpectedUrlDataProvider')]
     #[Test]
-    public function getUrlFromPageAndQueryParametersReturnExpectedUrl(
+    public function buildUrlReturnExpectedUrl(
         int $pageId,
         string $queryString,
         string $alternativeBaseUrl,
         int $httpsOrHttp,
         Uri $expected
     ): void {
-        $actual = $this->subject->getUrlFromPageAndQueryParameters(
-            $pageId,
-            $queryString,
-            $alternativeBaseUrl,
-            $httpsOrHttp
-        );
+        $actual = $this->subject->buildUrl($pageId, $queryString, $alternativeBaseUrl, $httpsOrHttp);
 
         self::assertEquals($expected->getHost(), $actual->getHost());
 
@@ -120,7 +115,7 @@ class UrlServiceTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function getUrlFromPageAndQueryParametersReturnsNullIfPageIsNotAvailableInRequestedLanguage(): void
+    public function buildUrlReturnsNullIfPageIsNotAvailableInRequestedLanguage(): void
     {
         $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', [
             'uid' => 3,
@@ -130,10 +125,10 @@ class UrlServiceTest extends FunctionalTestCase
             'hidden' => 1,
         ]);
 
-        self::assertNull($this->subject->getUrlFromPageAndQueryParameters(3, 'L=1', '', 1));
+        self::assertNull($this->subject->buildUrl(3, 'L=1', '', 1));
     }
 
-    public static function getUrlFromPageAndQueryParametersReturnExpectedUrlDataProvider(): iterable
+    public static function buildUrlReturnsExpectedUrlDataProvider(): iterable
     {
         $uri = new Uri();
 
