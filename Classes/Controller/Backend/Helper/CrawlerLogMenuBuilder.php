@@ -21,7 +21,6 @@ namespace AOE\Crawler\Controller\Backend\Helper;
 
 use AOE\Crawler\Controller\Backend\Value\CrawlerLogMenu;
 use AOE\Crawler\Controller\Backend\Value\CrawlerLogRequest;
-use AOE\Crawler\Service\BackendModuleScriptUrlService;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 
@@ -33,7 +32,7 @@ use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 final readonly class CrawlerLogMenuBuilder
 {
     public function __construct(
-        private BackendModuleScriptUrlService $backendModuleScriptUrlService,
+        private BackendModuleUrlBuilder $backendModuleUrlBuilder,
     ) {
     }
 
@@ -54,29 +53,29 @@ final readonly class CrawlerLogMenuBuilder
             'displayLogFilterConfig' => new CrawlerLogMenu(
                 'displayLog',
                 $logRequest->logDisplay,
-                $this->getScriptUrl($request, $pageUid, $logRequest, 'displayLog'),
+                $this->getMenuUrl($request, $pageUid, $logRequest, 'displayLog'),
                 $menuItems['displayLog'] ?? []
             ),
             'itemPerPageConfig' => new CrawlerLogMenu(
                 'itemsPerPage',
                 $logRequest->itemsPerPage,
-                $this->getScriptUrl($request, $pageUid, $logRequest, 'itemsPerPage'),
+                $this->getMenuUrl($request, $pageUid, $logRequest, 'itemsPerPage'),
                 $menuItems['itemsPerPage'] ?? []
             ),
             'showResultLogConfig' => new CrawlerLogMenu(
                 'ShowResultLog',
                 $logRequest->showResultLog,
-                $this->getScriptUrl($request, $pageUid, $logRequest, 'ShowResultLog', keepsShownQueueEntry: true)
+                $this->getMenuUrl($request, $pageUid, $logRequest, 'ShowResultLog', keepsShownQueueEntry: true)
             ),
             'showFeVarsConfig' => new CrawlerLogMenu(
                 'ShowFeVars',
                 $logRequest->showFeVars,
-                $this->getScriptUrl($request, $pageUid, $logRequest, 'ShowFeVars', keepsShownQueueEntry: true)
+                $this->getMenuUrl($request, $pageUid, $logRequest, 'ShowFeVars', keepsShownQueueEntry: true)
             ),
             'depthDropDownConfig' => new CrawlerLogMenu(
                 'logDepth',
                 $logRequest->logDepth,
-                $this->getScriptUrl($request, $pageUid, $logRequest, 'logDepth'),
+                $this->getMenuUrl($request, $pageUid, $logRequest, 'logDepth'),
                 $menuItems['logDepth'] ?? []
             ),
         ];
@@ -88,7 +87,7 @@ final readonly class CrawlerLogMenuBuilder
      *
      * @throws RouteNotFoundException
      */
-    private function getScriptUrl(
+    private function getMenuUrl(
         ServerRequestInterface $request,
         int $pageUid,
         CrawlerLogRequest $logRequest,
@@ -100,7 +99,7 @@ final readonly class CrawlerLogMenuBuilder
             $queueDetailsQueryString = '&qid_details=' . $logRequest->queueIdToShow;
         }
 
-        return $this->backendModuleScriptUrlService->buildScriptUrl(
+        return $this->backendModuleUrlBuilder->buildMenuUrl(
             $request,
             $menuName,
             $pageUid,

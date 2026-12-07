@@ -47,7 +47,7 @@ class CrawlerLogRowBuilder
 
     public function __construct(
         private readonly IconFactory $iconFactory,
-        private readonly UrlBuilder $urlBuilder
+        private readonly BackendModuleUrlBuilder $backendModuleUrlBuilder
     ) {
     }
 
@@ -194,7 +194,7 @@ class CrawlerLogRowBuilder
      */
     private function getModuleUrl(string $parameterName, int $queueId, int $setId): UriInterface
     {
-        return $this->urlBuilder->getBackendModuleUrl(
+        return $this->backendModuleUrlBuilder->buildModuleUrl(
             [
                 $parameterName => $queueId,
                 'setID' => $setId,
