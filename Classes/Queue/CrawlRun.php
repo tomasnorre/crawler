@@ -94,7 +94,8 @@ final class CrawlRun
         }
         return array_filter(
             $configurations,
-            fn (int|string $name): bool => in_array($name, $this->configurationSelection, true),
+            // PHP turns numeric configuration names into int array keys, the selection holds strings
+            fn (int|string $name): bool => in_array((string) $name, $this->configurationSelection, true),
             ARRAY_FILTER_USE_KEY
         );
     }

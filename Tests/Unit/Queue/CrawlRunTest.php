@@ -163,6 +163,24 @@ final class CrawlRunTest extends UnitTestCase
             'configurations' => $configurations,
             'expected' => [],
         ];
+        // PHP turns the array key '123' into the int 123, the selection from the request or CLI holds strings
+        yield 'configuration with a numeric name is selected' => [
+            'configurationSelection' => ['123', 'news'],
+            'configurations' => [
+                '123' => [
+                    'origin' => 'pagets',
+                ],
+                ...$configurations,
+            ],
+            'expected' => [
+                '123' => [
+                    'origin' => 'pagets',
+                ],
+                'news' => [
+                    'origin' => 'tx_crawler_configuration_8',
+                ],
+            ],
+        ];
     }
 
     #[Test]
