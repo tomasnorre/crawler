@@ -66,6 +66,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
     {
         $this->queueRepository->method('findPendingQueueEntry')->with(12)->willReturn(null);
         $this->queueExecutor->expects(self::never())->method('executeQueueEntry');
+        $this->queueRepository->expects(self::never())->method('markAsCrawled');
         $this->queueRepository->expects(self::never())->method('update');
         $this->eventDispatcher->expects(self::never())->method('dispatch');
         $this->pageSkipReasonResolver->expects(self::never())->method('getExclusionReason');
@@ -85,10 +86,11 @@ class CrawlUrlHandlerTest extends UnitTestCase
             ->willReturn('Because page is excluded from crawling');
         $this->queueExecutor->expects(self::never())->method('executeQueueEntry');
         $this->eventDispatcher->expects(self::never())->method('dispatch');
-        $this->queueRepository->expects(self::once())->method('update')->with(12, [
-            'exec_time' => 1_000_000,
-            'result_data' => '{"content":"{\\"errorlog\\":[\\"Skipped: Because page is excluded from crawling\\"]}"}',
-        ]);
+        $this->queueRepository->expects(self::once())->method('markAsCrawled')->with(
+            12,
+            1_000_000,
+            CrawlResult::error('Skipped: Because page is excluded from crawling')
+        );
 
         self::assertNull(($this->subject)(new CrawlUrlMessage(12)));
     }
@@ -141,23 +143,27 @@ class CrawlUrlHandlerTest extends UnitTestCase
             ->with($modifiedQueueEntry)
             ->willReturn($result);
 
-        $updates = [];
-        $this->queueRepository->expects(self::exactly(2))->method('update')->willReturnCallback(
-            static function (int $queueId, array $fieldArray) use (&$updates): void {
-                $updates[] = [$queueId, $fieldArray];
+        $repositoryCalls = [];
+        $this->queueRepository->expects(self::once())->method('markAsCrawled')->willReturnCallback(
+            static function (int $queueId, int $execTime, ?CrawlResult $result = null) use (&$repositoryCalls): void {
+                $repositoryCalls[] = ['markAsCrawled', $queueId, $execTime, $result];
+            }
+        );
+        $this->queueRepository->expects(self::once())->method('update')->willReturnCallback(
+            static function (int $queueId, array $fieldArray) use (&$repositoryCalls): void {
+                $repositoryCalls[] = ['update', $queueId, $fieldArray];
             }
         );
 
         self::assertSame($result, ($this->subject)(new CrawlUrlMessage(12, true)));
 
-        // First the record is locked by setting exec_time, then the result is stored.
-        self::assertSame(12, $updates[0][0]);
+        // First the record is locked by marking it as crawled, then the result is stored
         self::assertSame([
-            'exec_time' => 1_000_000,
-        ], $updates[0][1]);
-        self::assertSame([12, [
-            'result_data' => '{"content":"{\\"vars\\":{\\"status\\":\\"200 OK\\"}}"}',
-            'added_by_listener' => 1,
-        ]], $updates[1]);
+            ['markAsCrawled', 12, 1_000_000, null],
+            ['update', 12, [
+                'result_data' => '{"content":"{\\"vars\\":{\\"status\\":\\"200 OK\\"}}"}',
+                'added_by_listener' => 1,
+            ]],
+        ], $repositoryCalls);
     }
 }

@@ -72,9 +72,7 @@ final readonly class CrawlUrlHandler
         $beforeEvent = $this->eventDispatcher->dispatch(new BeforeQueueItemAddedEvent($queueId, $queueEntry->toRow()));
         $queueEntry = QueueEntry::fromRow($beforeEvent->getQueueRecord());
 
-        $this->queueRepository->update($queueId, [
-            'exec_time' => $this->clock->now()->getTimestamp(),
-        ]);
+        $this->queueRepository->markAsCrawled($queueId, $this->clock->now()->getTimestamp());
 
         $result = $this->queueExecutor->executeQueueEntry($queueEntry);
 
@@ -97,10 +95,11 @@ final readonly class CrawlUrlHandler
             return false;
         }
 
-        $this->queueRepository->update($queueId, [
-            'exec_time' => $this->clock->now()->getTimestamp(),
-            'result_data' => CrawlResult::error('Skipped: ' . $exclusionReason)->toResultData(),
-        ]);
+        $this->queueRepository->markAsCrawled(
+            $queueId,
+            $this->clock->now()->getTimestamp(),
+            CrawlResult::error('Skipped: ' . $exclusionReason)
+        );
         return true;
     }
 }

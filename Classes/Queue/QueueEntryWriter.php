@@ -182,7 +182,6 @@ final class QueueEntryWriter
             setId: $run->setId,
             configuration: (string) $subCfg['key'],
         );
-        $fieldArray = $queueEntry->toFieldArray();
 
         if ($run->collectQueueEntriesOnly) {
             // the entries will only be registered and not stored to the database
@@ -199,10 +198,12 @@ final class QueueEntryWriter
                 );
             }
             if ($duplicateQueueIds === []) {
-                $uid = $this->queueRepository->add($fieldArray);
+                $uid = $this->queueRepository->add($queueEntry);
                 $urlAdded = true;
 
-                $this->eventDispatcher->dispatch(new AfterUrlAddedToQueueEvent((string) $uid, $fieldArray));
+                $this->eventDispatcher->dispatch(
+                    new AfterUrlAddedToQueueEvent((string) $uid, $queueEntry->toFieldArray())
+                );
                 $this->dispatchCrawlUrlMessage($uid, $pageId, $scheduled);
             }
         }
@@ -245,12 +246,12 @@ final class QueueEntryWriter
     ): int {
         $scheduled = $scheduled ?: $this->clock->now()->getTimestamp();
 
-        $queueId = $this->queueRepository->add((new QueueEntry(
+        $queueId = $this->queueRepository->add(new QueueEntry(
             pageId: $pageId,
             parameters: QueueParameters::forCallback($callbackClassName, $parameters)->toJson(),
             scheduled: $scheduled,
             setId: $setId,
-        ))->toFieldArray());
+        ));
         $this->dispatchCrawlUrlMessage($queueId, $pageId, $scheduled);
 
         return $queueId;

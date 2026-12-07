@@ -20,6 +20,7 @@ namespace AOE\Crawler\Domain\Repository;
  */
 
 use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
+use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
 use Doctrine\DBAL\Exception;
@@ -45,18 +46,33 @@ class QueueRepository implements LoggerAwareInterface
     }
 
     /**
-     * Inserts a queue record and returns its uid (qid).
-     *
-     * @param array<string, mixed> $fieldArray
+     * Inserts the queue entry and returns its uid (qid). The qid of the entry itself is not used.
      */
-    public function add(array $fieldArray): int
+    public function add(QueueEntry $queueEntry): int
     {
         $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
-        $connection->insert(self::TABLE_NAME, $fieldArray);
+        $connection->insert(self::TABLE_NAME, $queueEntry->toFieldArray());
         return (int) $connection->lastInsertId();
     }
 
     /**
+     * Marks the queue entry as crawled at the given time, so it is no longer pending.
+     * The result is saved too, if given.
+     */
+    public function markAsCrawled(int $queueId, int $execTime, ?CrawlResult $result = null): void
+    {
+        $fields = [
+            'exec_time' => $execTime,
+        ];
+        if ($result instanceof CrawlResult) {
+            $fields['result_data'] = $result->toResultData();
+        }
+        $this->update($queueId, $fields);
+    }
+
+    /**
+     * Changes any fields of the queue entry, fx. the fields of the AfterQueueItemAddedEvent
+     *
      * @param array<string, mixed> $fieldArray
      */
     public function update(int $queueId, array $fieldArray): void

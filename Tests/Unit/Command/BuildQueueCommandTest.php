@@ -702,8 +702,8 @@ final class BuildQueueCommandTest extends UnitTestCase
         $addedEntries = [];
         $this->queueRepository->expects(self::exactly(2))
             ->method('add')
-            ->willReturnCallback(static function (array $queueEntry) use (&$addedEntries): int {
-                $addedEntries[] = $queueEntry;
+            ->willReturnCallback(static function (QueueEntry $queueEntry) use (&$addedEntries): int {
+                $addedEntries[] = $queueEntry->toFieldArray();
                 return 100 + count($addedEntries);
             });
         $this->queueRepository->method('findPendingQueueEntry')
