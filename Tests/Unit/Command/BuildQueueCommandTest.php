@@ -32,7 +32,7 @@ use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\QueueExecutor;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
-use AOE\Crawler\Service\PageService;
+use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Service\ProcessInstructionService;
 use AOE\Crawler\Service\UrlService;
@@ -800,8 +800,8 @@ final class BuildQueueCommandTest extends UnitTestCase
         );
 
         $clock = new FrozenClock(self::NOW);
-        $pageService = $this->createStub(PageService::class);
-        $pageService->method('getExclusionReason')->willReturn(false);
+        $pageSkipReasonResolver = $this->createStub(PageSkipReasonResolver::class);
+        $pageSkipReasonResolver->method('getExclusionReason')->willReturn(null);
         $eventDispatcher = $this->createStub(EventDispatcherInterface::class);
         $eventDispatcher->method('dispatch')->willReturnArgument(0);
 
@@ -817,7 +817,7 @@ final class BuildQueueCommandTest extends UnitTestCase
                     $this->queueExecutor,
                     $eventDispatcher,
                     $clock,
-                    $pageService
+                    $pageSkipReasonResolver
                 ),
             ),
             $clock,

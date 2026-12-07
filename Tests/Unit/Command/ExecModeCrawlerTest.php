@@ -23,7 +23,7 @@ use AOE\Crawler\Command\ExecModeCrawler;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\Handler\CrawlUrlHandler;
 use AOE\Crawler\QueueExecutor;
-use AOE\Crawler\Service\PageService;
+use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
@@ -239,14 +239,20 @@ final class ExecModeCrawlerTest extends UnitTestCase
     private function createSubject(): ExecModeCrawler
     {
         $clock = new FrozenClock('2026-11-27 10:00:00');
-        $pageService = $this->createStub(PageService::class);
-        $pageService->method('getExclusionReason')->willReturn(false);
+        $pageSkipReasonResolver = $this->createStub(PageSkipReasonResolver::class);
+        $pageSkipReasonResolver->method('getExclusionReason')->willReturn(null);
         $eventDispatcher = $this->createStub(EventDispatcherInterface::class);
         $eventDispatcher->method('dispatch')->willReturnArgument(0);
 
         return new ExecModeCrawler(
             $this->queueRepository,
-            new CrawlUrlHandler($this->queueRepository, $this->queueExecutor, $eventDispatcher, $clock, $pageService),
+            new CrawlUrlHandler(
+                $this->queueRepository,
+                $this->queueExecutor,
+                $eventDispatcher,
+                $clock,
+                $pageSkipReasonResolver
+            ),
         );
     }
 

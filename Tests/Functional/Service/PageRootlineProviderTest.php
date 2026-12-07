@@ -20,14 +20,14 @@ namespace AOE\Crawler\Tests\Functional\Service;
  */
 
 use AOE\Crawler\Service\PageRootlineProvider;
-use AOE\Crawler\Service\PageService;
+use AOE\Crawler\Service\PageSkipReasonResolver;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 #[CoversClass(PageRootlineProvider::class)]
-#[CoversClass(PageService::class)]
+#[CoversClass(PageSkipReasonResolver::class)]
 final class PageRootlineProviderTest extends FunctionalTestCase
 {
     protected array $coreExtensionsToLoad = ['info'];
@@ -113,23 +113,23 @@ final class PageRootlineProviderTest extends FunctionalTestCase
     /**
      * Uses the page tree of Fixtures/pages_excluded_from_crawling.csv
      */
-    #[DataProvider('checkIfPageShouldBeSkippedDataProvider')]
+    #[DataProvider('skipReasonDataProvider')]
     #[Test]
-    public function checkIfPageShouldBeSkipped(int $pageId, false|string $expected): void
+    public function getSkipReason(int $pageUid, ?string $expected): void
     {
-        $subject = $this->get(PageService::class);
+        $subject = $this->get(PageSkipReasonResolver::class);
 
-        self::assertSame($expected, $subject->checkIfPageShouldBeSkipped([
-            'uid' => $pageId,
+        self::assertSame($expected, $subject->getSkipReason([
+            'uid' => $pageUid,
             'doktype' => 1,
         ]));
     }
 
-    public static function checkIfPageShouldBeSkippedDataProvider(): iterable
+    public static function skipReasonDataProvider(): iterable
     {
-        yield 'Root is included' => [1, false];
+        yield 'Root is included' => [1, null];
         yield 'Page1 is excluded, without its subpages' => [2, 'Because page is excluded from crawling'];
-        yield 'subpage1 is included' => [3, false];
+        yield 'subpage1 is included' => [3, null];
         yield 'subpage2 is excluded, with its subpages' => [4, 'Because page is excluded from crawling'];
         yield 'subsubpage1 is excluded by subpage2' => [
             5,
@@ -139,9 +139,9 @@ final class PageRootlineProviderTest extends FunctionalTestCase
             6,
             'Because parent page "4" is excluded from crawling with its subpages',
         ];
-        yield 'subpage3 is included' => [7, false];
-        yield 'Page2 is included' => [8, false];
-        yield 'Page3 is included' => [9, false];
-        yield 'Subpage of a deleted page that excluded its subpages is included' => [11, false];
+        yield 'subpage3 is included' => [7, null];
+        yield 'Page2 is included' => [8, null];
+        yield 'Page3 is included' => [9, null];
+        yield 'Subpage of a deleted page that excluded its subpages is included' => [11, null];
     }
 }

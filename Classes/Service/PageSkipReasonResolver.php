@@ -26,9 +26,11 @@ use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
+ * Tells why a page is not crawled
+ *
  * @internal since v9.2.5
  */
-class PageService
+class PageSkipReasonResolver
 {
     public function __construct(
         private readonly EventDispatcher $eventDispatcher,
@@ -38,12 +40,11 @@ class PageService
     }
 
     /**
-     * Check if the given page should be crawled
+     * Returns why the page is not crawled, or null if it is crawled
      *
-     * @return false|string false if the page should be crawled (not excluded), true / skipMessage if it should be skipped
      * @param array<string, mixed> $pageRow
      */
-    public function checkIfPageShouldBeSkipped(array $pageRow): false|string
+    public function getSkipReason(array $pageRow): ?string
     {
         $extensionSettings = $this->extensionConfigurationProvider->getExtensionSettings();
 
@@ -67,57 +68,59 @@ class PageService
         }
 
         $exclusionReason = $this->getExclusionReason((int) ($pageRow['uid'] ?? 0));
-        if ($exclusionReason !== false) {
+        if ($exclusionReason !== null) {
             return $exclusionReason;
         }
 
         $event = $this->eventDispatcher->dispatch(new ModifySkipPageEvent($pageRow));
-        return $event->isSkipped();
+        // The event is public API and keeps false for "not skipped"
+        $skipReasonOfListeners = $event->isSkipped();
+        return $skipReasonOfListeners === false ? null : $skipReasonOfListeners;
     }
 
     /**
      * Checks the "Exclude from crawling" page properties of the page and its parent pages.
      * A page is excluded if it is excluded itself, or if a parent page excludes its subpages too.
      *
-     * @return false|string false if the page is not excluded, otherwise the reason
+     * @return string|null The reason, or null if the page is not excluded
      */
-    public function getExclusionReason(int $pageId): false|string
+    public function getExclusionReason(int $pageUid): ?string
     {
-        if ($pageId === 0) {
-            return false;
+        if ($pageUid === 0) {
+            return null;
         }
 
-        foreach ($this->pageRootlineProvider->getRootlineWithExclusionFields($pageId) as $page) {
-            $reason = $page['uid'] === $pageId
+        foreach ($this->pageRootlineProvider->getRootlineWithExclusionFields($pageUid) as $page) {
+            $reason = $page['uid'] === $pageUid
                 ? $this->getOwnExclusionReason($page)
                 : $this->getParentExclusionReason($page);
-            if ($reason !== false) {
+            if ($reason !== null) {
                 return $reason;
             }
         }
-        return false;
+        return null;
     }
 
     /**
      * @param array{uid: int, tx_crawler_exclude: bool, tx_crawler_exclude_subpages: bool} $page
      */
-    private function getOwnExclusionReason(array $page): false|string
+    private function getOwnExclusionReason(array $page): ?string
     {
         if ($page[PageRootlineProvider::FIELD_EXCLUDE]) {
             return 'Because page is excluded from crawling';
         }
-        return false;
+        return null;
     }
 
     /**
      * @param array{uid: int, tx_crawler_exclude: bool, tx_crawler_exclude_subpages: bool} $page
      */
-    private function getParentExclusionReason(array $page): false|string
+    private function getParentExclusionReason(array $page): ?string
     {
         if ($page[PageRootlineProvider::FIELD_EXCLUDE] && $page[PageRootlineProvider::FIELD_EXCLUDE_SUBPAGES]) {
             return sprintf('Because parent page "%d" is excluded from crawling with its subpages', $page['uid']);
         }
-        return false;
+        return null;
     }
 
     /**

@@ -22,7 +22,7 @@ namespace AOE\Crawler\Tests\Unit\Service;
 use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Event\ModifySkipPageEvent;
 use AOE\Crawler\Service\PageRootlineProvider;
-use AOE\Crawler\Service\PageService;
+use AOE\Crawler\Service\PageSkipReasonResolver;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -32,8 +32,8 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(ExtensionConfigurationProvider::class)]
 #[CoversClass(ModifySkipPageEvent::class)]
-#[CoversClass(PageService::class)]
-class PageServiceTest extends UnitTestCase
+#[CoversClass(PageSkipReasonResolver::class)]
+class PageSkipReasonResolverTest extends UnitTestCase
 {
     /**
      * The page tree of the exclusion tests, as uid => [pid, tx_crawler_exclude, tx_crawler_exclude_subpages]
@@ -64,7 +64,7 @@ class PageServiceTest extends UnitTestCase
         11 => [1, false, false],
     ];
 
-    protected PageService $subject;
+    protected PageSkipReasonResolver $subject;
 
     protected bool $resetSingletonInstances = true;
 
@@ -77,32 +77,28 @@ class PageServiceTest extends UnitTestCase
         $mockedEventDispatcher = $this->createStub(EventDispatcher::class);
         $mockedEventDispatcher->method('dispatch')->willReturn($modifySkipPageEvent);
 
-        $this->subject = new PageService(
+        $this->subject = new PageSkipReasonResolver(
             $mockedEventDispatcher,
             $this->createPageRootlineProviderStub(),
             $this->createExtensionConfigurationProvider()
         );
     }
 
-    #[DataProvider('checkIfPageShouldBeSkippedDataProvider')]
+    #[DataProvider('skipReasonDataProvider')]
     #[Test]
-    public function checkIfPageShouldBeSkipped(
+    public function getSkipReason(
         array $extensionSetting,
         array $pageRow,
         array $excludeDoktype,
-        string $expected
+        ?string $expected
     ): void {
-        if (empty($expected)) {
-            $expected = false;
-        }
-
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = $extensionSetting;
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['excludeDoktype'] = $excludeDoktype;
 
-        self::assertEquals($expected, $this->subject->checkIfPageShouldBeSkipped($pageRow));
+        self::assertSame($expected, $this->subject->getSkipReason($pageRow));
     }
 
-    public static function checkIfPageShouldBeSkippedDataProvider(): iterable
+    public static function skipReasonDataProvider(): iterable
     {
         yield 'Page of doktype 1 - Standard' => [
             'extensionSetting' => [],
@@ -111,7 +107,7 @@ class PageServiceTest extends UnitTestCase
                 'hidden' => 0,
             ],
             'excludeDoktype' => [],
-            'expected' => '',
+            'expected' => null,
         ];
 
         yield 'Extension Setting empty and page is hidden' => [
@@ -133,7 +129,7 @@ class PageServiceTest extends UnitTestCase
                 'hidden' => 1,
             ],
             'excludeDoktype' => [],
-            'expected' => '',
+            'expected' => null,
         ];
 
         yield 'Extension Setting do not crawl hidden pages and page is hidden' => [
@@ -154,7 +150,7 @@ class PageServiceTest extends UnitTestCase
                 'doktype' => 1,
             ],
             'excludeDoktype' => [],
-            'expected' => '',
+            'expected' => null,
         ];
 
         yield 'Page of doktype 3 - External Url' => [
@@ -210,24 +206,24 @@ class PageServiceTest extends UnitTestCase
         ];
     }
 
-    #[DataProvider('checkIfPageShouldBeSkippedForExcludedPagesDataProvider')]
+    #[DataProvider('skipReasonForExcludedPagesDataProvider')]
     #[Test]
-    public function checkIfPageShouldBeSkippedForExcludedPages(int $pageId, false|string $expected): void
+    public function getSkipReasonForExcludedPages(int $pageUid, ?string $expected): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
 
-        self::assertSame($expected, $this->subject->checkIfPageShouldBeSkipped([
-            'uid' => $pageId,
+        self::assertSame($expected, $this->subject->getSkipReason([
+            'uid' => $pageUid,
             'doktype' => 1,
             'hidden' => 0,
         ]));
     }
 
-    public static function checkIfPageShouldBeSkippedForExcludedPagesDataProvider(): iterable
+    public static function skipReasonForExcludedPagesDataProvider(): iterable
     {
-        yield 'Root page is included' => [1, false];
+        yield 'Root page is included' => [1, null];
         yield 'Page excluded without its subpages is skipped' => [2, 'Because page is excluded from crawling'];
-        yield 'Subpage of a page excluded without its subpages is included' => [3, false];
+        yield 'Subpage of a page excluded without its subpages is included' => [3, null];
         yield 'Page excluded with its subpages is skipped' => [4, 'Because page is excluded from crawling'];
         yield 'Subpage of a page excluded with its subpages is skipped' => [
             5,
@@ -241,11 +237,11 @@ class PageServiceTest extends UnitTestCase
             7,
             'Because parent page "4" is excluded from crawling with its subpages',
         ];
-        yield 'Sibling of a page excluded with its subpages is included' => [8, false];
-        yield 'Page with "exclude subpages" but not excluded itself is included' => [9, false];
-        yield 'Subpage of a page with "exclude subpages" but not excluded itself is included' => [10, false];
-        yield 'Page without exclusion is included' => [11, false];
-        yield 'Page without rootline is included' => [999, false];
+        yield 'Sibling of a page excluded with its subpages is included' => [8, null];
+        yield 'Page with "exclude subpages" but not excluded itself is included' => [9, null];
+        yield 'Subpage of a page with "exclude subpages" but not excluded itself is included' => [10, null];
+        yield 'Page without exclusion is included' => [11, null];
+        yield 'Page without rootline is included' => [999, null];
     }
 
     /**
@@ -258,16 +254,16 @@ class PageServiceTest extends UnitTestCase
             'Because parent page "4" is excluded from crawling with its subpages',
             $this->subject->getExclusionReason(6)
         );
-        self::assertFalse($this->subject->getExclusionReason(3));
+        self::assertNull($this->subject->getExclusionReason(3));
     }
 
     #[Test]
-    public function checkIfPageShouldBeSkippedReturnsExclusionBeforeDispatchingTheEvent(): void
+    public function getSkipReasonReturnsExclusionBeforeDispatchingTheEvent(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
         $eventDispatcher = $this->createMock(EventDispatcher::class);
         $eventDispatcher->expects(self::never())->method('dispatch');
-        $subject = new PageService(
+        $subject = new PageSkipReasonResolver(
             $eventDispatcher,
             $this->createPageRootlineProviderStub(),
             $this->createExtensionConfigurationProvider()
@@ -275,16 +271,36 @@ class PageServiceTest extends UnitTestCase
 
         self::assertSame(
             'Because page is excluded from crawling',
-            $subject->checkIfPageShouldBeSkipped([
+            $subject->getSkipReason([
                 'uid' => 2,
                 'doktype' => 1,
             ])
         );
     }
 
+    #[Test]
+    public function getSkipReasonReturnsTheSkipReasonOfTheEventListeners(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
+        $modifySkipPageEvent = new ModifySkipPageEvent([]);
+        $modifySkipPageEvent->setSkipped('Skipped by a listener');
+        $eventDispatcher = $this->createStub(EventDispatcher::class);
+        $eventDispatcher->method('dispatch')->willReturn($modifySkipPageEvent);
+        $subject = new PageSkipReasonResolver(
+            $eventDispatcher,
+            $this->createPageRootlineProviderStub(),
+            $this->createExtensionConfigurationProvider()
+        );
+
+        self::assertSame('Skipped by a listener', $subject->getSkipReason([
+            'uid' => 11,
+            'doktype' => 1,
+        ]));
+    }
+
     #[DataProvider('pageRowsWithoutPageUidDataProvider')]
     #[Test]
-    public function checkIfPageShouldBeSkippedDoesNotReadRootlineWithoutPageUid(array $pageRow): void
+    public function getSkipReasonDoesNotReadRootlineWithoutPageUid(array $pageRow): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
         $pageRootlineProvider = $this->createMock(PageRootlineProvider::class);
@@ -293,13 +309,13 @@ class PageServiceTest extends UnitTestCase
         $modifySkipPageEvent->setSkipped(false);
         $eventDispatcher = $this->createStub(EventDispatcher::class);
         $eventDispatcher->method('dispatch')->willReturn($modifySkipPageEvent);
-        $subject = new PageService(
+        $subject = new PageSkipReasonResolver(
             $eventDispatcher,
             $pageRootlineProvider,
             $this->createExtensionConfigurationProvider()
         );
 
-        self::assertFalse($subject->checkIfPageShouldBeSkipped($pageRow));
+        self::assertNull($subject->getSkipReason($pageRow));
     }
 
     public static function pageRowsWithoutPageUidDataProvider(): iterable

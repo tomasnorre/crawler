@@ -22,7 +22,7 @@ namespace AOE\Crawler\Tests\Functional\Service;
 use AOE\Crawler\Domain\Repository\ConfigurationRepository;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
-use AOE\Crawler\Service\PageService;
+use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -52,7 +52,7 @@ class PageConfigurationResolverTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_crawler_configuration.csv');
 
         $this->subject = new PageConfigurationResolver(
-            $this->get(PageService::class),
+            $this->get(PageSkipReasonResolver::class),
             $this->get(ConfigurationService::class),
             new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class)),
         );
