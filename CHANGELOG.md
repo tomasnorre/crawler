@@ -105,6 +105,10 @@
 * `QueueService` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
 * `QueueExecutor` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
 * `BackendModuleLogService` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
+* !!! `AOE\Crawler\Service\BackendModuleLogService` is now `AOE\Crawler\Controller\Backend\Helper\CrawlerLogRowBuilder` and is internal
+* !!! `BackendModuleLogService::addRows()` is now `CrawlerLogRowBuilder::buildRowsForPage()`
+* !!! `BackendModuleLogService::configureContentArray()` is now `CrawlerLogRowBuilder::getRowDefaults()`
+* !!! `BackendModuleLogService::STATUS_NOT_CRAWLED` is now `CrawlerLogRowBuilder::STATUS_NOT_CRAWLED`
 
 ### Fixed
 * `RequestHelper::getIntFromRequest()` returns the default for array values in the request, instead of `1`

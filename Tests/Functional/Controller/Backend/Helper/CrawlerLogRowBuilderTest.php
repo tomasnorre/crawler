@@ -2,49 +2,52 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Tests\Functional\Service;
+namespace AOE\Crawler\Tests\Functional\Controller\Backend\Helper;
 
-use AOE\Crawler\Service\BackendModuleLogService;
+use AOE\Crawler\Controller\Backend\Helper\CrawlerLogRowBuilder;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
 use AOE\Crawler\Value\QueueEntry;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Service\BackendModuleLogService::class)]
-class BackendModuleLogServiceTest extends FunctionalTestCase
+#[CoversClass(CrawlerLogRowBuilder::class)]
+class CrawlerLogRowBuilderTest extends FunctionalTestCase
 {
     use BackendRequestTestTrait;
     protected array $coreExtensionsToLoad = ['info'];
 
     protected array $testExtensionsToLoad = ['typo3conf/ext/crawler'];
-    private BackendModuleLogService $subject;
+    private CrawlerLogRowBuilder $subject;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->setupBackendRequest();
-        $this->subject = $this->get(BackendModuleLogService::class);
+        $this->subject = $this->get(CrawlerLogRowBuilder::class);
         $GLOBALS['LANG'] = $this->createMock(LanguageService::class);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('addRowsDataProvider')]
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function addRows(
+    #[DataProvider('rowsForPageDataProvider')]
+    #[Test]
+    public function buildRowsForPage(
         string $title,
         int $setId,
         bool $showResultLog,
         bool $showFeVars,
-        bool $CSVExport,
+        bool $withCsvRows,
         array $logEntries,
         array $expected
     ): void {
-        [$result, $CSVData] = $this->subject->addRows(
+        [$result, $csvData] = $this->subject->buildRowsForPage(
             array_map(QueueEntry::fromRow(...), $logEntries),
             $setId,
             $title,
             $showResultLog,
             $showFeVars,
-            $CSVExport
+            $withCsvRows
         );
 
         // To easy the work with the result data, as i multidimensional array.
@@ -65,27 +68,27 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         $this->assertArrayHasKey('link-text', $resultArray['refresh']);
         $this->assertArrayHasKey('warning', $resultArray['refresh']);
         $this->assertEquals($expectedArray['columns'], $resultArray['columns']);
-        $this->assertEquals($csvDataArray, $CSVData);
+        $this->assertEquals($csvDataArray, $csvData);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('addRowsNoEntriesDataProvider')]
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function addRowsNoEntries(
+    #[DataProvider('rowsForPageWithoutEntriesDataProvider')]
+    #[Test]
+    public function buildRowsForPageWithoutEntries(
         string $title,
         int $setId,
         bool $showResultLog,
         bool $showFeVars,
-        bool $CSVExport,
+        bool $withCsvRows,
         array $logEntries,
         array $expected
     ): void {
-        [$result, $CSVData] = $this->subject->addRows(
+        [$result, $csvData] = $this->subject->buildRowsForPage(
             array_map(QueueEntry::fromRow(...), $logEntries),
             $setId,
             $title,
             $showResultLog,
             $showFeVars,
-            $CSVExport
+            $withCsvRows
         );
 
         // To ease the work with the result data, as i multidimensional array.
@@ -96,11 +99,11 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         foreach ($propertiesToCheck as $property) {
             $this->assertEquals($resultArray[$property], $expectedArray[$property]);
         }
-        $this->assertEmpty($CSVData);
+        $this->assertEmpty($csvData);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function addRowsReturnsOneCsvRowPerLogEntry(): void
+    #[Test]
+    public function buildRowsForPageReturnsOneCsvRowPerLogEntry(): void
     {
         $setId = 987654;
         $logEntries = [
@@ -122,7 +125,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             ],
         ];
 
-        [, $csvData] = $this->subject->addRows(
+        [, $csvData] = $this->subject->buildRowsForPage(
             array_map(QueueEntry::fromRow(...), $logEntries),
             $setId,
             'Testing',
@@ -136,7 +139,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         self::assertSame(['/first', '/second'], array_column($csvData, 'url'));
     }
 
-    public static function addRowsNoEntriesDataProvider(): \Iterator
+    public static function rowsForPageWithoutEntriesDataProvider(): \Iterator
     {
         $title = 'Testing';
         $setId = 987654;
@@ -146,7 +149,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             'setId' => $setId,
             'showResultLog' => true,
             'showFeVars' => true,
-            'CSVExport' => false,
+            'withCsvRows' => false,
             'logEntries' => [],
             'expected' => [[[
                 'titleRowSpan' => 1,
@@ -157,7 +160,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
         ];
     }
 
-    public static function addRowsDataProvider(): \Iterator
+    public static function rowsForPageDataProvider(): \Iterator
     {
         $title = 'Testing';
         $setId = 987654;
@@ -168,7 +171,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             'setId' => $setId,
             'showResultLog' => true,
             'showFeVars' => true,
-            'CSVExport' => false,
+            'withCsvRows' => false,
             'logEntries' => [
                 [
                     'qid' => 20,
@@ -202,7 +205,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             'setId' => $setId,
             'showResultLog' => true,
             'showFeVars' => true,
-            'CSVExport' => false,
+            'withCsvRows' => false,
             'logEntries' => [
                 [
                     'qid' => 20,
@@ -236,7 +239,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             'setId' => $setId,
             'showResultLog' => true,
             'showFeVars' => true,
-            'CSVExport' => false,
+            'withCsvRows' => false,
             'logEntries' => [
                 [
                     'qid' => 20,
@@ -278,7 +281,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             'setId' => $setId,
             'showResultLog' => false,
             'showFeVars' => false,
-            'CSVExport' => false,
+            'withCsvRows' => false,
             'logEntries' => [
                 [
                     'qid' => 20,
@@ -311,7 +314,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             'setId' => $setId,
             'showResultLog' => false,
             'showFeVars' => false,
-            'CSVExport' => false,
+            'withCsvRows' => false,
             'logEntries' => [
                 [
                     'qid' => 20,
@@ -344,7 +347,7 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             'setId' => $setId,
             'showResultLog' => false,
             'showFeVars' => false,
-            'CSVExport' => false,
+            'withCsvRows' => false,
             'logEntries' => [
                 [
                     'qid' => 20,
@@ -374,12 +377,12 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             ]], []],
         ];
 
-        yield 'One crawled log entry with result log and frontend variables, CSVExport is true' => [
+        yield 'One crawled log entry with result log and frontend variables, with CSV rows' => [
             'title' => $title,
             'setId' => $setId,
             'showResultLog' => true,
             'showFeVars' => true,
-            'CSVExport' => true,
+            'withCsvRows' => true,
             'logEntries' => [
                 [
                     'qid' => 21,
@@ -433,12 +436,12 @@ class BackendModuleLogServiceTest extends FunctionalTestCase
             ],
         ];
 
-        yield 'One log entry, CSVExport is true' => [
+        yield 'One log entry, with CSV rows' => [
             'title' => $title,
             'setId' => $setId,
             'showResultLog' => false,
             'showFeVars' => false,
-            'CSVExport' => true,
+            'withCsvRows' => true,
             'logEntries' => [
                 [
                     'qid' => 20,

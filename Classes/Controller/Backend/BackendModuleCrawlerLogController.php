@@ -22,6 +22,7 @@ namespace AOE\Crawler\Controller\Backend;
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogCsvDownload;
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogMenuBuilder;
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogPageTree;
+use AOE\Crawler\Controller\Backend\Helper\CrawlerLogRowBuilder;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Controller\Backend\Interface\BackendModuleControllerInterface;
 use AOE\Crawler\Controller\Backend\Value\CrawlerLogRequest;
@@ -29,7 +30,6 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlPriority;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
-use AOE\Crawler\Service\BackendModuleLogService;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
@@ -62,7 +62,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         private readonly CrawlerLogCsvDownload $crawlerLogCsvDownload,
         private readonly CrawlerLogPageTree $crawlerLogPageTree,
         private readonly CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher,
-        private readonly BackendModuleLogService $backendModuleLogService,
+        private readonly CrawlerLogRowBuilder $crawlerLogRowBuilder,
         private readonly CrawlerLogMenuBuilder $crawlerLogMenuBuilder,
         private readonly UrlBuilder $urlBuilder,
         ModuleTemplateFactory $moduleTemplateFactory,
@@ -96,7 +96,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
     {
         $queueEntry = $this->queueRepository->findQueueEntry($queueId);
         if (!$queueEntry instanceof QueueEntry) {
-            return [[], BackendModuleLogService::STATUS_NOT_CRAWLED];
+            return [[], CrawlerLogRowBuilder::STATUS_NOT_CRAWLED];
         }
         return $this->decodeQueueEntry($queueEntry, $showResultLog);
     }
@@ -112,7 +112,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         $row['result_data'] = $result instanceof CrawlResult ? [
             'content' => $this->getDisplayedContent($result, $showResultLog),
         ] : null;
-        return [$row, $result?->getStatus() ?? BackendModuleLogService::STATUS_NOT_CRAWLED];
+        return [$row, $result?->getStatus() ?? CrawlerLogRowBuilder::STATUS_NOT_CRAWLED];
     }
 
     /**
@@ -160,7 +160,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
                 $queueFilter
             );
 
-            [$logEntriesPerPage[], $csvRows] = $this->backendModuleLogService->addRows(
+            [$logEntriesPerPage[], $csvRows] = $this->crawlerLogRowBuilder->buildRowsForPage(
                 $logEntriesForPage,
                 $logRequest->setId,
                 $page->titleHtml,
