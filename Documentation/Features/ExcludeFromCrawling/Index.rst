@@ -46,7 +46,7 @@ How it works
 
 Before the URLs of a page are added to the queue, the crawler checks whether
 the page should be skipped, see
-`AOE\Crawler\Service\PageService::checkIfPageShouldBeSkipped()`. Besides
+`AOE\Crawler\Service\PageSkipReasonResolver::getSkipReason()`. Besides
 hidden pages and excluded page types, it reads the rootline of the page and
 skips the page if
 

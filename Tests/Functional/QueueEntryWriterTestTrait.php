@@ -26,7 +26,7 @@ use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
-use AOE\Crawler\Service\PageService;
+use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Service\ProcessInstructionService;
 use AOE\Crawler\Service\UrlService;
 use Psr\Clock\ClockInterface;
@@ -60,7 +60,7 @@ trait QueueEntryWriterTestTrait
     private function createPageConfigurationResolver(): PageConfigurationResolver
     {
         return new PageConfigurationResolver(
-            $this->get(PageService::class),
+            $this->get(PageSkipReasonResolver::class),
             $this->get(ConfigurationService::class),
             new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class)),
         );

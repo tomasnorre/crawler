@@ -22,7 +22,7 @@ namespace AOE\Crawler\Tests\Unit\Service;
 use AOE\Crawler\Domain\Repository\ConfigurationRepository;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
-use AOE\Crawler\Service\PageService;
+use AOE\Crawler\Service\PageSkipReasonResolver;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -44,7 +44,7 @@ class PageConfigurationResolverTest extends UnitTestCase
     #[Test]
     public function getConfigurationsForPageRow(
         array $pageRow,
-        string|false $pageSkipMessage,
+        ?string $pageSkipMessage,
         array $expected,
         string $expectedSkipMessage
     ): void {
@@ -61,7 +61,7 @@ class PageConfigurationResolverTest extends UnitTestCase
             'pageRow' => [
                 'uid' => 2001,
             ],
-            'pageSkipMessage' => false,
+            'pageSkipMessage' => null,
             'expected' => self::CONFIGURATIONS,
             'expectedSkipMessage' => '',
         ];
@@ -69,7 +69,7 @@ class PageConfigurationResolverTest extends UnitTestCase
             'pageRow' => [
                 'uid' => '2001',
             ],
-            'pageSkipMessage' => false,
+            'pageSkipMessage' => null,
             'expected' => self::CONFIGURATIONS,
             'expectedSkipMessage' => '',
         ];
@@ -85,7 +85,7 @@ class PageConfigurationResolverTest extends UnitTestCase
             'pageRow' => [
                 'uid' => 'string',
             ],
-            'pageSkipMessage' => false,
+            'pageSkipMessage' => null,
             'expected' => [],
             'expectedSkipMessage' => 'PageUid "string" was not an integer',
         ];
@@ -93,13 +93,13 @@ class PageConfigurationResolverTest extends UnitTestCase
             'pageRow' => [
                 'uid' => [],
             ],
-            'pageSkipMessage' => false,
+            'pageSkipMessage' => null,
             'expected' => [],
             'expectedSkipMessage' => 'PageUid "array" was not an integer',
         ];
         yield 'Page row has no uid' => [
             'pageRow' => [],
-            'pageSkipMessage' => false,
+            'pageSkipMessage' => null,
             'expected' => [],
             'expectedSkipMessage' => "pageRow['uid'] is missing",
         ];
@@ -108,7 +108,7 @@ class PageConfigurationResolverTest extends UnitTestCase
     #[Test]
     public function getConfigurationsForPageRowPassesMountPoint(): void
     {
-        $subject = $this->createSubject(false);
+        $subject = $this->createSubject(null);
         $subject->expects(self::once())
             ->method('getConfigurationsForPage')
             ->with(2001, '5-12')
@@ -119,14 +119,14 @@ class PageConfigurationResolverTest extends UnitTestCase
         ], '5-12'));
     }
 
-    private function createSubject(string|false $pageSkipMessage): PageConfigurationResolver&MockObject
+    private function createSubject(?string $pageSkipMessage): PageConfigurationResolver&MockObject
     {
-        $pageService = $this->createStub(PageService::class);
-        $pageService->method('checkIfPageShouldBeSkipped')->willReturn($pageSkipMessage);
+        $pageSkipReasonResolver = $this->createStub(PageSkipReasonResolver::class);
+        $pageSkipReasonResolver->method('getSkipReason')->willReturn($pageSkipMessage);
 
         return $this->getMockBuilder(PageConfigurationResolver::class)
             ->setConstructorArgs([
-                $pageService,
+                $pageSkipReasonResolver,
                 $this->createStub(ConfigurationService::class),
                 $this->createStub(ConfigurationRepository::class),
             ])

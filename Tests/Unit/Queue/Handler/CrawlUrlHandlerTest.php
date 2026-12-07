@@ -25,7 +25,7 @@ use AOE\Crawler\Event\BeforeQueueItemAddedEvent;
 use AOE\Crawler\Queue\Handler\CrawlUrlHandler;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\QueueExecutor;
-use AOE\Crawler\Service\PageService;
+use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
@@ -42,7 +42,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
     private QueueRepository&MockObject $queueRepository;
     private QueueExecutor&MockObject $queueExecutor;
     private EventDispatcherInterface&MockObject $eventDispatcher;
-    private PageService&MockObject $pageService;
+    private PageSkipReasonResolver&MockObject $pageSkipReasonResolver;
     private CrawlUrlHandler $subject;
 
     protected function setUp(): void
@@ -51,13 +51,13 @@ class CrawlUrlHandlerTest extends UnitTestCase
         $this->queueRepository = $this->createMock(QueueRepository::class);
         $this->queueExecutor = $this->createMock(QueueExecutor::class);
         $this->eventDispatcher = $this->createMock(EventDispatcherInterface::class);
-        $this->pageService = $this->createMock(PageService::class);
+        $this->pageSkipReasonResolver = $this->createMock(PageSkipReasonResolver::class);
         $this->subject = new CrawlUrlHandler(
             $this->queueRepository,
             $this->queueExecutor,
             $this->eventDispatcher,
             new FrozenClock(1_000_000),
-            $this->pageService,
+            $this->pageSkipReasonResolver,
         );
     }
 
@@ -68,7 +68,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
         $this->queueExecutor->expects(self::never())->method('executeQueueItem');
         $this->queueRepository->expects(self::never())->method('update');
         $this->eventDispatcher->expects(self::never())->method('dispatch');
-        $this->pageService->expects(self::never())->method('getExclusionReason');
+        $this->pageSkipReasonResolver->expects(self::never())->method('getExclusionReason');
 
         self::assertNull(($this->subject)(new CrawlUrlMessage(12)));
     }
@@ -81,7 +81,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
             pageId: 7,
             parameters: '{"url":"https://example.com/"}',
         ));
-        $this->pageService->expects(self::once())->method('getExclusionReason')->with(7)
+        $this->pageSkipReasonResolver->expects(self::once())->method('getExclusionReason')->with(7)
             ->willReturn('Because page is excluded from crawling');
         $this->queueExecutor->expects(self::never())->method('executeQueueItem');
         $this->eventDispatcher->expects(self::never())->method('dispatch');
@@ -98,7 +98,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
     {
         $queueEntry = new QueueEntry(qid: 12, pageId: 7, parameters: '{"url":"https://example.com/"}');
         $this->queueRepository->method('findPendingQueueEntry')->with(12)->willReturn($queueEntry);
-        $this->pageService->expects(self::once())->method('getExclusionReason')->with(7)->willReturn(false);
+        $this->pageSkipReasonResolver->expects(self::once())->method('getExclusionReason')->with(7)->willReturn(null);
         $this->eventDispatcher->method('dispatch')->willReturnArgument(0);
         $result = CrawlResult::fromContent([]);
         $this->queueExecutor->expects(self::once())->method('executeQueueItem')->with($queueEntry)->willReturn(
@@ -121,7 +121,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
 
         $this->queueRepository->method('findQueueEntry')->with(12)->willReturn($queueEntry);
         // The record has no page_id, fx. a callback
-        $this->pageService->expects(self::once())->method('getExclusionReason')->with(0)->willReturn(false);
+        $this->pageSkipReasonResolver->expects(self::once())->method('getExclusionReason')->with(0)->willReturn(null);
         $this->eventDispatcher->expects(self::exactly(2))->method('dispatch')->willReturnCallback(
             static function (object $event) use ($queueEntry, $modifiedQueueEntry): object {
                 if ($event instanceof BeforeQueueItemAddedEvent) {

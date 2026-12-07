@@ -24,7 +24,7 @@ use AOE\Crawler\Event\AfterQueueItemAddedEvent;
 use AOE\Crawler\Event\BeforeQueueItemAddedEvent;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\QueueExecutor;
-use AOE\Crawler\Service\PageService;
+use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use Psr\Clock\ClockInterface;
@@ -44,7 +44,7 @@ final readonly class CrawlUrlHandler
         private QueueExecutor $queueExecutor,
         private EventDispatcherInterface $eventDispatcher,
         private ClockInterface $clock,
-        private PageService $pageService,
+        private PageSkipReasonResolver $pageSkipReasonResolver,
     ) {
     }
 
@@ -92,8 +92,8 @@ final readonly class CrawlUrlHandler
      */
     private function skipExcludedPage(int $queueId, int $pageId): bool
     {
-        $exclusionReason = $this->pageService->getExclusionReason($pageId);
-        if ($exclusionReason === false) {
+        $exclusionReason = $this->pageSkipReasonResolver->getExclusionReason($pageId);
+        if ($exclusionReason === null) {
             return false;
         }
 

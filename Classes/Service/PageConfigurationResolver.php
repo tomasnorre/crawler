@@ -37,7 +37,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class PageConfigurationResolver
 {
     public function __construct(
-        private readonly PageService $pageService,
+        private readonly PageSkipReasonResolver $pageSkipReasonResolver,
         private readonly ConfigurationService $configurationService,
         private readonly ConfigurationRepository $configurationRepository,
     ) {
@@ -75,8 +75,7 @@ class PageConfigurationResolver
             return 'PageUid "' . (is_scalar($uid) ? $uid : get_debug_type($uid)) . '" was not an integer';
         }
 
-        $message = $this->pageService->checkIfPageShouldBeSkipped($pageRow);
-        return $message === false ? '' : $message;
+        return $this->pageSkipReasonResolver->getSkipReason($pageRow) ?? '';
     }
 
     /**
