@@ -725,7 +725,7 @@ final class BuildQueueCommandTest extends UnitTestCase
             . $this->format('<comment>Page "" is not added to queue (Because page is hidden)</comment>') . PHP_EOL;
     }
 
-    private function getTreePage(int $uid, string $skipReason = ''): array
+    private function getTreePage(int $uid, ?string $skipReason = null): array
     {
         return [
             'row' => [
@@ -828,7 +828,7 @@ final class BuildQueueCommandTest extends UnitTestCase
     {
         $pageConfigurationResolver = $this->createStub(PageConfigurationResolver::class);
         $pageConfigurationResolver->method('getSkipReason')->willReturnCallback(
-            static fn (array $pageRow): string => $pageRow['skipReason']
+            static fn (array $pageRow): ?string => $pageRow['skipReason']
         );
         $pageConfigurationResolver->method('getConfigurationsForPage')->willReturnCallback(
             fn (int $pageId): array => $this->pageConfigurations[$pageId] ?? []

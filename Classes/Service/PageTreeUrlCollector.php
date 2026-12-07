@@ -176,9 +176,9 @@ final class PageTreeUrlCollector
         string $pageTitleHTML = '',
         string $mountPoint = ''
     ): array {
-        $skipMessage = $this->pageConfigurationResolver->getSkipReason($pageRow);
-        if ($skipMessage !== '') {
-            return [$this->createRowWithoutConfiguration($pageTitle, $pageTitleHTML, ' (' . $skipMessage . ')')];
+        $skipReason = $this->pageConfigurationResolver->getSkipReason($pageRow);
+        if ($skipReason !== null) {
+            return [$this->createRowWithoutConfiguration($pageTitle, $pageTitleHTML, ' (' . $skipReason . ')')];
         }
 
         $configurations = $run->getSelectedConfigurations(

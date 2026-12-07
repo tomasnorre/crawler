@@ -207,7 +207,7 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
     public function getQueueRowsForPageResolvesConfigurationsWithMountPoint(): void
     {
         $pageConfigurationResolver = $this->createMock(PageConfigurationResolver::class);
-        $pageConfigurationResolver->method('getSkipReason')->willReturn('');
+        $pageConfigurationResolver->method('getSkipReason')->willReturn(null);
         $pageConfigurationResolver->expects(self::once())
             ->method('getConfigurationsForPage')
             ->with(5, '3-7')
@@ -228,10 +228,10 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
 
     private function createCollectorForRows(
         array $configurations,
-        string|false $skipMessage = false
+        ?string $skipReason = null
     ): PageTreeUrlCollector {
         $pageConfigurationResolver = $this->createStub(PageConfigurationResolver::class);
-        $pageConfigurationResolver->method('getSkipReason')->willReturn($skipMessage === false ? '' : $skipMessage);
+        $pageConfigurationResolver->method('getSkipReason')->willReturn($skipReason);
         $pageConfigurationResolver->method('getConfigurationsForPage')->willReturn($configurations);
 
         $configurationService = $this->createStub(ConfigurationService::class);

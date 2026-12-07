@@ -46,7 +46,7 @@ class PageConfigurationResolverTest extends UnitTestCase
         array $pageRow,
         ?string $pageSkipMessage,
         array $expected,
-        string $expectedSkipMessage
+        ?string $expectedSkipMessage
     ): void {
         $subject = $this->createSubject($pageSkipMessage);
         $subject->method('getConfigurationsForPage')->willReturn(self::CONFIGURATIONS);
@@ -63,7 +63,7 @@ class PageConfigurationResolverTest extends UnitTestCase
             ],
             'pageSkipMessage' => null,
             'expected' => self::CONFIGURATIONS,
-            'expectedSkipMessage' => '',
+            'expectedSkipMessage' => null,
         ];
         yield 'Page uid is a string with an integer value' => [
             'pageRow' => [
@@ -71,7 +71,7 @@ class PageConfigurationResolverTest extends UnitTestCase
             ],
             'pageSkipMessage' => null,
             'expected' => self::CONFIGURATIONS,
-            'expectedSkipMessage' => '',
+            'expectedSkipMessage' => null,
         ];
         yield 'Page is skipped' => [
             'pageRow' => [
