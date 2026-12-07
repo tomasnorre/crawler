@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Service;
+namespace AOE\Crawler\Queue;
 
 /*
  * (c) 2021 Tomas Norre Mikkelsen <tomasnorre@gmail.com>
@@ -19,15 +19,18 @@ namespace AOE\Crawler\Service;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Queue\CrawlRun;
-use AOE\Crawler\Queue\QueueEntryWriter;
+use AOE\Crawler\Service\PageConfigurationResolver;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
+ * Adds the URLs of all crawler configurations of a page to the queue, fx. when the cache of the page is flushed.
+ *
+ * Not final, so tests of its users can replace it.
+ *
  * @internal since v9.2.5
  */
-class QueueService
+class PageEnqueuer
 {
     /**
      * The requests per minute only schedule the URL list of the crawl run, which isn't used here
@@ -35,7 +38,7 @@ class QueueService
     private const REQUESTS_PER_MINUTE = 300;
 
     /**
-     * The set id of all queue entries added by this service
+     * The set id of all queue entries added by this instance
      */
     private readonly int $setId;
 
@@ -47,17 +50,17 @@ class QueueService
         $this->setId = GeneralUtility::md5int(microtime());
     }
 
-    public function addPageToQueue(int $pageUid, int $time = 0): void
+    public function enqueue(int $pageUid, int $scheduledTime = 0): void
     {
-        $pageData = $this->pageRepository->getPage($pageUid, true);
+        $pageRow = $this->pageRepository->getPage($pageUid, true);
         // All configurations of the page are used, the DataHandlerHook has no selection of configurations
-        $configurations = $this->pageConfigurationResolver->getConfigurationsForPageRow($pageData);
+        $configurations = $this->pageConfigurationResolver->getConfigurationsForPageRow($pageRow);
         // No processing instructions are selected, so the URLs of all configurations are added,
         // each with the processing instructions of its configuration
-        $run = new CrawlRun($time, self::REQUESTS_PER_MINUTE, submitUrls: true, setId: $this->setId);
+        $run = new CrawlRun($scheduledTime, self::REQUESTS_PER_MINUTE, submitUrls: true, setId: $this->setId);
 
         foreach ($configurations as $configuration) {
-            $this->queueEntryWriter->compileUrlList($configuration, $pageData, $run);
+            $this->queueEntryWriter->compileUrlList($configuration, $pageRow, $run);
         }
     }
 }

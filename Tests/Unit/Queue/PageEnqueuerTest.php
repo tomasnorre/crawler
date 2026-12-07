@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Tests\Unit\Service;
+namespace AOE\Crawler\Tests\Unit\Queue;
 
 /*
  * (c) 2026 Tomas Norre Mikkelsen <tomasnorre@gmail.com>
@@ -23,10 +23,10 @@ use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Configuration\ExtensionSettings;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
+use AOE\Crawler\Queue\PageEnqueuer;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageUrlBuilder;
-use AOE\Crawler\Service\QueueService;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -35,8 +35,8 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-#[CoversClass(QueueService::class)]
-class QueueServiceTest extends UnitTestCase
+#[CoversClass(PageEnqueuer::class)]
+class PageEnqueuerTest extends UnitTestCase
 {
     protected function tearDown(): void
     {
@@ -45,10 +45,10 @@ class QueueServiceTest extends UnitTestCase
     }
 
     #[Test]
-    public function addPageToQueueAddsUrlsOfAllConfigurationsOfPage(): void
+    public function enqueueAddsUrlsOfAllConfigurationsOfPage(): void
     {
         $addedEntries = [];
-        $this->createSubject($addedEntries, 3)->addPageToQueue(5, 1_000_060);
+        $this->createSubject($addedEntries, 3)->enqueue(5, 1_000_060);
 
         self::assertSame(['default', 'indexing', 'other'], array_column($addedEntries, 'configuration'));
         self::assertSame([1_000_060, 1_000_060, 1_000_060], array_column($addedEntries, 'scheduled'));
@@ -57,7 +57,7 @@ class QueueServiceTest extends UnitTestCase
     }
 
     #[Test]
-    public function addPageToQueueAddsAllConfigurationsIfProcessingInstructionsAreRegistered(): void
+    public function enqueueAddsAllConfigurationsIfProcessingInstructionsAreRegistered(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['procInstructions'] = [
             'indexed_search' => [
@@ -67,7 +67,7 @@ class QueueServiceTest extends UnitTestCase
         ];
 
         $addedEntries = [];
-        $this->createSubject($addedEntries, 3)->addPageToQueue(5);
+        $this->createSubject($addedEntries, 3)->enqueue(5);
 
         self::assertSame(['default', 'indexing', 'other'], array_column($addedEntries, 'configuration'));
         self::assertSame(
@@ -83,17 +83,17 @@ class QueueServiceTest extends UnitTestCase
     }
 
     #[Test]
-    public function addPageToQueueUsesTheSameSetIdForEachCall(): void
+    public function enqueueUsesTheSameSetIdForEachCall(): void
     {
         $addedEntries = [];
         $subject = $this->createSubject($addedEntries, 6, 2);
-        $subject->addPageToQueue(5);
-        $subject->addPageToQueue(5);
+        $subject->enqueue(5);
+        $subject->enqueue(5);
 
         self::assertCount(1, array_unique(array_column($addedEntries, 'set_id')));
     }
 
-    private function createSubject(array &$addedEntries, int $expectedEntries, int $expectedCalls = 1): QueueService
+    private function createSubject(array &$addedEntries, int $expectedEntries, int $expectedCalls = 1): PageEnqueuer
     {
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['ddmmyy'] = 'Y-m-d';
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['hhmm'] = 'H:i';
@@ -121,7 +121,7 @@ class QueueServiceTest extends UnitTestCase
             }
         );
 
-        return new QueueService(
+        return new PageEnqueuer(
             $this->createQueueEntryWriter($queueRepository),
             $pageConfigurationResolver,
             $pageRepository

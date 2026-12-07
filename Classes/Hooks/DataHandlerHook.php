@@ -20,7 +20,7 @@ namespace AOE\Crawler\Hooks;
  */
 
 use AOE\Crawler\Domain\Repository\QueueRepository;
-use AOE\Crawler\Service\QueueService;
+use AOE\Crawler\Queue\PageEnqueuer;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 
@@ -34,7 +34,7 @@ class DataHandlerHook
     public function __construct(
         private readonly PageRepository $pageRepository,
         private readonly QueueRepository $queueRepository,
-        private readonly QueueService $queueService
+        private readonly PageEnqueuer $pageEnqueuer
     ) {
     }
 
@@ -53,7 +53,7 @@ class DataHandlerHook
             if ($this->queueRepository->isPageInQueue($pageId)) {
                 continue;
             }
-            $this->queueService->addPageToQueue($pageId);
+            $this->pageEnqueuer->enqueue($pageId);
         }
     }
 }
