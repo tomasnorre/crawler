@@ -97,8 +97,8 @@ git -C "${EXTENSION_DIR}" archive --format=tar --prefix=crawler/ HEAD | tar -x -
 [ -f "${PUBLIC_DIR}/typo3conf/ext/crawler/composer.json" ] || fail "composer.json is missing in the package"
 
 step "Add the extension with the event listeners of the acceptance tests"
-git -C "${EXTENSION_DIR}" archive --format=tar HEAD Tests/Acceptance/Fixtures/crawler_acceptance \
-    | tar -x --strip-components=3 -C "${PUBLIC_DIR}/typo3conf/ext"
+# Copied, not taken with git archive: /Tests is export-ignore, so git archive leaves it out
+cp -R "${EXTENSION_DIR}/Tests/Acceptance/Fixtures/crawler_acceptance" "${PUBLIC_DIR}/typo3conf/ext/"
 [ -f "${PUBLIC_DIR}/typo3conf/ext/crawler_acceptance/ext_emconf.php" ] || fail "crawler_acceptance is missing"
 
 step "Add the extensions of the devbox"
