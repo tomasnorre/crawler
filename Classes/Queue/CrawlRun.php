@@ -49,11 +49,6 @@ final class CrawlRun
     private array $downloadUrls = [];
 
     /**
-     * @var list<string>
-     */
-    private array $urlList = [];
-
-    /**
      * @var list<QueueEntry>
      */
     private array $queueEntries = [];
@@ -61,9 +56,7 @@ final class CrawlRun
     /**
      * @param int $scheduledTime Unix time to schedule the crawling to
      * @param int $requestsPerMinute Number of requests per minute (creates the interleave between requests)
-     * @param bool $submitUrls If set, the URLs are added to the queue
-     * @param bool $collectDownloadUrls If set (and $submitUrls is not), the URLs are collected for download
-     * @param bool $collectQueueEntriesOnly If set, queue entries are only collected and not stored in the database
+     * @param CrawlRunMode $mode What the run does with the URLs
      * @param list<string> $processingInstructions If not empty, only URLs of these processing instructions are used
      * @param array<array-key, string> $configurationSelection If not empty, only these configuration keys are used
      * @param int|null $setId The set id of the queue entries, a new one if null
@@ -71,9 +64,7 @@ final class CrawlRun
     public function __construct(
         public readonly int $scheduledTime,
         public readonly int $requestsPerMinute,
-        public readonly bool $submitUrls = false,
-        public readonly bool $collectDownloadUrls = false,
-        public readonly bool $collectQueueEntriesOnly = false,
+        public readonly CrawlRunMode $mode = CrawlRunMode::ListUrls,
         public readonly array $processingInstructions = [],
         public readonly array $configurationSelection = [],
         ?int $setId = null,
@@ -156,29 +147,13 @@ final class CrawlRun
         return $this->downloadUrls;
     }
 
-    /**
-     * @param string $entry A URL with its scheduled time, fx. "[14-11-26 12:00] https://example.com/"
-     */
-    public function addUrlListEntry(string $entry): void
-    {
-        $this->urlList[] = $entry;
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function getUrlList(): array
-    {
-        return $this->urlList;
-    }
-
     public function addQueueEntry(QueueEntry $queueEntry): void
     {
         $this->queueEntries[] = $queueEntry;
     }
 
     /**
-     * The queue entries collected when $collectQueueEntriesOnly is set
+     * The queue entries collected in the mode CrawlRunMode::CollectQueueEntries
      *
      * @return list<QueueEntry>
      */

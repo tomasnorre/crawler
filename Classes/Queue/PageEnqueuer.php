@@ -57,7 +57,12 @@ class PageEnqueuer
         $configurations = $this->pageConfigurationResolver->getConfigurationsForPageRow($pageRow);
         // No processing instructions are selected, so the URLs of all configurations are added,
         // each with the processing instructions of its configuration
-        $run = new CrawlRun($scheduledTime, self::REQUESTS_PER_MINUTE, submitUrls: true, setId: $this->setId);
+        $run = new CrawlRun(
+            $scheduledTime,
+            self::REQUESTS_PER_MINUTE,
+            mode: CrawlRunMode::AddToQueue,
+            setId: $this->setId
+        );
 
         foreach ($configurations as $configuration) {
             $this->queueEntryWriter->addUrlsOfConfiguration($configuration, $pageRow, $run);

@@ -32,7 +32,6 @@ use AOE\Crawler\Value\UrlListEntry;
 use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\UriInterface;
-use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -117,7 +116,7 @@ final class QueueEntryWriter
     }
 
     /**
-     * Adds the URL to the queue or collects it for download, depending on the options of the run
+     * Adds the URL to the queue or collects it, depending on the mode of the run
      *
      * @param array<string, mixed> $subConfiguration
      */
@@ -130,9 +129,12 @@ final class QueueEntryWriter
         bool $skipInnerCheck
     ): UrlListEntry {
         $scheduledTime = $run->getScheduledTimeOfNextUrl();
-        $run->addUrlListEntry('[' . BackendUtility::datetime($scheduledTime) . '] ' . $url);
 
-        if ($run->submitUrls) {
+        if ($run->mode === CrawlRunMode::CollectDownloadUrls) {
+            $run->addDownloadUrl($url);
+        }
+
+        if ($run->mode->isCreatingQueueEntries()) {
             $added = $this->addUrl(
                 $run,
                 $pageId,
@@ -143,11 +145,9 @@ final class QueueEntryWriter
                 $skipInnerCheck
             );
             // Collected queue entries are never stored, so addUrl() returns false for them as well
-            if ($added === false && !$run->collectQueueEntriesOnly) {
+            if ($added === false && $run->mode === CrawlRunMode::AddToQueue) {
                 return UrlListEntry::alreadyInQueue($url, $scheduledTime);
             }
-        } elseif ($run->collectDownloadUrls) {
-            $run->addDownloadUrl($url);
         }
         return UrlListEntry::scheduled($url, $scheduledTime);
     }
@@ -183,7 +183,7 @@ final class QueueEntryWriter
             configuration: (string) $subCfg['key'],
         );
 
-        if ($run->collectQueueEntriesOnly) {
+        if ($run->mode === CrawlRunMode::CollectQueueEntries) {
             // the entries will only be registered and not stored to the database
             $run->addQueueEntry($queueEntry);
         } else {

@@ -24,6 +24,7 @@ use AOE\Crawler\Configuration\ExtensionSettings;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\AfterUrlAddedToQueueEvent;
 use AOE\Crawler\Queue\CrawlRun;
+use AOE\Crawler\Queue\CrawlRunMode;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Queue\QueueEntryWriter;
@@ -119,7 +120,7 @@ class QueueEntryWriterTest extends UnitTestCase
     #[Test]
     public function addUrlsOfConfigurationCollectsDownloadUrlsAndSkipsUrlsAlreadyHandledInTheRun(): void
     {
-        $run = new CrawlRun(1_000_000, 30, collectDownloadUrls: true);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::CollectDownloadUrls);
         $subject = $this->createSubjectForAddUrlsOfConfiguration();
         $configuration = $this->getConfiguration(['L=0', 'L=1']);
 
@@ -135,7 +136,6 @@ class QueueEntryWriterTest extends UnitTestCase
             'https://example.com/?L=1' => 'https://example.com/?L=1',
         ], $run->getDownloadUrls());
         self::assertSame(2, $run->countHandledUrls());
-        self::assertCount(2, $run->getUrlList());
         self::assertEquals([
             UrlListEntry::scheduled('https://example.com/?L=0', self::SCHEDULED_MINUTE),
             UrlListEntry::scheduled('https://example.com/?L=1', self::SCHEDULED_MINUTE),
@@ -151,7 +151,7 @@ class QueueEntryWriterTest extends UnitTestCase
     {
         $run = new CrawlRun(1_000_050, 1);
 
-        $this->createSubjectForAddUrlsOfConfiguration()->addUrlsOfConfiguration(
+        $urls = $this->createSubjectForAddUrlsOfConfiguration()->addUrlsOfConfiguration(
             $this->getConfiguration(['L=0', 'L=1']),
             [
                 'uid' => 5,
@@ -159,17 +159,19 @@ class QueueEntryWriterTest extends UnitTestCase
             $run
         );
 
-        self::assertSame([
-            '[' . date('Y-m-d H:i', 1_000_020) . '] https://example.com/?L=0',
-            '[' . date('Y-m-d H:i', 1_000_080) . '] https://example.com/?L=1',
-        ], $run->getUrlList());
+        self::assertEquals([
+            UrlListEntry::scheduled('https://example.com/?L=0', 1_000_020),
+            UrlListEntry::scheduled('https://example.com/?L=1', 1_000_080),
+        ], $urls);
         self::assertSame([], $run->getDownloadUrls());
     }
 
     #[Test]
     public function addUrlsOfConfigurationSkipsUrlsOfOtherProcessingInstructions(): void
     {
-        $run = new CrawlRun(1_000_000, 30, collectDownloadUrls: true, processingInstructions: ['tx_other']);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::CollectDownloadUrls, processingInstructions: [
+            'tx_other',
+        ]);
 
         $urls = $this->createSubjectForAddUrlsOfConfiguration()->addUrlsOfConfiguration(
             $this->getConfiguration(['L=0'], 'tx_indexedsearch_reindex'),
@@ -225,7 +227,7 @@ class QueueEntryWriterTest extends UnitTestCase
     #[Test]
     public function addUrlsOfConfigurationSkipsQueryParametersWithoutUrl(): void
     {
-        $run = new CrawlRun(1_000_000, 30, collectDownloadUrls: true);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::CollectDownloadUrls);
 
         $urls = $this->createSubjectForAddUrlsOfConfiguration()->addUrlsOfConfiguration(
             $this->getConfiguration(['none', 'L=1']),
@@ -259,7 +261,7 @@ class QueueEntryWriterTest extends UnitTestCase
                 return new Uri(($baseUrl ?? 'https://example.com/') . '?force_ssl=' . $forceSsl);
             });
         $subject = $this->createSubjectForAddUrlsOfConfiguration($pageUrlBuilder);
-        $run = new CrawlRun(1_000_000, 30, collectDownloadUrls: true);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::CollectDownloadUrls);
 
         $subject->addUrlsOfConfiguration($this->getConfiguration(['L=0']), [
             'uid' => 5,
@@ -280,7 +282,7 @@ class QueueEntryWriterTest extends UnitTestCase
     #[Test]
     public function addUrlsOfConfigurationReturnsNoUrlsIfConfigurationHasNoUrls(): void
     {
-        $run = new CrawlRun(1_000_000, 30, collectDownloadUrls: true);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::CollectDownloadUrls);
 
         $urls = $this->createSubjectForAddUrlsOfConfiguration()->addUrlsOfConfiguration([
             'subCfg' => [
@@ -315,7 +317,7 @@ class QueueEntryWriterTest extends UnitTestCase
                 return true;
             }))
             ->willReturn(12);
-        $run = new CrawlRun(1_000_000, 30, submitUrls: true, setId: 99);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::AddToQueue, setId: 99);
 
         $urls = $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository)
             ->addUrlsOfConfiguration($configuration, [
@@ -337,7 +339,7 @@ class QueueEntryWriterTest extends UnitTestCase
             ],
         ]);
         $queueRepository->expects(self::never())->method('add');
-        $run = new CrawlRun(1_000_000, 30, submitUrls: true);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::AddToQueue);
 
         $urls = $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository)
             ->addUrlsOfConfiguration($this->getConfiguration(['L=0']), [
@@ -353,7 +355,7 @@ class QueueEntryWriterTest extends UnitTestCase
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->method('hasPendingQueueEntriesForPage')->willReturn(true);
         $queueRepository->expects(self::never())->method('add');
-        $run = new CrawlRun(1_000_000, 30, submitUrls: true, collectQueueEntriesOnly: true);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::CollectQueueEntries);
 
         $urls = $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository)
             ->addUrlsOfConfiguration($this->getConfiguration(['L=0']), [
@@ -371,7 +373,7 @@ class QueueEntryWriterTest extends UnitTestCase
         $queueRepository->method('hasPendingQueueEntriesForPage')->willReturn(false);
         $queueRepository->expects(self::never())->method('findPendingDuplicateQueueIds');
         $queueRepository->expects(self::exactly(2))->method('add')->willReturn(1);
-        $run = new CrawlRun(1_000_000, 30, submitUrls: true);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::AddToQueue);
 
         $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository)
             ->addUrlsOfConfiguration($this->getConfiguration(['L=0', 'L=1']), [
@@ -503,7 +505,7 @@ class QueueEntryWriterTest extends UnitTestCase
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->expects(self::never())->method('findPendingDuplicateQueueIds');
         $queueRepository->expects(self::never())->method('add');
-        $run = new CrawlRun(1_000_000, 30, collectQueueEntriesOnly: true, setId: 99);
+        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::CollectQueueEntries, setId: 99);
 
         $added = $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository)
             ->addUrl($run, 5, 'https://example.com/', [

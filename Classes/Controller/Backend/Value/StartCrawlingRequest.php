@@ -19,6 +19,7 @@ namespace AOE\Crawler\Controller\Backend\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Queue\CrawlRunMode;
 use AOE\Crawler\Value\TypedArray;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -63,6 +64,20 @@ final readonly class StartCrawlingRequest
     public function isConfigurationSelected(): bool
     {
         return count($this->configurationSelection) > 1 || !empty($this->configurationSelection[0]);
+    }
+
+    /**
+     * What the crawl run does with the URLs. Crawling wins if both crawling and a download are requested.
+     */
+    public function getCrawlRunMode(): CrawlRunMode
+    {
+        if ($this->isCrawlRequested) {
+            return CrawlRunMode::AddToQueue;
+        }
+        if ($this->isDownloadRequested) {
+            return CrawlRunMode::CollectDownloadUrls;
+        }
+        return CrawlRunMode::ListUrls;
     }
 
     /**

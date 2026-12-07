@@ -20,6 +20,7 @@ namespace AOE\Crawler\Tests\Unit\Controller\Backend\Value;
  */
 
 use AOE\Crawler\Controller\Backend\Value\StartCrawlingRequest;
+use AOE\Crawler\Queue\CrawlRunMode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -101,5 +102,28 @@ final class StartCrawlingRequestTest extends UnitTestCase
         yield 'One configuration selected' => [['default'], true];
         yield 'Two configurations selected' => [['default', 'news'], true];
         yield 'An empty value and a configuration selected' => [['', 'default'], true];
+    }
+
+    #[DataProvider('crawlRunModeDataProvider')]
+    #[Test]
+    public function getCrawlRunModeAddsToTheQueueBeforeADownload(
+        bool $isCrawlRequested,
+        bool $isDownloadRequested,
+        CrawlRunMode $expected
+    ): void {
+        $startCrawlingRequest = new StartCrawlingRequest(
+            isCrawlRequested: $isCrawlRequested,
+            isDownloadRequested: $isDownloadRequested,
+        );
+
+        self::assertSame($expected, $startCrawlingRequest->getCrawlRunMode());
+    }
+
+    public static function crawlRunModeDataProvider(): iterable
+    {
+        yield 'Neither crawling nor a download' => [false, false, CrawlRunMode::ListUrls];
+        yield 'Crawling' => [true, false, CrawlRunMode::AddToQueue];
+        yield 'A download' => [false, true, CrawlRunMode::CollectDownloadUrls];
+        yield 'Crawling and a download' => [true, true, CrawlRunMode::AddToQueue];
     }
 }
