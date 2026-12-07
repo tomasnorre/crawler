@@ -31,6 +31,7 @@ use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\QueueRow;
+use AOE\Crawler\Value\UrlListEntry;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
@@ -273,11 +274,13 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
     }
 
     /**
-     * The URL list QueueEntryWriter::compileUrlList() returns for the URL of a configuration, scheduled to 0
+     * The URL list QueueEntryWriter->addUrlsOfConfiguration() returns for the URL of a configuration, scheduled to 0
+     *
+     * @return list<UrlListEntry>
      */
-    private function getUrls(string $configurationKey): string
+    private function getUrls(string $configurationKey): array
     {
-        return '[' . date('Y-m-d H:i', 0) . '] https://example.com/?config=' . $configurationKey;
+        return [UrlListEntry::scheduled('https://example.com/?config=' . $configurationKey, 0)];
     }
 
     private function getConfiguration(

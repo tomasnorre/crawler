@@ -28,6 +28,7 @@ namespace AOE\Crawler\Value;
 final readonly class QueueRow
 {
     /**
+     * @param list<UrlListEntry> $urls
      * @param list<string> $options
      */
     public function __construct(
@@ -37,7 +38,7 @@ final readonly class QueueRow
         public string $configurationKey = '',
         public string $parameterConfig = '',
         public string $valuesExpanded = '',
-        public string $urls = '',
+        public array $urls = [],
         public array $options = [],
         public string $parameters = '',
     ) {

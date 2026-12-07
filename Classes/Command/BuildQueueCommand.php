@@ -26,13 +26,16 @@ use AOE\Crawler\Event\InvokeQueueChangeEvent;
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Value\QueueRow;
+use AOE\Crawler\Value\UrlListEntry;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -185,14 +188,35 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
     private function outputUrls(array $queueRows, OutputInterface $output): void
     {
         foreach ($queueRows as $row) {
-            if (empty($row->message)) {
-                $output->writeln('<info>' . $row->urls . '</info>');
-            } else {
+            if ($row->message !== '') {
                 $output->writeln(
                     '<comment>Page "' . $row->pageTitle . '" is not added to queue' . $row->message . '</comment>'
                 );
+                continue;
+            }
+            foreach ($row->urls as $urlListEntry) {
+                $output->writeln(
+                    '<info>' . OutputFormatter::escape($this->formatUrlListEntry($urlListEntry)) . '</info>'
+                );
             }
         }
+    }
+
+    /**
+     * The URL with its scheduled time, fx. "[27-11-26 10:00] https://example.com/".
+     * A URL that is already in the run is listed without time, as it is not added again.
+     */
+    private function formatUrlListEntry(UrlListEntry $urlListEntry): string
+    {
+        if ($urlListEntry->isAlreadyInRun()) {
+            return $urlListEntry->url;
+        }
+
+        $line = '[' . BackendUtility::datetime((int) $urlListEntry->scheduledTime) . '] ' . $urlListEntry->url;
+        if ($urlListEntry->isAlreadyInQueue()) {
+            $line .= ' (URL already existed)';
+        }
+        return $line;
     }
 
     /**

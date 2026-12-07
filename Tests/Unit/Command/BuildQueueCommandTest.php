@@ -39,6 +39,7 @@ use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueRow;
+use AOE\Crawler\Value\UrlListEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -466,6 +467,33 @@ final class BuildQueueCommandTest extends UnitTestCase
     }
 
     #[Test]
+    public function listModeWritesEachUrlOnItsOwnLineWithoutHtml(): void
+    {
+        $this->treePages = [$this->getTreePage(2)];
+        $configuration = $this->getConfiguration('default');
+        $configuration['URLs'] = ['L=0', 'L=1&type=2'];
+        $this->pageConfigurations = [
+            2 => [
+                'default' => $configuration,
+            ],
+        ];
+
+        $commandTester = $this->createCommandTester();
+        $this->execute($commandTester, [
+            'page' => (string) self::ROOT_PAGE_ID,
+            'conf' => '',
+            '--mode' => 'list',
+            '--depth' => '1',
+        ]);
+
+        self::assertStringEndsWith(
+            $this->format('<info>[2026-11-27 10:00] https://example.com/2?L=0</info>') . PHP_EOL
+            . $this->format('<info>[2026-11-27 10:00] https://example.com/2?L=1&type=2</info>') . PHP_EOL,
+            $commandTester->getDisplay()
+        );
+    }
+
+    #[Test]
     #[DataProvider('configurationSelectionDataProvider')]
     public function onlySelectedConfigurationsAreUsed(string $conf, array $expectedUrls): void
     {
@@ -535,7 +563,7 @@ final class BuildQueueCommandTest extends UnitTestCase
     public function requestsPerMinuteDefaultsToThirtyAndIsAtMostOneThousand(
         string $number,
         int $numberOfUrls,
-        string $expectedLastUrls
+        array $expectedLastUrls
     ): void {
         // The URLs are scheduled 60 / requests per minute seconds apart, rounded to full seconds.
         // The last URL is the first one of the next minute.
@@ -561,7 +589,8 @@ final class BuildQueueCommandTest extends UnitTestCase
         ]);
 
         self::assertStringEndsWith(
-            $this->format('<info>' . $expectedLastUrls . '</info>') . PHP_EOL,
+            $this->format('<info>' . $expectedLastUrls[0] . '</info>') . PHP_EOL
+            . $this->format('<info>' . $expectedLastUrls[1] . '</info>') . PHP_EOL,
             $commandTester->getDisplay()
         );
     }
@@ -571,13 +600,67 @@ final class BuildQueueCommandTest extends UnitTestCase
         yield 'default of 30 per minute' => [
             '0',
             31,
-            '[2026-11-27 10:00] https://example.com/2?index=30<br>[2026-11-27 10:01] https://example.com/2?index=31',
+            ['[2026-11-27 10:00] https://example.com/2?index=30', '[2026-11-27 10:01] https://example.com/2?index=31'],
         ];
         yield 'at most 1000 per minute' => [
             '5000',
             993,
-            '[2026-11-27 10:00] https://example.com/2?index=992<br>[2026-11-27 10:01] https://example.com/2?index=993',
+            [
+                '[2026-11-27 10:00] https://example.com/2?index=992',
+                '[2026-11-27 10:01] https://example.com/2?index=993',
+            ],
         ];
+    }
+
+    #[Test]
+    public function outputUrlsWritesTheScheduledTimeOnlyForUrlsThatAreNotYetInTheRun(): void
+    {
+        $scheduledTime = (new \DateTimeImmutable('2026-11-27 10:00'))->getTimestamp();
+        $queueRow = new QueueRow(urls: [
+            UrlListEntry::scheduled('https://example.com/?L=0', $scheduledTime),
+            UrlListEntry::alreadyInQueue('https://example.com/?L=1', $scheduledTime),
+            UrlListEntry::alreadyInRun('https://example.com/?L=2'),
+        ]);
+        $output = new MessageRecordingOutput(decorated: true);
+
+        (new \ReflectionMethod(BuildQueueCommand::class, 'outputUrls'))
+            ->invoke($this->createCommand(), [$queueRow], $output);
+
+        self::assertSame([
+            '<info>[2026-11-27 10:00] https://example.com/?L=0</info>',
+            '<info>[2026-11-27 10:00] https://example.com/?L=1 (URL already existed)</info>',
+            '<info>https://example.com/?L=2</info>',
+        ], $output->lines);
+    }
+
+    #[Test]
+    public function outputUrlsEscapesTagsInUrls(): void
+    {
+        $queueRow = new QueueRow(urls: [UrlListEntry::alreadyInRun('https://example.com/?a=<info>')]);
+        $output = new MessageRecordingOutput(decorated: true);
+
+        (new \ReflectionMethod(BuildQueueCommand::class, 'outputUrls'))
+            ->invoke($this->createCommand(), [$queueRow], $output);
+
+        self::assertSame(['<info>https://example.com/?a=\\<info\\></info>'], $output->lines);
+    }
+
+    #[Test]
+    public function outputUrlsWritesThePagesAfterAPageThatIsNotAdded(): void
+    {
+        $queueRows = [
+            new QueueRow(pageTitle: 'Hidden page', message: ' (Because page is hidden)'),
+            new QueueRow(urls: [UrlListEntry::alreadyInRun('https://example.com/')]),
+        ];
+        $output = new MessageRecordingOutput(decorated: true);
+
+        (new \ReflectionMethod(BuildQueueCommand::class, 'outputUrls'))
+            ->invoke($this->createCommand(), $queueRows, $output);
+
+        self::assertSame([
+            '<comment>Page "Hidden page" is not added to queue (Because page is hidden)</comment>',
+            '<info>https://example.com/</info>',
+        ], $output->lines);
     }
 
     #[Test]

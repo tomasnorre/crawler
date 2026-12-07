@@ -25,6 +25,7 @@ use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
 use AOE\Crawler\Tests\Functional\LanguageServiceTestTrait;
 use AOE\Crawler\Value\QueueRow;
+use AOE\Crawler\Value\UrlListEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
@@ -99,10 +100,9 @@ final class PageTreeUrlCollectorTest extends FunctionalTestCase
                 ['Mount point with overlay', 'https://acme.com/mount-point-overlay/'],
             ],
             array_map(
-                // Strip the scheduled time "[1970-01-01 00:00] " from the URL
                 static fn (QueueRow $row): array => [
                     $row->pageTitle,
-                    (string) preg_replace('/^\\[[^]]+\\] /', '', $row->urls),
+                    implode(', ', array_map(static fn (UrlListEntry $entry): string => $entry->url, $row->urls)),
                 ],
                 $rows
             )

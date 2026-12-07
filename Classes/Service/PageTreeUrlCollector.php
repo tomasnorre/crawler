@@ -237,7 +237,7 @@ final class PageTreeUrlCollector
             configurationKey: $configurationKey,
             parameterConfig: $this->renderParameterConfig($configuration['paramParsed'] ?? []),
             valuesExpanded: $this->renderExpandedParameters($configuration['paramExpanded']),
-            urls: $this->queueEntryWriter->compileUrlList($configuration, $pageRow, $run),
+            urls: $this->queueEntryWriter->addUrlsOfConfiguration($configuration, $pageRow, $run),
             options: $this->getQueueRowOptions($configuration['subCfg']),
             parameters: DebugUtility::viewArray($configuration['subCfg']['procInstrParams.'] ?? []),
         );

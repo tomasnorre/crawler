@@ -60,6 +60,7 @@
 * `AOE\Crawler\QueueExecutor` is now `AOE\Crawler\Queue\QueueExecutor`
 * `QueueExecutor->executeQueueItem()` is now `QueueExecutor->executeQueueEntry()`
 * `AOE\Crawler\Value\QueueRow` is `final` and `readonly`, all its values are set in the constructor with named arguments
+* `QueueRow->urls` is a list of `AOE\Crawler\Value\UrlListEntry` instead of an HTML string
 * `QueueEntryWriter` requires the `PageUrlBuilder` instead of the `UrlService` in its constructor
 * Integer arguments and options of `crawler:buildQueue` and `crawler:flushQueue`, and integer values of backend module requests, must be numeric, otherwise their default is used, fx. `12abc` is no longer read as `12`
 * `BackendModuleUrlBuilder->buildMenuUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error
@@ -137,6 +138,7 @@
 * Export every log entry in the crawler log CSV
 * Build the page tree of excluded pages only once per page and depth, the cache was never filled
 * Keep the selected set in the crawler log when changing a filter, the set id was never read from the request
+* Show each URL of a configuration on its own line in Start Crawling and in `crawler:buildQueue`, the URL list was shown with its HTML tags and an escaped `&` as `&amp;`
 * `crawler:buildQueue --mode exec` no longer lists every URL with "(URL already existed)"
 * List `crawler:buildQueue` and `crawler:flushQueue` in `typo3 list`, they were registered a second time as aliases of themselves
 * Install the DDEV devbox again, it upgrades PHP to the latest patch version from deb.sury.org, `roave/security-advisories` blocked the install on the outdated PHP of the DDEV image

@@ -20,6 +20,7 @@ namespace AOE\Crawler\Tests\Unit\Value;
  */
 
 use AOE\Crawler\Value\QueueRow;
+use AOE\Crawler\Value\UrlListEntry;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Value\QueueRow::class)]
@@ -44,7 +45,7 @@ class QueueRowTest extends UnitTestCase
             configurationKey: 'default',
             parameterConfig: 'parameter config',
             valuesExpanded: 'values expanded',
-            urls: 'https://www.example.com',
+            urls: [UrlListEntry::alreadyInRun('https://www.example.com')],
             options: ['User Groups: 1'],
             parameters: 'parameters',
         );
@@ -55,7 +56,7 @@ class QueueRowTest extends UnitTestCase
         self::assertSame('default', $queueRow->configurationKey);
         self::assertSame('parameter config', $queueRow->parameterConfig);
         self::assertSame('values expanded', $queueRow->valuesExpanded);
-        self::assertSame('https://www.example.com', $queueRow->urls);
+        self::assertEquals([UrlListEntry::alreadyInRun('https://www.example.com')], $queueRow->urls);
         self::assertSame(['User Groups: 1'], $queueRow->options);
         self::assertSame('parameters', $queueRow->parameters);
     }
