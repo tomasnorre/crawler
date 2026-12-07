@@ -53,10 +53,10 @@ class BackendModuleLogService
      * @throws RouteNotFoundException
      *
      * @return array{0: non-empty-list<array<string, mixed>>, 1: list<array<string, mixed>>}
-     * @param list<QueueEntry> $logEntriesOfPage
+     * @param list<QueueEntry> $logEntriesForPage
      */
     public function addRows(
-        array $logEntriesOfPage,
+        array $logEntriesForPage,
         int $setId,
         string $titleString,
         bool $showResultLog,
@@ -65,7 +65,7 @@ class BackendModuleLogService
     ): array {
         $contentArray = $this->configureContentArray($showResultLog, $showFeVars);
 
-        if ($logEntriesOfPage === []) {
+        if ($logEntriesForPage === []) {
             $contentArray['title'] = $titleString;
             $contentArray['noEntries'] = $this->getLanguageService()->sL('crawler.messages:labels.noentries');
             return [[$contentArray], []];
@@ -74,10 +74,10 @@ class BackendModuleLogService
         $refreshIcon = $this->iconFactory->getIcon('actions-system-refresh', IconSize::SMALL);
         $resultArray = [];
         $csvExport = [];
-        foreach ($logEntriesOfPage as $index => $logEntry) {
+        foreach ($logEntriesForPage as $index => $logEntry) {
             // Only the first row carries the page title, spanning all rows of the page
             $contentArray['title'] = $index === 0 ? $titleString : '';
-            $contentArray['titleRowSpan'] = $index === 0 ? count($logEntriesOfPage) : 1;
+            $contentArray['titleRowSpan'] = $index === 0 ? count($logEntriesForPage) : 1;
 
             $contentArray = $this->buildRow(
                 $logEntry,

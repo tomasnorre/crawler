@@ -68,7 +68,7 @@ class QueueRepositoryTest extends FunctionalTestCase
             'configuration' => 'FirstConfiguration',
         ]);
 
-        $queueEntry = $this->subject->getQueueEntriesByQid($queueId, false);
+        $queueEntry = $this->subject->findPendingQueueEntry($queueId);
         self::assertSame($queueId, $queueEntry?->qid);
         self::assertSame(99, $queueEntry->pageId);
         self::assertSame('FirstConfiguration', $queueEntry->configuration);
@@ -82,33 +82,41 @@ class QueueRepositoryTest extends FunctionalTestCase
             'result_data' => 'result',
         ]);
 
-        $queueEntry = $this->subject->getQueueEntriesByQid(1004, true);
+        $queueEntry = $this->subject->findQueueEntry(1004);
         self::assertSame(123, $queueEntry?->execTime);
         self::assertSame('result', $queueEntry->resultData);
     }
 
     #[Test]
-    public function getQueueEntriesByQidReturnsCrawledEntryOnlyIfForced(): void
+    public function findPendingQueueEntryReturnsOnlyEntriesThatAreNotCrawledYet(): void
     {
         // qid 1001 has an exec_time, so it is already crawled
-        self::assertNull($this->subject->getQueueEntriesByQid(1001, false));
-        self::assertSame(1001, $this->subject->getQueueEntriesByQid(1001, true)?->qid);
+        self::assertNull($this->subject->findPendingQueueEntry(1001));
+        self::assertSame(1001, $this->subject->findQueueEntry(1001)?->qid);
         // qid 1004 is not crawled yet
-        self::assertSame(1004, $this->subject->getQueueEntriesByQid(1004, false)?->qid);
+        self::assertSame(1004, $this->subject->findPendingQueueEntry(1004)?->qid);
+        self::assertSame(1004, $this->subject->findQueueEntry(1004)?->qid);
+    }
+
+    #[Test]
+    public function findQueueEntryReturnsNullForUnknownQueueId(): void
+    {
+        self::assertNull($this->subject->findQueueEntry(999999));
+        self::assertNull($this->subject->findPendingQueueEntry(999999));
     }
 
     #[DataProvider('isPageInQueueDataProvider')]
     #[Test]
     public function isPageInQueue(
-        int $uid,
-        bool $unprocessed_only,
-        bool $timed_only,
-        int $timestamp,
+        int $pageUid,
+        bool $pendingOnly,
+        bool $scheduledOnly,
+        int $scheduledTime,
         bool $expected
     ): void {
         self::assertSame(
             $expected,
-            $this->subject->isPageInQueue($uid, $unprocessed_only, $timed_only, $timestamp)
+            $this->subject->isPageInQueue($pageUid, $pendingOnly, $scheduledOnly, $scheduledTime)
         );
     }
 
@@ -152,29 +160,24 @@ class QueueRepositoryTest extends FunctionalTestCase
         $this->subject->cleanUpOldQueueEntries();
     }
 
-    #[DataProvider('noUnprocessedQueueEntriesForPageWithConfigurationHashExistDataProvider')]
-    public function noUnprocessedQueueEntriesForPageWithConfigurationHashExist(
-        int $uid,
-        string $configurationHash,
-        bool $expected
-    ): void {
-        self::assertSame(
-            $expected,
-            $this->subject->noUnprocessedQueueEntriesForPageWithConfigurationHashExist($uid, $configurationHash)
-        );
+    #[DataProvider('hasPendingQueueEntriesForPageDataProvider')]
+    #[Test]
+    public function hasPendingQueueEntriesForPage(int $pageUid, string $configurationHash, bool $expected): void
+    {
+        self::assertSame($expected, $this->subject->hasPendingQueueEntriesForPage($pageUid, $configurationHash));
     }
 
-    #[DataProvider('getQueueEntriesForPageIdDataProvider')]
+    #[DataProvider('findQueueEntriesForPageDataProvider')]
     #[Test]
-    public function getQueueEntriesForPageId(
-        int $id,
+    public function findQueueEntriesForPage(
+        int $pageUid,
         int $itemsPerPage,
         QueueFilter $queueFilter,
         array $expected
     ): void {
         self::assertEquals($expected, array_map(
             static fn (QueueEntry $queueEntry): array => $queueEntry->toRow(),
-            $this->subject->getQueueEntriesForPageId($id, $itemsPerPage, $queueFilter)
+            $this->subject->findQueueEntriesForPage($pageUid, $itemsPerPage, $queueFilter)
         ));
     }
 
@@ -204,9 +207,9 @@ class QueueRepositoryTest extends FunctionalTestCase
         ];
     }
 
-    #[DataProvider('getDuplicateQueueItemsIfExistsDataProvider')]
+    #[DataProvider('findPendingDuplicateQueueIdsDataProvider')]
     #[Test]
-    public function getDuplicateQueueItemsIfExists(
+    public function findPendingDuplicateQueueIds(
         bool $enableTimeslot,
         int $timestamp,
         int $currentTime,
@@ -214,7 +217,7 @@ class QueueRepositoryTest extends FunctionalTestCase
         string $parametersHash,
         array $expected
     ): void {
-        $actual = $this->subject->getDuplicateQueueItemsIfExists(
+        $actual = $this->subject->findPendingDuplicateQueueIds(
             $enableTimeslot,
             $timestamp,
             $currentTime,
@@ -222,12 +225,10 @@ class QueueRepositoryTest extends FunctionalTestCase
             $parametersHash
         );
 
-        foreach ($actual as $item) {
-            self::assertTrue(in_array($item, $expected));
-        }
+        self::assertEqualsCanonicalizing($expected, $actual);
     }
 
-    public static function getDuplicateQueueItemsIfExistsDataProvider(): iterable
+    public static function findPendingDuplicateQueueIdsDataProvider(): iterable
     {
         yield 'EnableTimeslot is true and timestamp is <= current' => [
             'enableTimeslot' => true,
@@ -273,65 +274,70 @@ class QueueRepositoryTest extends FunctionalTestCase
 
     public static function isPageInQueueDataProvider(): iterable
     {
-        yield 'Unprocessed Only' => [
-            'uid' => 10,
-            'unprocessed_only' => true,
-            'timed_only' => false,
-            'timestamp' => 0,
+        yield 'Pending only' => [
+            'pageUid' => 10,
+            'pendingOnly' => true,
+            'scheduledOnly' => false,
+            'scheduledTime' => 0,
             'expected' => true,
         ];
-        yield 'Timed Only' => [
-            'uid' => 16,
-            'unprocessed_only' => false,
-            'timed_only' => true,
-            'timestamp' => 0,
+        yield 'Scheduled only' => [
+            'pageUid' => 16,
+            'pendingOnly' => false,
+            'scheduledOnly' => true,
+            'scheduledTime' => 0,
             'expected' => true,
         ];
-        yield 'Timestamp Only' => [
-            'uid' => 17,
-            'unprocessed_only' => false,
-            'timed_only' => false,
-            'timestamp' => 4321,
+        yield 'Scheduled at a time' => [
+            'pageUid' => 17,
+            'pendingOnly' => false,
+            'scheduledOnly' => false,
+            'scheduledTime' => 4321,
             'expected' => true,
         ];
         yield 'Not existing page' => [
-            'uid' => 40000,
-            'unprocessed_only' => false,
-            'timed_only' => false,
-            'timestamp' => 0,
+            'pageUid' => 40000,
+            'pendingOnly' => false,
+            'scheduledOnly' => false,
+            'scheduledTime' => 0,
             'expected' => false,
         ];
     }
 
-    public static function noUnprocessedQueueEntriesForPageWithConfigurationHashExistDataProvider(): iterable
+    public static function hasPendingQueueEntriesForPageDataProvider(): iterable
     {
-        yield 'No record found, uid not present' => [
-            'uid' => 3000,
+        yield 'No record found, page not present' => [
+            'pageUid' => 3000,
             'configurationHash' => '7b6919e533f334550b6f19034dfd2f81',
-            'expected' => true,
+            'expected' => false,
         ];
         yield 'No record found, configurationHash not present' => [
-            'uid' => 2001,
+            'pageUid' => 2,
             'configurationHash' => 'invalidConfigurationHash',
+            'expected' => false,
+        ];
+        yield 'Record found - page and configurationHash are present' => [
+            'pageUid' => 2,
+            'configurationHash' => '7b6919e533f334550b6f19034dfd2f81',
             'expected' => true,
         ];
-        yield 'Record found - uid and configurationHash is present' => [
-            'uid' => 2001,
-            'configurationHash' => '7b6919e533f334550b6f19034dfd2f81',
+        yield 'Crawled record of the page and configurationHash is not pending' => [
+            'pageUid' => 1002,
+            'configurationHash' => '',
             'expected' => false,
         ];
     }
 
-    public static function getQueueEntriesForPageIdDataProvider(): iterable
+    public static function findQueueEntriesForPageDataProvider(): iterable
     {
         yield 'Do Flush' => [
-            'id' => 1002,
+            'pageUid' => 1002,
             'itemsPerPage' => 5,
             'queueFilter' => new QueueFilter('pending'),
             'expected' => [],
         ];
         yield 'Do Full Flush' => [
-            'id' => 1002,
+            'pageUid' => 1002,
             'itemsPerPage' => 5,
             'queueFilter' => new QueueFilter('finished'),
             'expected' => [[
@@ -348,7 +354,7 @@ class QueueRepositoryTest extends FunctionalTestCase
             ]],
         ];
         yield 'Check that doFullFlush do not flush if doFlush is not true' => [
-            'id' => 2,
+            'pageUid' => 2,
             'itemsPerPage' => 5,
             'queueFilter' => new QueueFilter(),
             'expected' => [[
@@ -365,7 +371,7 @@ class QueueRepositoryTest extends FunctionalTestCase
             ]],
         ];
         yield 'Get entries for page_id 2001' => [
-            'id' => 2,
+            'pageUid' => 2,
             'itemsPerPage' => 1,
             'queueFilter' => new QueueFilter(),
             'expected' => [[

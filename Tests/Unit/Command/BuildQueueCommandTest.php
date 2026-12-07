@@ -625,9 +625,8 @@ final class BuildQueueCommandTest extends UnitTestCase
                 $addedEntries[] = $queueEntry;
                 return 100 + count($addedEntries);
             });
-        $this->queueRepository->method('getQueueEntriesByQid')
-            ->willReturnCallback(static function (int $queueId, bool $force) use (&$addedEntries): QueueEntry {
-                self::assertFalse($force);
+        $this->queueRepository->method('findPendingQueueEntry')
+            ->willReturnCallback(static function (int $queueId) use (&$addedEntries): QueueEntry {
                 return QueueEntry::fromRow([
                     'qid' => $queueId,
                     ...$addedEntries[$queueId - 101],
@@ -850,7 +849,7 @@ final class BuildQueueCommandTest extends UnitTestCase
         $extensionConfigurationProvider->method('getExtensionSettings')->willReturn(
             new ExtensionSettings(enableTimeslot: true)
         );
-        $this->writerQueueRepository->method('getDuplicateQueueItemsIfExists')->willReturn([]);
+        $this->writerQueueRepository->method('findPendingDuplicateQueueIds')->willReturn([]);
 
         return new PageTreeUrlCollector(
             $this->createStub(PageRepository::class),

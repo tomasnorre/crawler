@@ -270,8 +270,8 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     {
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->expects(self::once())
-            ->method('getQueueEntriesByQid')
-            ->with($queueId, true)
+            ->method('findQueueEntry')
+            ->with($queueId)
             ->willReturn($queueEntry);
         return $queueRepository;
     }

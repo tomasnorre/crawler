@@ -64,7 +64,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
     #[Test]
     public function doesNothingIfQueueRecordIsNotFoundOrAlreadyCrawled(): void
     {
-        $this->queueRepository->method('getQueueEntriesByQid')->with(12, false)->willReturn(null);
+        $this->queueRepository->method('findPendingQueueEntry')->with(12)->willReturn(null);
         $this->queueExecutor->expects(self::never())->method('executeQueueItem');
         $this->queueRepository->expects(self::never())->method('update');
         $this->eventDispatcher->expects(self::never())->method('dispatch');
@@ -76,7 +76,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
     #[Test]
     public function doesNotCrawlQueueRecordOfPageExcludedFromCrawling(): void
     {
-        $this->queueRepository->method('getQueueEntriesByQid')->with(12, false)->willReturn(new QueueEntry(
+        $this->queueRepository->method('findPendingQueueEntry')->with(12)->willReturn(new QueueEntry(
             qid: 12,
             pageId: 7,
             parameters: '{"url":"https://example.com/"}',
@@ -97,7 +97,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
     public function crawlsQueueRecordOfPageNotExcludedFromCrawling(): void
     {
         $queueEntry = new QueueEntry(qid: 12, pageId: 7, parameters: '{"url":"https://example.com/"}');
-        $this->queueRepository->method('getQueueEntriesByQid')->with(12, false)->willReturn($queueEntry);
+        $this->queueRepository->method('findPendingQueueEntry')->with(12)->willReturn($queueEntry);
         $this->pageService->expects(self::once())->method('getExclusionReason')->with(7)->willReturn(false);
         $this->eventDispatcher->method('dispatch')->willReturnArgument(0);
         $result = CrawlResult::fromContent([]);
@@ -119,7 +119,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
             ],
         ]);
 
-        $this->queueRepository->method('getQueueEntriesByQid')->with(12, true)->willReturn($queueEntry);
+        $this->queueRepository->method('findQueueEntry')->with(12)->willReturn($queueEntry);
         // The record has no page_id, fx. a callback
         $this->pageService->expects(self::once())->method('getExclusionReason')->with(0)->willReturn(false);
         $this->eventDispatcher->expects(self::exactly(2))->method('dispatch')->willReturnCallback(

@@ -67,34 +67,45 @@ class QueueRepository implements LoggerAwareInterface
             ]);
     }
 
-    /**
-     * Returns the queue entry, if $force is false only if it has not been crawled yet.
-     */
-    public function getQueueEntriesByQid(int $queueId, bool $force): ?QueueEntry
+    public function findQueueEntry(int $queueId): ?QueueEntry
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
 
-        $queryBuilder
+        $row = $queryBuilder
             ->select('*')
             ->from(self::TABLE_NAME)
             ->where(
                 $queryBuilder->expr()->eq('qid', $queryBuilder->createNamedParameter($queueId, Connection::PARAM_INT))
-            );
-        if (!$force) {
-            $queryBuilder->andWhere($queryBuilder->expr()->eq('exec_time', 0));
-        }
-        $row = $queryBuilder->executeQuery()->fetchAssociative();
+            )
+            ->executeQuery()
+            ->fetchAssociative();
         return is_array($row) ? QueueEntry::fromRow($row) : null;
     }
 
     /**
+     * Returns the queue entry only if it is not crawled yet
+     */
+    public function findPendingQueueEntry(int $queueId): ?QueueEntry
+    {
+        $queueEntry = $this->findQueueEntry($queueId);
+        if (!$queueEntry instanceof QueueEntry || $queueEntry->execTime !== 0) {
+            return null;
+        }
+        return $queueEntry;
+    }
+
+    /**
      * Determines if a page is queued
+     *
+     * @param bool $pendingOnly Only entries that are not crawled yet
+     * @param bool $scheduledOnly Only entries with a scheduled time
+     * @param int $scheduledTime Only entries scheduled at this time, 0 for any time
      */
     public function isPageInQueue(
-        int $uid,
-        bool $unprocessed_only = true,
-        bool $timed_only = false,
-        int $timestamp = 0
+        int $pageUid,
+        bool $pendingOnly = true,
+        bool $scheduledOnly = false,
+        int $scheduledTime = 0
     ): bool {
         $isPageInQueue = false;
 
@@ -105,23 +116,23 @@ class QueueRepository implements LoggerAwareInterface
             ->where(
                 $queryBuilder->expr()->eq(
                     'page_id',
-                    $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)
+                    $queryBuilder->createNamedParameter($pageUid, Connection::PARAM_INT)
                 )
             );
 
-        if ($unprocessed_only) {
+        if ($pendingOnly) {
             $statement->andWhere($queryBuilder->expr()->eq('exec_time', 0));
         }
 
-        if ($timed_only) {
+        if ($scheduledOnly) {
             $statement->andWhere($queryBuilder->expr()->neq('scheduled', 0));
         }
 
-        if ($timestamp) {
+        if ($scheduledTime) {
             $statement->andWhere(
                 $queryBuilder->expr()->eq(
                     'scheduled',
-                    $queryBuilder->createNamedParameter($timestamp, Connection::PARAM_INT)
+                    $queryBuilder->createNamedParameter($scheduledTime, Connection::PARAM_INT)
                 )
             );
         }
@@ -164,22 +175,18 @@ class QueueRepository implements LoggerAwareInterface
     }
 
     /**
-     * This method is used to count if there are ANY unprocessed queue entries
-     * of a given page_id and the configuration which matches a given hash.
-     * If there is none, we can skip an inner detail check
+     * Whether the page has queue entries of the configuration that are not crawled yet. Without, adding URLs of the
+     * configuration needs no check for duplicates.
      */
-    public function noUnprocessedQueueEntriesForPageWithConfigurationHashExist(
-        int $uid,
-        string $configurationHash
-    ): bool {
+    public function hasPendingQueueEntriesForPage(int $pageUid, string $configurationHash): bool
+    {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $noUnprocessedQueueEntriesFound = true;
 
-        $result = $queryBuilder
+        $count = $queryBuilder
             ->count('*')
             ->from(self::TABLE_NAME)
             ->where(
-                $queryBuilder->expr()->eq('page_id', $uid),
+                $queryBuilder->expr()->eq('page_id', $pageUid),
                 $queryBuilder->expr()->eq(
                     'configuration_hash',
                     $queryBuilder->createNamedParameter($configurationHash)
@@ -189,11 +196,7 @@ class QueueRepository implements LoggerAwareInterface
             ->executeQuery()
             ->fetchOne();
 
-        if ($result) {
-            $noUnprocessedQueueEntriesFound = false;
-        }
-
-        return $noUnprocessedQueueEntriesFound;
+        return (int) $count > 0;
     }
 
     /**
@@ -211,16 +214,18 @@ class QueueRepository implements LoggerAwareInterface
     }
 
     /**
-     * @return list<mixed> the qids of the duplicate queue entries
+     * The queue ids of the entries that are not crawled yet and would crawl the same URL of the page at the same time
+     *
+     * @return list<int>
      */
-    public function getDuplicateQueueItemsIfExists(
+    public function findPendingDuplicateQueueIds(
         bool $enableTimeslot,
         int $timestamp,
         int $currentTime,
         int $pageId,
         string $parametersHash
     ): array {
-        $rows = [];
+        $queueIds = [];
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $queryBuilder
@@ -262,16 +267,16 @@ class QueueRepository implements LoggerAwareInterface
         $statement = $queryBuilder->executeQuery();
 
         while ($row = $statement->fetchAssociative()) {
-            $rows[] = $row['qid'];
+            $queueIds[] = (int) $row['qid'];
         }
 
-        return $rows;
+        return $queueIds;
     }
 
     /**
      * @return list<QueueEntry>
      */
-    public function getQueueEntriesForPageId(int $id, int $itemsPerPage, QueueFilter $queueFilter): array
+    public function findQueueEntriesForPage(int $pageUid, int $itemsPerPage, QueueFilter $queueFilter): array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
         $queryBuilder
@@ -279,7 +284,7 @@ class QueueRepository implements LoggerAwareInterface
             ->from(self::TABLE_NAME)
             ->where(
                 $queryBuilder->expr()->eq('page_id', $queryBuilder->createNamedParameter(
-                    $id,
+                    $pageUid,
                     Connection::PARAM_INT
                 ))
             )

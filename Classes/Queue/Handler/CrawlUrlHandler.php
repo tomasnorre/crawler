@@ -55,7 +55,10 @@ final readonly class CrawlUrlHandler
     public function __invoke(CrawlUrlMessage $message): ?CrawlResult
     {
         $queueId = $message->queueId;
-        $queueEntry = $this->queueRepository->getQueueEntriesByQid($queueId, $message->force);
+        // A forced message also crawls an entry again that is already crawled
+        $queueEntry = $message->force
+            ? $this->queueRepository->findQueueEntry($queueId)
+            : $this->queueRepository->findPendingQueueEntry($queueId);
         if (!$queueEntry instanceof QueueEntry) {
             return null;
         }

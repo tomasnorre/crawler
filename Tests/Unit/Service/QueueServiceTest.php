@@ -114,7 +114,7 @@ class QueueServiceTest extends UnitTestCase
             ]);
 
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->method('getDuplicateQueueItemsIfExists')->willReturn([]);
+        $queueRepository->method('findPendingDuplicateQueueIds')->willReturn([]);
         $queueRepository->expects(self::exactly($expectedEntries))->method('add')->willReturnCallback(
             static function (array $fieldArray) use (&$addedEntries): int {
                 $addedEntries[] = $fieldArray;

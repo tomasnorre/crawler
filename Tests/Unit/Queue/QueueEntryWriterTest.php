@@ -286,10 +286,10 @@ class QueueEntryWriterTest extends UnitTestCase
         $configuration = $this->getConfiguration(['L=0']);
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->expects(self::once())
-            ->method('noUnprocessedQueueEntriesForPageWithConfigurationHashExist')
+            ->method('hasPendingQueueEntriesForPage')
             ->with(5, $this->getConfigurationHash($configuration))
-            ->willReturn(false);
-        $queueRepository->expects(self::once())->method('getDuplicateQueueItemsIfExists')->willReturn([]);
+            ->willReturn(true);
+        $queueRepository->expects(self::once())->method('findPendingDuplicateQueueIds')->willReturn([]);
         $queueRepository->expects(self::once())->method('add')
             ->with(self::callback(static function (array $fieldArray) use ($configuration): bool {
                 self::assertSame(5, $fieldArray['page_id']);
@@ -316,8 +316,8 @@ class QueueEntryWriterTest extends UnitTestCase
     public function compileUrlListMarksUrlsThatAlreadyExistInTheQueue(): void
     {
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->method('noUnprocessedQueueEntriesForPageWithConfigurationHashExist')->willReturn(false);
-        $queueRepository->expects(self::once())->method('getDuplicateQueueItemsIfExists')->willReturn([
+        $queueRepository->method('hasPendingQueueEntriesForPage')->willReturn(true);
+        $queueRepository->expects(self::once())->method('findPendingDuplicateQueueIds')->willReturn([
             [
                 'qid' => 3,
             ],
@@ -337,7 +337,7 @@ class QueueEntryWriterTest extends UnitTestCase
     public function compileUrlListDoesNotMarkUrlsAsExistingIfQueueEntriesAreOnlyCollected(): void
     {
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->method('noUnprocessedQueueEntriesForPageWithConfigurationHashExist')->willReturn(false);
+        $queueRepository->method('hasPendingQueueEntriesForPage')->willReturn(true);
         $queueRepository->expects(self::never())->method('add');
         $run = new CrawlRun(1_000_000, 30, submitUrls: true, collectQueueEntriesOnly: true);
 
@@ -354,8 +354,8 @@ class QueueEntryWriterTest extends UnitTestCase
     public function compileUrlListSkipsDuplicateCheckIfNoUnprocessedEntriesOfTheConfigurationExist(): void
     {
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->method('noUnprocessedQueueEntriesForPageWithConfigurationHashExist')->willReturn(true);
-        $queueRepository->expects(self::never())->method('getDuplicateQueueItemsIfExists');
+        $queueRepository->method('hasPendingQueueEntriesForPage')->willReturn(false);
+        $queueRepository->expects(self::never())->method('findPendingDuplicateQueueIds');
         $queueRepository->expects(self::exactly(2))->method('add')->willReturn(1);
         $run = new CrawlRun(1_000_000, 30, submitUrls: true);
 
@@ -382,7 +382,7 @@ class QueueEntryWriterTest extends UnitTestCase
             'configuration' => 'default',
         ];
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->expects(self::once())->method('getDuplicateQueueItemsIfExists')
+        $queueRepository->expects(self::once())->method('findPendingDuplicateQueueIds')
             ->with(true, 1_000_060, 1_000_000, 5, md5($expectedParameters))
             ->willReturn([]);
         $queueRepository->expects(self::once())->method('add')->with($expectedFieldArray)->willReturn(17);
@@ -421,7 +421,7 @@ class QueueEntryWriterTest extends UnitTestCase
     {
         $expectedParameters = '{"url":"https:\/\/example.com\/","procInstructions":[""]}';
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->expects(self::once())->method('getDuplicateQueueItemsIfExists')
+        $queueRepository->expects(self::once())->method('findPendingDuplicateQueueIds')
             ->with(false, 1_000_000, 1_000_000, 5, md5($expectedParameters))
             ->willReturn([]);
         $queueRepository->expects(self::once())->method('add')->with(self::callback(
@@ -447,7 +447,7 @@ class QueueEntryWriterTest extends UnitTestCase
     public function addUrlDoesNotAddDuplicates(): void
     {
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->method('getDuplicateQueueItemsIfExists')->willReturn([
+        $queueRepository->method('findPendingDuplicateQueueIds')->willReturn([
             [
                 'qid' => 3,
             ],
@@ -472,7 +472,7 @@ class QueueEntryWriterTest extends UnitTestCase
     public function addUrlSkipsDuplicateCheckIfRequested(): void
     {
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->expects(self::never())->method('getDuplicateQueueItemsIfExists');
+        $queueRepository->expects(self::never())->method('findPendingDuplicateQueueIds');
         $queueRepository->expects(self::once())->method('add')->willReturn(19);
         $subject = $this->createSubjectForCompileUrlList(queueRepository: $queueRepository);
 
@@ -485,7 +485,7 @@ class QueueEntryWriterTest extends UnitTestCase
     public function addUrlOnlyCollectsQueueEntriesIfRequested(): void
     {
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->expects(self::never())->method('getDuplicateQueueItemsIfExists');
+        $queueRepository->expects(self::never())->method('findPendingDuplicateQueueIds');
         $queueRepository->expects(self::never())->method('add');
         $run = new CrawlRun(1_000_000, 30, collectQueueEntriesOnly: true, setId: 99);
 

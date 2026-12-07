@@ -58,7 +58,7 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
      * Each page of the page tree gets its log rows, the CSV rows of all pages are collected.
      */
     #[Test]
-    public function getLogEntriesOfPageTreeAddsTheLogRowsOfEachPage(): void
+    public function getLogEntriesForPageTreeAddsTheLogRowsOfEachPage(): void
     {
         $logRequest = new CrawlerLogRequest(
             pageUid: 5,
@@ -75,7 +75,7 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->expects(self::never())->method('flushQueue');
         $queueRepository->expects(self::exactly(3))
-            ->method('getQueueEntriesForPageId')
+            ->method('findQueueEntriesForPage')
             ->willReturnCallback(static function (int $pageUid, int $itemsPerPage, QueueFilter $queueFilter) use (
                 &$requestedPageUids
             ): array {
@@ -89,7 +89,7 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
         $backendModuleLogService->expects(self::exactly(3))
             ->method('addRows')
             ->willReturnCallback(static function (
-                array $logEntriesOfPage,
+                array $logEntriesForPage,
                 int $setId,
                 string $titleHtml,
                 bool $showResultLog,
@@ -110,7 +110,7 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
 
         $subject = $this->createSubject($queueRepository, $backendModuleLogService, 5);
 
-        [$logEntriesPerPage, $csvRows] = (new \ReflectionMethod($subject, 'getLogEntriesOfPageTree'))
+        [$logEntriesPerPage, $csvRows] = (new \ReflectionMethod($subject, 'getLogEntriesForPageTree'))
             ->invoke($subject, $logRequest);
 
         self::assertSame([5, 7, 8], $requestedPageUids);
@@ -139,17 +139,17 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function getLogEntriesOfPageTreeFlushesTheQueueFirstIfRequested(): void
+    public function getLogEntriesForPageTreeFlushesTheQueueFirstIfRequested(): void
     {
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->expects(self::once())->method('flushQueue')->with(new QueueFilter('pending'));
-        $queueRepository->method('getQueueEntriesForPageId')->willReturn([]);
+        $queueRepository->method('findQueueEntriesForPage')->willReturn([]);
         $backendModuleLogService = $this->createMock(BackendModuleLogService::class);
         $backendModuleLogService->method('addRows')->willReturn([[[]], []]);
 
         $subject = $this->createSubject($queueRepository, $backendModuleLogService, 5);
 
-        (new \ReflectionMethod($subject, 'getLogEntriesOfPageTree'))->invoke(
+        (new \ReflectionMethod($subject, 'getLogEntriesForPageTree'))->invoke(
             $subject,
             new CrawlerLogRequest(pageUid: 5, logDisplay: 'pending', isFlushRequested: true)
         );
