@@ -59,6 +59,7 @@
 * `DataHandlerHook` requires the `PageEnqueuer` instead of the `QueueService` in its constructor
 * `AOE\Crawler\QueueExecutor` is now `AOE\Crawler\Queue\QueueExecutor`
 * `QueueExecutor->executeQueueItem()` is now `QueueExecutor->executeQueueEntry()`
+* `AOE\Crawler\Value\QueueRow` is `final` and `readonly`, all its values are set in the constructor with named arguments
 * `QueueEntryWriter` requires the `PageUrlBuilder` instead of the `UrlService` in its constructor
 * Integer arguments and options of `crawler:buildQueue` and `crawler:flushQueue`, and integer values of backend module requests, must be numeric, otherwise their default is used, fx. `12abc` is no longer read as `12`
 * `BackendModuleUrlBuilder->buildMenuUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error
@@ -156,6 +157,14 @@
 * `DataHandlerHook->getQueueService()`
 * `DataHandlerHook->getPageRepository()`
 * `ConfigurationService->expandExcludeString()`, use `ExcludeStringExpander->expand()`
+* `QueueRow->setPageTitleHTML()`, use the constructor of `QueueRow`
+* `QueueRow->setMessage()`, use the constructor of `QueueRow`
+* `QueueRow->setConfigurationKey()`, use the constructor of `QueueRow`
+* `QueueRow->setParameterConfig()`, use the constructor of `QueueRow`
+* `QueueRow->setValuesExpanded()`, use the constructor of `QueueRow`
+* `QueueRow->setUrls()`, use the constructor of `QueueRow`
+* `QueueRow->setOptions()`, use the constructor of `QueueRow`
+* `QueueRow->setParameters()`, use the constructor of `QueueRow`
 * !!! `AOE\Crawler\Service\BackendModuleScriptUrlService`, use `AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder`
 * Table `tx_crawler_process` and columns `process_id`, `process_id_completed`, `process_scheduled` of `tx_crawler_queue`
 * Extension settings `sleepTime`, `sleepAfterFinish`, `countInARun`, `processLimit`, `processMaxRunTime`, `purgeQueueDays`, `processDebug`, `processVerbose`

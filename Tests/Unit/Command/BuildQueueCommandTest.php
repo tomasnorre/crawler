@@ -583,8 +583,7 @@ final class BuildQueueCommandTest extends UnitTestCase
     #[Test]
     public function outputUrlsShowsWhyAPageIsNotAdded(): void
     {
-        $queueRow = new QueueRow('Page title');
-        $queueRow->setMessage(' (Because page is hidden)');
+        $queueRow = new QueueRow(pageTitle: 'Page title', message: ' (Because page is hidden)');
         $output = new MessageRecordingOutput(decorated: true);
 
         (new \ReflectionMethod(BuildQueueCommand::class, 'outputUrls'))
