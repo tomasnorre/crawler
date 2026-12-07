@@ -181,8 +181,7 @@ final class PageTreeUrlCollector
             return [$this->createRowWithoutConfiguration($pageTitle, $pageTitleHTML, ' (' . $skipMessage . ')')];
         }
 
-        $configurations = ConfigurationService::removeDisallowedConfigurations(
-            $run->configurationSelection,
+        $configurations = $run->getSelectedConfigurations(
             $this->pageConfigurationResolver->getConfigurationsForPage((int) $pageRow['uid'], $mountPoint)
         );
         if ($configurations === []) {

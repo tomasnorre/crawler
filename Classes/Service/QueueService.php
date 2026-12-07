@@ -50,13 +50,8 @@ class QueueService
     public function addPageToQueue(int $pageUid, int $time = 0): void
     {
         $pageData = $this->pageRepository->getPage($pageUid, true);
+        // All configurations of the page are used, the DataHandlerHook has no selection of configurations
         $configurations = $this->pageConfigurationResolver->getConfigurationsForPageRow($pageData);
-        // Currently this is only used from the DataHandlerHook, and we don't know of any allowed/disallowed configurations,
-        // when clearing the cache, therefore we allow all configurations in this case.
-        // This next lines could be skipped as it will return the incoming configurations, but for visibility and
-        // later implementation it's kept as it do no harm.
-        $allowedConfigurations = [];
-        $configurations = ConfigurationService::removeDisallowedConfigurations($allowedConfigurations, $configurations);
         // No processing instructions are selected, so the URLs of all configurations are added,
         // each with the processing instructions of its configuration
         $run = new CrawlRun($time, self::REQUESTS_PER_MINUTE, submitUrls: true, setId: $this->setId);

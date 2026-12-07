@@ -81,6 +81,24 @@ final class CrawlRun
         $this->setId = $setId ?? GeneralUtility::md5int(microtime());
     }
 
+    /**
+     * The configurations of the configuration selection, or all of them without a selection
+     *
+     * @param array<array-key, array<string, mixed>> $configurations The configurations by their name
+     * @return array<array-key, array<string, mixed>>
+     */
+    public function getSelectedConfigurations(array $configurations): array
+    {
+        if ($this->configurationSelection === []) {
+            return $configurations;
+        }
+        return array_filter(
+            $configurations,
+            fn (int|string $name): bool => in_array($name, $this->configurationSelection, true),
+            ARRAY_FILTER_USE_KEY
+        );
+    }
+
     public function isUrlHandled(string $url, string $userGroups = '', string $processingInstructionFilter = ''): bool
     {
         return isset($this->handledUrls[$this->getUrlKey($url, $userGroups, $processingInstructionFilter)]);

@@ -20,11 +20,6 @@
       <code><![CDATA[$dataHandler]]></code>
     </PossiblyUnusedParam>
   </file>
-  <file src="../../Classes/Service/ConfigurationService.php">
-    <UnusedForeachValue>
-      <code><![CDATA[$confArray]]></code>
-    </UnusedForeachValue>
-  </file>
   <file src="../../Classes/Value/QueueRow.php">
     <PossiblyUnusedProperty>
       <code><![CDATA[$configurationKey]]></code>
