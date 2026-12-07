@@ -20,11 +20,13 @@ namespace AOE\Crawler\Tests\Unit\Sitemap;
  */
 
 use AOE\Crawler\Sitemap\SitemapEntry;
+use AOE\Crawler\Sitemap\SitemapFetcher;
 use AOE\Crawler\Sitemap\SitemapParser;
 use AOE\Crawler\Sitemap\SitemapReader;
 use AOE\Crawler\Sitemap\SitemapReadResult;
 use GuzzleHttp\Exception\TransferException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -42,6 +44,7 @@ final class SitemapReaderTest extends UnitTestCase
         $requestFactory = $this->createMock(RequestFactory::class);
         $requestFactory->expects(self::once())->method('request')
             ->with('https://example.com/sitemap.xml', 'GET', [
+                'allow_redirects' => false,
                 'http_errors' => false,
                 'headers' => [
                     'Accept' => 'application/xml, text/xml',
@@ -49,7 +52,8 @@ final class SitemapReaderTest extends UnitTestCase
             ])
             ->willReturn(self::xmlResponse($this->urlset(['/', '/about'], '0.7')));
 
-        $result = (new SitemapReader($requestFactory, new SitemapParser()))->read('https://example.com/sitemap.xml');
+        $result = (new SitemapReader(new SitemapFetcher($requestFactory), new SitemapParser()))
+            ->read('https://example.com/sitemap.xml');
 
         self::assertEquals([
             new SitemapEntry('https://example.com/', 0.7),
@@ -128,6 +132,157 @@ final class SitemapReaderTest extends UnitTestCase
         self::assertSame([], $result->getErrors());
     }
 
+    #[Test]
+    public function readNeverRequestsSitemapsThatAreNotAllowed(): void
+    {
+        // Only the two sitemaps on https://example.com are requested, see createReader()
+        $result = $this->createReader([
+            'https://example.com/sitemap.xml' => $this->sitemapIndex([
+                'https://other.example.org/sitemap.xml',
+                '//127.0.0.1/sitemap.xml',
+                'http://example.com/sitemap.xml',
+                'https://example.com:8443/sitemap.xml',
+                'file:///etc/passwd',
+                'javascript:alert(1)',
+                '',
+                '/pages.xml',
+            ]),
+            'https://example.com/pages.xml' => $this->urlset(['/']),
+        ])->read('https://example.com/sitemap.xml');
+
+        self::assertEquals([new SitemapEntry('https://example.com/')], $result->getEntries());
+        $error = 'https://example.com/sitemap.xml: Sitemap "%s" not read, only HTTP(S) URLs on https://example.com are allowed';
+        self::assertSame([
+            sprintf($error, 'https://other.example.org/sitemap.xml'),
+            sprintf($error, '//127.0.0.1/sitemap.xml'),
+            sprintf($error, 'http://example.com/sitemap.xml'),
+            sprintf($error, 'https://example.com:8443/sitemap.xml'),
+            sprintf($error, 'file:///etc/passwd'),
+            sprintf($error, 'javascript:alert(1)'),
+            sprintf($error, ''),
+        ], $result->getErrors());
+    }
+
+    #[Test]
+    public function readShowsControlCharactersOfRejectedSitemapEscaped(): void
+    {
+        $result = $this->createReader([
+            'https://example.com/sitemap.xml' => $this->sitemapIndex(["/a\tb.xml"]),
+        ])->read('https://example.com/sitemap.xml');
+
+        self::assertSame([
+            'https://example.com/sitemap.xml: Sitemap "/a\\tb.xml" not read, only HTTP(S) URLs on https://example.com are allowed',
+        ], $result->getErrors());
+    }
+
+    #[Test]
+    public function readFollowsProtocolRelativeSitemapOnSameHost(): void
+    {
+        $result = $this->createReader([
+            'https://example.com/sitemap.xml' => $this->sitemapIndex(['//example.com/pages.xml']),
+            'https://example.com/pages.xml' => $this->urlset(['/']),
+        ])->read('https://example.com/sitemap.xml');
+
+        self::assertEquals([new SitemapEntry('https://example.com/')], $result->getEntries());
+        self::assertSame([], $result->getErrors());
+    }
+
+    #[Test]
+    public function readResolvesRelativeLocationsAgainstTheSitemapTheyAreIn(): void
+    {
+        $result = $this->createReader([
+            'https://example.com/de/sitemap.xml' => $this->sitemapIndex(['sub/index.xml']),
+            'https://example.com/de/sub/index.xml' => $this->sitemapIndex(['pages.xml']),
+            'https://example.com/de/sub/pages.xml' => $this->urlset(['about', '../news', '/imprint']),
+        ])->read('https://example.com/de/sitemap.xml');
+
+        self::assertSame(
+            ['https://example.com/de/sub/about', 'https://example.com/de/news', 'https://example.com/imprint'],
+            array_map(static fn (SitemapEntry $entry): string => $entry->url, $result->getEntries())
+        );
+    }
+
+    #[Test]
+    public function readReadsEqualSitemapReferencesOnce(): void
+    {
+        $result = $this->createReader([
+            'https://example.com/sitemap.xml' => $this->sitemapIndex([
+                '/pages.xml',
+                'pages.xml',
+                'HTTPS://EXAMPLE.COM/pages.xml',
+                'https://example.com:443/pages.xml',
+                'https://example.com/pages.xml#top',
+            ]),
+            'https://example.com/pages.xml' => $this->urlset(['/']),
+        ])->read('HTTPS://Example.com:443/sitemap.xml');
+
+        self::assertEquals([new SitemapEntry('https://example.com/')], $result->getEntries());
+        self::assertSame([], $result->getErrors());
+    }
+
+    #[Test]
+    public function readSkipsUrlsThatAreNotAllowedAndRemovesEqualUrls(): void
+    {
+        $result = $this->createReader([
+            'https://example.com/sitemap.xml' => $this->urlset([
+                '/about',
+                'HTTPS://EXAMPLE.COM:443/about',
+                '/about#team',
+                'https://other.example.org/',
+                'http://example.com/',
+                'javascript:alert(1)',
+                'https://user:secret@example.com/',
+                '/a b',
+                '',
+            ]),
+        ])->read('https://example.com/sitemap.xml');
+
+        self::assertEquals([new SitemapEntry('https://example.com/about')], $result->getEntries());
+        self::assertSame(6, $result->getSkippedUrlCount());
+        self::assertSame([], $result->getErrors());
+    }
+
+    #[DataProvider('invalidSitemapUrlDataProvider')]
+    #[Test]
+    public function readNeverRequestsInvalidSitemapUrl(string $sitemapUrl, string $error): void
+    {
+        $requestFactory = $this->createMock(RequestFactory::class);
+        $requestFactory->expects(self::never())->method('request');
+
+        $result = (new SitemapReader(new SitemapFetcher($requestFactory), new SitemapParser()))->read($sitemapUrl);
+
+        self::assertSame([], $result->getEntries());
+        self::assertSame([$error], $result->getErrors());
+    }
+
+    public static function invalidSitemapUrlDataProvider(): iterable
+    {
+        yield 'File' => ['file:///etc/passwd', 'file:///etc/passwd: Not read, it is no valid HTTP(S) URL'];
+        yield 'FTP' => [
+            'ftp://example.com/sitemap.xml',
+            'ftp://example.com/sitemap.xml: Not read, it is no valid HTTP(S) URL',
+        ];
+        yield 'Control character' => [
+            "https://example.com/\nsitemap.xml",
+            'https://example.com/\\nsitemap.xml: Not read, it is no valid HTTP(S) URL',
+        ];
+    }
+
+    #[Test]
+    public function readReportsRedirectThatIsNotFollowed(): void
+    {
+        $result = $this->createReader([
+            'https://example.com/sitemap.xml' => new Response('php://temp', 302, [
+                'Location' => 'https://other.example.org/sitemap.xml',
+            ]),
+        ])->read('https://example.com/sitemap.xml');
+
+        self::assertSame([
+            'https://example.com/sitemap.xml: Redirect to "https://other.example.org/sitemap.xml" not followed, '
+            . 'only HTTP(S) URLs on https://example.com are allowed',
+        ], $result->getErrors());
+    }
+
     /**
      * @param array<string, string|ResponseInterface|\Throwable> $responses By URL, a string is an XML response
      */
@@ -143,7 +298,7 @@ final class SitemapReaderTest extends UnitTestCase
                 return is_string($response) ? self::xmlResponse($response) : $response;
             }
         );
-        return new SitemapReader($requestFactory, new SitemapParser());
+        return new SitemapReader(new SitemapFetcher($requestFactory), new SitemapParser());
     }
 
     private static function xmlResponse(string $xml): ResponseInterface

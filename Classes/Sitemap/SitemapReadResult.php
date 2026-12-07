@@ -41,6 +41,8 @@ final class SitemapReadResult
      */
     private array $readSitemaps = [];
 
+    private int $skippedUrlCount = 0;
+
     /**
      * Marks the sitemap as read, returns false if it was read before
      */
@@ -59,6 +61,19 @@ final class SitemapReadResult
     public function addEntry(SitemapEntry $entry): void
     {
         $this->entries[$entry->url] ??= $entry;
+    }
+
+    /**
+     * Counts a URL of a sitemap that is not allowed, see SitemapLocationPolicy
+     */
+    public function addSkippedUrl(): void
+    {
+        $this->skippedUrlCount++;
+    }
+
+    public function getSkippedUrlCount(): int
+    {
+        return $this->skippedUrlCount;
     }
 
     public function addError(string $error): void

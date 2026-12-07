@@ -53,6 +53,18 @@ final class SitemapReadResultTest extends UnitTestCase
     }
 
     #[Test]
+    public function getSkippedUrlCountReturnsNumberOfSkippedUrls(): void
+    {
+        $subject = new SitemapReadResult();
+        self::assertSame(0, $subject->getSkippedUrlCount());
+
+        $subject->addSkippedUrl();
+        $subject->addSkippedUrl();
+
+        self::assertSame(2, $subject->getSkippedUrlCount());
+    }
+
+    #[Test]
     public function getErrorsReturnsErrorsInOrder(): void
     {
         $subject = new SitemapReadResult();

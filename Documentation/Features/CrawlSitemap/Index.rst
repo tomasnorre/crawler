@@ -21,7 +21,9 @@ only shows the fields that apply to a sitemap:
     Leave empty to crawl `sitemap.xml` of the site, fx.
     `https://example.com/sitemap.xml`. A path, fx.
     `/sitemap-type/news/sitemap.xml`, is resolved against the URL of the root
-    page of the site. An absolute URL is used as it is.
+    page of the site. An absolute URL is used as it is. Only `http` and
+    `https` URLs are read. The sitemap URL decides which URLs are allowed, see
+    :ref:`crawl-sitemap-allowed-urls`.
 
 :guilabel:`Protocol for crawling` and :guilabel:`Base URL`
     Applied to the sitemap URL like to page URLs. A site with a base without
@@ -44,8 +46,8 @@ How it works
 #.  Every URL of the sitemap is added to the queue with the name of the
     configuration and crawled like any other URL:
 
-    *   Only URLs on the host of the sitemap are added, as the sitemap protocol
-        demands. Other URLs are counted as skipped.
+    *   Only allowed URLs are added, see :ref:`crawl-sitemap-allowed-urls`.
+        Other URLs are counted as skipped.
     *   The URL is matched against the routes of the site to find its page,
         fx. the detail page of a news record. The page is used for the
         :ref:`exclusion from crawling <exclude-from-crawling>` and is shown in
@@ -60,3 +62,65 @@ queued, how many were queued already and how many were skipped, as well as the
 sitemaps that could not be read.
 
 Compressed sitemaps (`sitemap.xml.gz`) are not supported.
+
+..  _crawl-sitemap-allowed-urls:
+
+Allowed URLs and requests
+=========================
+
+The sitemap URL of the configuration sets the *origin*: its scheme, host and
+port, fx. `https://example.com`. As the
+`sitemap protocol <https://www.sitemaps.org/protocol.html#location>`__
+demands, every location must be on this origin:
+
+*   the sitemaps of a sitemap index,
+*   the URLs of a sitemap,
+*   the target of a redirect.
+
+The crawler never requests a location that is not allowed. So the content of a
+sitemap can not make the crawler request other hosts.
+
+Relative locations, fx. `/sitemap-type/pages/sitemap.xml` or `news.xml`, are
+resolved against the URL of the sitemap they are found in. Host names are
+compared without case, and a default port is the same as no port:
+`https://EXAMPLE.com:443/` is on the origin `https://example.com`.
+
+These locations are not allowed:
+
+*   other schemes than `http` and `https`, fx. `javascript:`, `file:`,
+    `ftp:` or `mailto:`,
+*   other hosts, also subdomains like `www.example.com` for `example.com`, and
+    protocol relative URLs like `//other.example.org/` to other hosts,
+*   another scheme or port than the one of the sitemap URL, fx. `http://` URLs
+    in a sitemap read by `https://`,
+*   user credentials, like `https://user:secret@example.com/`, unless they are
+    the ones of the sitemap URL,
+*   malformed URLs, fx. with an invalid port or without host,
+*   whitespace or control characters inside of the location. Whitespace around
+    it is ignored.
+
+A fragment, like `#section`, is removed from a URL before it is queued.
+
+A sitemap that is not allowed is not read and listed with the errors of the
+sitemap entry in the crawler log. A URL that is not allowed is counted as
+skipped.
+
+Redirects
+---------
+
+Redirects (HTTP status 301, 302, 303, 307 and 308) of a sitemap are followed
+up to five times, if their target is allowed. A redirect to another origin,
+like from `http://` to `https://`, is not followed and reported as error. Set
+:guilabel:`Protocol for crawling` or :guilabel:`Base URL` to the URL the site
+really uses instead.
+
+Private networks
+----------------
+
+The crawler requests the site it is installed for, which often runs on a
+private network or on `localhost`, fx. in a DDEV or Docker setup. So requests to
+private, loopback or link-local IP addresses are not blocked, and host names
+are not checked against the IP addresses they resolve to. The origin of the
+sitemap comes from the site configuration and the configuration record, which
+only backend users with access to them can change. Like for pages, the crawler
+requests the IP address the host name resolves to.

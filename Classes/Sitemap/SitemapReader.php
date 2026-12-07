@@ -19,11 +19,14 @@ namespace AOE\Crawler\Sitemap;
  * The TYPO3 project - inspiring people to share!
  */
 
-use GuzzleHttp\Exception\GuzzleException;
-use TYPO3\CMS\Core\Http\RequestFactory;
+use AOE\Crawler\Sitemap\Exception\SitemapFetchException;
+use Psr\Http\Message\UriInterface;
 
 /**
  * Reads the URLs of an XML sitemap. The sitemaps of a sitemap index, like the one of EXT:seo, are read as well.
+ *
+ * Every location is resolved against the sitemap it is found in and checked with the SitemapLocationPolicy:
+ * sitemaps that are not allowed are not requested and reported as error, URLs that are not allowed are skipped.
  *
  * @internal
  */
@@ -35,7 +38,7 @@ final readonly class SitemapReader
     public const MAX_DEPTH = 3;
 
     public function __construct(
-        private RequestFactory $requestFactory,
+        private SitemapFetcher $sitemapFetcher,
         private SitemapParser $sitemapParser,
     ) {
     }
@@ -43,13 +46,22 @@ final readonly class SitemapReader
     public function read(string $sitemapUrl): SitemapReadResult
     {
         $result = new SitemapReadResult();
-        $this->readSitemap($sitemapUrl, 0, $result);
+        $policy = SitemapLocationPolicy::forSitemapUrl($sitemapUrl);
+        if (!$policy instanceof SitemapLocationPolicy) {
+            $result->addError(sprintf('%s: Not read, it is no valid HTTP(S) URL', $this->escape($sitemapUrl)));
+            return $result;
+        }
+        $this->readSitemap($policy->sitemapUrl, 0, $result, $policy);
         return $result;
     }
 
-    private function readSitemap(string $sitemapUrl, int $depth, SitemapReadResult $result): void
-    {
-        if (!$result->markSitemapRead($sitemapUrl)) {
+    private function readSitemap(
+        UriInterface $sitemapUrl,
+        int $depth,
+        SitemapReadResult $result,
+        SitemapLocationPolicy $policy
+    ): void {
+        if (!$result->markSitemapRead((string) $sitemapUrl)) {
             return;
         }
         if ($depth > self::MAX_DEPTH) {
@@ -61,51 +73,51 @@ final readonly class SitemapReader
             return;
         }
 
-        $xml = $this->fetch($sitemapUrl, $result);
-        if ($xml === null) {
-            return;
-        }
         try {
-            $document = $this->sitemapParser->parse($xml, $sitemapUrl);
-        } catch (\UnexpectedValueException $exception) {
+            $xml = $this->sitemapFetcher->fetch($sitemapUrl, $policy);
+            $document = $this->sitemapParser->parse($xml, (string) $sitemapUrl);
+        } catch (SitemapFetchException|\UnexpectedValueException $exception) {
             $result->addError($sitemapUrl . ': ' . $exception->getMessage());
             return;
         }
 
-        foreach ($document->entries as $entry) {
-            $result->addEntry($entry);
+        $this->addEntries($document, $sitemapUrl, $result, $policy);
+        foreach ($document->sitemapLocations as $location) {
+            $subSitemapUrl = $policy->resolveLocation($sitemapUrl, $location);
+            if (!$subSitemapUrl instanceof UriInterface) {
+                $result->addError(sprintf(
+                    '%s: Sitemap "%s" not read, only HTTP(S) URLs on %s are allowed',
+                    $sitemapUrl,
+                    $this->escape($location),
+                    $policy->getOrigin()
+                ));
+                continue;
+            }
+            $this->readSitemap($subSitemapUrl, $depth + 1, $result, $policy);
         }
-        foreach ($document->sitemapUrls as $subSitemapUrl) {
-            $this->readSitemap($subSitemapUrl, $depth + 1, $result);
+    }
+
+    private function addEntries(
+        SitemapDocument $document,
+        UriInterface $sitemapUrl,
+        SitemapReadResult $result,
+        SitemapLocationPolicy $policy
+    ): void {
+        foreach ($document->entries as $entry) {
+            $url = $policy->resolveLocation($sitemapUrl, $entry->url);
+            if (!$url instanceof UriInterface) {
+                $result->addSkippedUrl();
+                continue;
+            }
+            $result->addEntry(new SitemapEntry((string) $url, $entry->priority));
         }
     }
 
     /**
-     * The content of the sitemap, or null if it can't be fetched, which is added as error to the result
+     * Control characters of a location are shown escaped in the crawler log
      */
-    private function fetch(string $sitemapUrl, SitemapReadResult $result): ?string
+    private function escape(string $location): string
     {
-        try {
-            $response = $this->requestFactory->request($sitemapUrl, 'GET', [
-                'http_errors' => false,
-                'headers' => [
-                    'Accept' => 'application/xml, text/xml',
-                ],
-            ]);
-        } catch (GuzzleException $exception) {
-            $result->addError($sitemapUrl . ': ' . $exception->getMessage());
-            return null;
-        }
-
-        if ($response->getStatusCode() !== 200) {
-            $result->addError(sprintf(
-                '%s: HTTP status %d %s',
-                $sitemapUrl,
-                $response->getStatusCode(),
-                $response->getReasonPhrase()
-            ));
-            return null;
-        }
-        return (string) $response->getBody();
+        return addcslashes($location, "\0..\37\177");
     }
 }

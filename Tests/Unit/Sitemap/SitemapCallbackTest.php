@@ -28,6 +28,7 @@ use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Sitemap\SitemapCallback;
+use AOE\Crawler\Sitemap\SitemapFetcher;
 use AOE\Crawler\Sitemap\SitemapPageResolver;
 use AOE\Crawler\Sitemap\SitemapParser;
 use AOE\Crawler\Sitemap\SitemapReader;
@@ -61,11 +62,12 @@ final class SitemapCallbackTest extends UnitTestCase
             <url><loc>/duplicate</loc></url>
             <url><loc>https://other.example.org/</loc></url>
             <url><loc>http://example.com/other-scheme</loc></url>
+            <url><loc>javascript:alert(1)</loc></url>
         </urlset>
         XML;
 
     #[Test]
-    public function executeAddsUrlsOfSitemapOnItsHostToQueue(): void
+    public function executeAddsUrlsOfSitemapOnItsOriginToQueue(): void
     {
         $addedRows = [];
         $queueRepository = $this->createMock(QueueRepository::class);
@@ -76,7 +78,7 @@ final class SitemapCallbackTest extends UnitTestCase
                 ? [1]
                 : []
         );
-        $queueRepository->expects(self::exactly(4))->method('add')->willReturnCallback(
+        $queueRepository->expects(self::exactly(3))->method('add')->willReturnCallback(
             static function (QueueEntry $queueEntry) use (&$addedRows): int {
                 $addedRows[] = $queueEntry;
                 return count($addedRows) + 100;
@@ -101,16 +103,15 @@ final class SitemapCallbackTest extends UnitTestCase
 
         self::assertSame([
             'sitemap' => 'https://example.com/sitemap.xml',
-            'queued' => 4,
+            'queued' => 3,
             'duplicates' => 1,
-            'skipped' => 1,
+            'skipped' => 3,
             'errors' => [],
         ], $result);
         self::assertSame([
             [1, 'https://example.com/'],
             [7, 'https://example.com/news/1'],
             [1, 'https://example.com/unknown'],
-            [1, 'http://example.com/other-scheme'],
         ], array_map(
             static fn (QueueEntry $queueEntry): array => [
                 $queueEntry->pageId,
@@ -127,7 +128,6 @@ final class SitemapCallbackTest extends UnitTestCase
             [101, 1, 0, CrawlPriority::High],
             [102, 7, 0, null],
             [103, 1, 0, CrawlPriority::Low],
-            [104, 1, 0, null],
         ], $dispatched);
     }
 
@@ -180,7 +180,7 @@ final class SitemapCallbackTest extends UnitTestCase
         );
 
         return new SitemapCallback(
-            new SitemapReader($requestFactory, new SitemapParser()),
+            new SitemapReader(new SitemapFetcher($requestFactory), new SitemapParser()),
             new SitemapPageResolver($this->createSiteMatcher()),
             $queueEntryWriter,
             $clock,

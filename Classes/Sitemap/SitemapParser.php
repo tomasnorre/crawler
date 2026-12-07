@@ -19,14 +19,11 @@ namespace AOE\Crawler\Sitemap;
  * The TYPO3 project - inspiring people to share!
  */
 
-use GuzzleHttp\Psr7\Uri;
-use GuzzleHttp\Psr7\UriResolver;
-
 /**
  * Parses an XML sitemap, see https://www.sitemaps.org/protocol.html
  *
- * Relative URLs, like the ones TYPO3 renders for a site without host in its base, are resolved
- * against the URL of the sitemap.
+ * The <loc> values are returned as they are written. The SitemapReader resolves relative ones, like the ones
+ * TYPO3 renders for a site without host in its base, and checks them with the SitemapLocationPolicy.
  *
  * @internal
  */
@@ -41,19 +38,21 @@ final class SitemapParser
     public function parse(string $xml, string $sitemapUrl): SitemapDocument
     {
         $xpath = new \DOMXPath($this->loadDocument($xml, $sitemapUrl));
-        $baseUri = new Uri($sitemapUrl);
 
         $entries = [];
-        foreach ($this->getLocations($xpath, self::URL_QUERY, $baseUri) as [$url, $element]) {
-            $entries[] = new SitemapEntry($url, $this->getPriority($xpath, $element));
+        foreach ($this->findElements($xpath, self::URL_QUERY) as $element) {
+            $entries[] = new SitemapEntry(
+                $this->getChildValue($xpath, $element, 'loc'),
+                $this->getPriority($xpath, $element)
+            );
         }
 
-        $sitemapUrls = [];
-        foreach ($this->getLocations($xpath, self::SITEMAP_QUERY, $baseUri) as [$url]) {
-            $sitemapUrls[] = $url;
+        $sitemapLocations = [];
+        foreach ($this->findElements($xpath, self::SITEMAP_QUERY) as $element) {
+            $sitemapLocations[] = $this->getChildValue($xpath, $element, 'loc');
         }
 
-        return new SitemapDocument($entries, $sitemapUrls);
+        return new SitemapDocument($entries, $sitemapLocations);
     }
 
     private function loadDocument(string $xml, string $sitemapUrl): \DOMDocument
@@ -72,24 +71,17 @@ final class SitemapParser
     }
 
     /**
-     * The absolute URLs of the <loc> elements of the elements matching the query, with their element
-     *
-     * @return \Generator<int, array{string, \DOMElement}>
+     * @return \Generator<int, \DOMElement>
      */
-    private function getLocations(\DOMXPath $xpath, string $query, Uri $baseUri): \Generator
+    private function findElements(\DOMXPath $xpath, string $query): \Generator
     {
         $elements = $xpath->query($query);
         if ($elements === false) {
             return;
         }
         foreach ($elements as $element) {
-            if (!$element instanceof \DOMElement) {
-                continue;
-            }
-            $location = $this->getChildValue($xpath, $element, 'loc');
-            $url = $location === '' ? null : $this->resolveUrl($baseUri, $location);
-            if ($url !== null) {
-                yield [$url, $element];
+            if ($element instanceof \DOMElement) {
+                yield $element;
             }
         }
     }
@@ -104,14 +96,5 @@ final class SitemapParser
     {
         $value = $xpath->evaluate(sprintf('string(*[local-name()="%s"])', $name), $element);
         return is_string($value) ? trim($value) : '';
-    }
-
-    private function resolveUrl(Uri $baseUri, string $location): ?string
-    {
-        try {
-            return (string) UriResolver::resolve($baseUri, new Uri($location));
-        } catch (\InvalidArgumentException) {
-            return null;
-        }
     }
 }

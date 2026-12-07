@@ -20,7 +20,8 @@ namespace AOE\Crawler\Sitemap;
  */
 
 /**
- * The content of one XML sitemap: the URLs of a <urlset>, or the sitemaps of a <sitemapindex>
+ * The content of one XML sitemap: the URLs of a <urlset>, or the sitemaps of a <sitemapindex>.
+ * Both hold the <loc> values as they are written in the sitemap, not yet resolved or checked.
  *
  * @internal
  */
@@ -28,11 +29,11 @@ final readonly class SitemapDocument
 {
     /**
      * @param list<SitemapEntry> $entries
-     * @param list<string> $sitemapUrls
+     * @param list<string> $sitemapLocations
      */
     public function __construct(
         public array $entries = [],
-        public array $sitemapUrls = [],
+        public array $sitemapLocations = [],
     ) {
     }
 }

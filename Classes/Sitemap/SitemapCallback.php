@@ -31,7 +31,8 @@ use Psr\Clock\ClockInterface;
  * Reads the XML sitemap of a sitemap crawler configuration and adds its URLs to the queue.
  * Added to the queue by QueueEntryWriter->addUrlsOfConfiguration().
  *
- * Only URLs on the host of the sitemap are added, like the sitemap protocol demands.
+ * Only URLs on the origin of the sitemap are added, like the sitemap protocol demands, see SitemapLocationPolicy.
+ * The others are counted as skipped.
  *
  * @internal
  */
@@ -80,18 +81,13 @@ final readonly class SitemapCallback implements QueueCallbackInterface
             'key' => $values->getString(self::PARAMETER_CONFIGURATION),
         ]);
         $fallbackPageId = $values->getInt(self::PARAMETER_PAGE_ID);
-        $sitemapHost = parse_url($sitemapUrl, PHP_URL_HOST);
 
         $counts = [
             self::RESULT_QUEUED => 0,
             self::RESULT_DUPLICATES => 0,
-            self::RESULT_SKIPPED => 0,
+            self::RESULT_SKIPPED => $sitemap->getSkippedUrlCount(),
         ];
         foreach ($sitemap->getEntries() as $entry) {
-            if (parse_url($entry->url, PHP_URL_HOST) !== $sitemapHost) {
-                $counts[self::RESULT_SKIPPED]++;
-                continue;
-            }
             $added = $this->queueEntryWriter->addUrl(
                 $run,
                 $this->sitemapPageResolver->resolvePageId($entry->url) ?? $fallbackPageId,

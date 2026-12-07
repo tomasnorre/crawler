@@ -54,7 +54,7 @@ final class SitemapParserTest extends UnitTestCase
 
         self::assertEquals(new SitemapDocument([
             new SitemapEntry('https://example.com/', 0.8),
-            new SitemapEntry('https://example.com/news?tx_news%5Bnews%5D=1&cHash=abc'),
+            new SitemapEntry('https://example.com/news?tx_news[news]=1&cHash=abc'),
             new SitemapEntry('https://example.com/invalid-priority'),
         ]), (new SitemapParser())->parse($xml, 'https://example.com/sitemap.xml'));
     }
@@ -77,45 +77,40 @@ final class SitemapParserTest extends UnitTestCase
 
         self::assertEquals(new SitemapDocument([], [
             'https://example.com/sitemap-type/pages/sitemap.xml',
-            'https://example.com/sitemap-type/news/sitemap.xml',
+            '/sitemap-type/news/sitemap.xml',
         ]), (new SitemapParser())->parse($xml, 'https://example.com/sitemap.xml'));
     }
 
-    #[DataProvider('relativeUrlDataProvider')]
     #[Test]
-    public function parseResolvesRelativeUrlsAgainstSitemapUrl(string $location, string $expected): void
-    {
-        $xml = '<urlset><url><loc>' . $location . '</loc></url></urlset>';
-
-        self::assertSame(
-            $expected,
-            (new SitemapParser())->parse($xml, 'https://example.com/de/sitemap.xml')->entries[0]->url
-        );
-    }
-
-    public static function relativeUrlDataProvider(): iterable
-    {
-        yield 'Absolute path' => ['/about-us', 'https://example.com/about-us'];
-        yield 'Relative path' => ['about-us', 'https://example.com/de/about-us'];
-        yield 'Absolute URL on other host' => ['http://other.example.org/', 'http://other.example.org/'];
-        yield 'Protocol relative URL' => ['//cdn.example.com/page', 'https://cdn.example.com/page'];
-    }
-
-    #[Test]
-    public function parseSkipsEntriesWithoutValidLocation(): void
+    public function parseReturnsLocationsAsWrittenWithoutResolvingOrCheckingThem(): void
     {
         $xml = <<<'XML'
             <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
                 <url><priority>0.5</priority></url>
                 <url><loc>   </loc></url>
-                <url><loc>https://example.com:99999/</loc></url>
-                <url><loc>https://example.com/valid</loc></url>
+                <url><loc>about-us</loc></url>
+                <url><loc>javascript:alert(1)</loc></url>
+                <url><loc>https://other.example.org/</loc></url>
             </urlset>
             XML;
 
-        self::assertEquals(
-            [new SitemapEntry('https://example.com/valid')],
-            (new SitemapParser())->parse($xml, 'https://example.com/sitemap.xml')->entries
+        self::assertEquals([
+            new SitemapEntry('', 0.5),
+            new SitemapEntry(''),
+            new SitemapEntry('about-us'),
+            new SitemapEntry('javascript:alert(1)'),
+            new SitemapEntry('https://other.example.org/'),
+        ], (new SitemapParser())->parse($xml, 'https://example.com/sitemap.xml')->entries);
+    }
+
+    #[Test]
+    public function parseReturnsEmptyLocationOfSitemapWithoutLocation(): void
+    {
+        $xml = '<sitemapindex><sitemap><lastmod>2026-12-01</lastmod></sitemap></sitemapindex>';
+
+        self::assertSame(
+            [''],
+            (new SitemapParser())->parse($xml, 'https://example.com/sitemap.xml')->sitemapLocations
         );
     }
 
