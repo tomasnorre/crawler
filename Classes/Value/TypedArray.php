@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Utility;
+namespace AOE\Crawler\Value;
 
 /*
  * (c) 2026 Tomas Norre Mikkelsen <tomasnorre@gmail.com>
@@ -26,55 +26,53 @@ namespace AOE\Crawler\Utility;
  *
  * @internal
  */
-final class ArrayUtility
+final readonly class TypedArray
 {
     /**
-     * Numeric values only, so "abc" and true don't silently become 0 and 1
-     *
-     * @param array<array-key, mixed> $array
+     * @param array<array-key, mixed> $values
      */
-    public static function getInt(array $array, string $key, int $default = 0): int
+    public function __construct(
+        private array $values
+    ) {
+    }
+
+    /**
+     * Numeric values only, so "abc" and true don't silently become 0 and 1
+     */
+    public function getInt(string $key, int $default = 0): int
     {
-        $value = $array[$key] ?? null;
+        $value = $this->values[$key] ?? null;
         return is_numeric($value) ? (int) $value : $default;
     }
 
-    /**
-     * @param array<array-key, mixed> $array
-     */
-    public static function getString(array $array, string $key, string $default = ''): string
+    public function getString(string $key, string $default = ''): string
     {
-        $value = $array[$key] ?? null;
+        $value = $this->values[$key] ?? null;
         return is_scalar($value) ? (string) $value : $default;
     }
 
-    /**
-     * @param array<array-key, mixed> $array
-     */
-    public static function getBool(array $array, string $key, bool $default = false): bool
+    public function getBool(string $key, bool $default = false): bool
     {
-        $value = $array[$key] ?? null;
+        $value = $this->values[$key] ?? null;
         return is_scalar($value) ? (bool) $value : $default;
     }
 
     /**
-     * @param array<array-key, mixed> $array
      * @return array<array-key, mixed>
      */
-    public static function getArray(array $array, string $key): array
+    public function getArray(string $key): array
     {
-        $value = $array[$key] ?? null;
+        $value = $this->values[$key] ?? null;
         return is_array($value) ? $value : [];
     }
 
     /**
      * The scalar items of the array at the given key as strings, other items are skipped
      *
-     * @param array<array-key, mixed> $array
      * @return list<string>
      */
-    public static function getStringList(array $array, string $key): array
+    public function getStringList(string $key): array
     {
-        return array_values(array_map(strval(...), array_filter(self::getArray($array, $key), is_scalar(...))));
+        return array_values(array_map(strval(...), array_filter($this->getArray($key), is_scalar(...))));
     }
 }

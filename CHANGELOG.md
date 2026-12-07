@@ -43,6 +43,7 @@
 * `AOE\Crawler\Domain\Model\Reason` keeps its values in typed properties instead of the row array, missing values default to `0` or `''`
 * `QueueEntryWriter::getCurrentTime()` is removed, use `Psr\Clock\ClockInterface`
 * `BuildQueueCommand` and `FlushQueueCommand` read their arguments and options with fixed types through the internal `AOE\Crawler\Command\TypedInput` instead of casting them inline
+* `AOE\Crawler\Controller\Backend\Helper\RequestHelper` is now `AOE\Crawler\Controller\Backend\Value\TypedRequest`, which wraps the request instead of taking it in static methods
 * Integer arguments and options of `crawler:buildQueue` and `crawler:flushQueue`, and integer values of backend module requests, must be numeric, otherwise their default is used, fx. `12abc` is no longer read as `12`
 * `BackendModuleScriptUrlService::buildScriptUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error
 * `CrawlerInitialization` treats a request without a `frontend.cache.instruction` attribute as cacheable, instead of failing with an error

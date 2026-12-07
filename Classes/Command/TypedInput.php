@@ -19,7 +19,7 @@ namespace AOE\Crawler\Command;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Utility\ArrayUtility;
+use AOE\Crawler\Value\TypedArray;
 use Symfony\Component\Console\Input\InputInterface;
 
 /**
@@ -39,45 +39,41 @@ final readonly class TypedInput
 
     public function getStringArgument(string $name, string $default = ''): string
     {
-        return ArrayUtility::getString($this->getArgument($name), $name, $default);
+        return $this->getArgument($name)->getString($name, $default);
     }
 
     public function getIntArgument(string $name, int $default = 0): int
     {
-        return ArrayUtility::getInt($this->getArgument($name), $name, $default);
+        return $this->getArgument($name)->getInt($name, $default);
     }
 
     public function getStringOption(string $name, string $default = ''): string
     {
-        return ArrayUtility::getString($this->getOption($name), $name, $default);
+        return $this->getOption($name)->getString($name, $default);
     }
 
     public function getIntOption(string $name, int $default = 0): int
     {
-        return ArrayUtility::getInt($this->getOption($name), $name, $default);
+        return $this->getOption($name)->getInt($name, $default);
     }
 
     /**
      * Reads a single argument, so undefined arguments still throw
-     *
-     * @return array<string, mixed>
      */
-    private function getArgument(string $name): array
+    private function getArgument(string $name): TypedArray
     {
-        return [
+        return new TypedArray([
             $name => $this->input->getArgument($name),
-        ];
+        ]);
     }
 
     /**
      * Reads a single option, so undefined options still throw
-     *
-     * @return array<string, mixed>
      */
-    private function getOption(string $name): array
+    private function getOption(string $name): TypedArray
     {
-        return [
+        return new TypedArray([
             $name => $this->input->getOption($name),
-        ];
+        ]);
     }
 }

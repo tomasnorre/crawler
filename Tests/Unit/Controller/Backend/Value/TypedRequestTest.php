@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Tests\Unit\Controller\Helper;
+namespace AOE\Crawler\Tests\Unit\Controller\Backend\Value;
 
 /*
  * (c) 2025 Tomas Norre Mikkelsen <tomasnorre@gmail.com>
@@ -19,52 +19,52 @@ namespace AOE\Crawler\Tests\Unit\Controller\Helper;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Controller\Backend\Helper\RequestHelper;
+use AOE\Crawler\Controller\Backend\Value\TypedRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-#[CoversClass(RequestHelper::class)]
-class RequestHelperTest extends UnitTestCase
+#[CoversClass(TypedRequest::class)]
+final class TypedRequestTest extends UnitTestCase
 {
     protected bool $resetSingletonInstances = true;
 
     #[Test]
-    public function getIntFromRequestFromParsedBody(): void
+    public function getIntFromParsedBody(): void
     {
         $value = random_int(1, 100);
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withParsedBody([
             'value' => $value,
         ]);
-        $this->assertSame($value, RequestHelper::getIntFromRequest($serverRequest, 'value'));
+        $this->assertSame($value, (new TypedRequest($serverRequest))->getInt('value'));
     }
 
     #[Test]
-    public function getIntFromRequestFromQueryParams(): void
+    public function getIntFromQueryParams(): void
     {
         $value = random_int(1, 100);
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withQueryParams([
             'value' => $value,
         ]);
-        $this->assertSame($value, RequestHelper::getIntFromRequest($serverRequest, 'value'));
+        $this->assertSame($value, (new TypedRequest($serverRequest))->getInt('value'));
     }
 
     #[Test]
-    public function getIntFromRequestFromQueryParamsIntAsStringValue(): void
+    public function getIntFromQueryParamsIntAsStringValue(): void
     {
         $value = '1000';
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withQueryParams([
             'value' => $value,
         ]);
-        $this->assertSame(1000, RequestHelper::getIntFromRequest($serverRequest, 'value'));
+        $this->assertSame(1000, (new TypedRequest($serverRequest))->getInt('value'));
     }
 
     #[Test]
-    public function getIntFromRequestWithBothParsedBodyAndQueryParams(): void
+    public function getIntWithBothParsedBodyAndQueryParams(): void
     {
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withParsedBody([
@@ -73,40 +73,40 @@ class RequestHelperTest extends UnitTestCase
         $serverRequest = $serverRequest->withQueryParams([
             'value' => 1000,
         ]);
-        $this->assertSame(2000, RequestHelper::getIntFromRequest($serverRequest, 'value'));
+        $this->assertSame(2000, (new TypedRequest($serverRequest))->getInt('value'));
     }
 
     #[Test]
-    public function getIntFromRequestReturnDefault(): void
+    public function getIntReturnDefault(): void
     {
         $serverRequest = new ServerRequest();
-        $this->assertSame(0, RequestHelper::getIntFromRequest($serverRequest, 'value'));
+        $this->assertSame(0, (new TypedRequest($serverRequest))->getInt('value'));
     }
 
     #[Test]
-    public function getBoolFromRequestFromParsedBody(): void
+    public function getBoolFromParsedBody(): void
     {
         $value = true;
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withParsedBody([
             'value' => $value,
         ]);
-        $this->assertTrue(RequestHelper::getBoolFromRequest($serverRequest, 'value'));
+        $this->assertTrue((new TypedRequest($serverRequest))->getBool('value'));
     }
 
     #[Test]
-    public function getBoolFromRequestFromQueryParams(): void
+    public function getBoolFromQueryParams(): void
     {
         $value = true;
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withQueryParams([
             'value' => $value,
         ]);
-        $this->assertTrue(RequestHelper::getBoolFromRequest($serverRequest, 'value'));
+        $this->assertTrue((new TypedRequest($serverRequest))->getBool('value'));
     }
 
     #[Test]
-    public function getBoolFromRequestWithBothParsedBodyAndQueryParams(): void
+    public function getBoolWithBothParsedBodyAndQueryParams(): void
     {
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withParsedBody([
@@ -115,72 +115,72 @@ class RequestHelperTest extends UnitTestCase
         $serverRequest = $serverRequest->withQueryParams([
             'value' => false,
         ]);
-        $this->assertTrue(RequestHelper::getBoolFromRequest($serverRequest, 'value'));
+        $this->assertTrue((new TypedRequest($serverRequest))->getBool('value'));
     }
 
     #[Test]
-    public function getBoolFromRequestFromQueryParamsExpectFalse(): void
+    public function getBoolFromQueryParamsExpectFalse(): void
     {
         $value = false;
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withQueryParams([
             'value' => $value,
         ]);
-        $this->assertFalse(RequestHelper::getBoolFromRequest($serverRequest, 'value'));
+        $this->assertFalse((new TypedRequest($serverRequest))->getBool('value'));
     }
 
     #[Test]
-    public function getBoolFromRequestReturnDefault(): void
+    public function getBoolReturnDefault(): void
     {
         $serverRequest = new ServerRequest();
-        $this->assertFalse(RequestHelper::getBoolFromRequest($serverRequest, 'value'));
+        $this->assertFalse((new TypedRequest($serverRequest))->getBool('value'));
     }
 
     #[Test]
-    public function getBoolFromRequestFromQueryParamsReturnTrueWithCrawl(): void
+    public function getBoolFromQueryParamsReturnTrueWithCrawl(): void
     {
         $value = '_crawl';
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withQueryParams([
             'value' => $value,
         ]);
-        $this->assertSame(true, RequestHelper::getBoolFromRequest($serverRequest, 'value'));
+        $this->assertSame(true, (new TypedRequest($serverRequest))->getBool('value'));
     }
     #[Test]
-    public function getBoolFromRequestFromQueryParamsReturnTrueWithDownload(): void
+    public function getBoolFromQueryParamsReturnTrueWithDownload(): void
     {
         $value = '_download';
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withQueryParams([
             'value' => $value,
         ]);
-        $this->assertSame(true, RequestHelper::getBoolFromRequest($serverRequest, 'value'));
+        $this->assertSame(true, (new TypedRequest($serverRequest))->getBool('value'));
     }
 
     #[Test]
-    public function getStringFromRequestFromParsedBody(): void
+    public function getStringFromParsedBody(): void
     {
         $value = substr(str_shuffle(md5(microtime())), 0, 10);
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withParsedBody([
             'value' => $value,
         ]);
-        $this->assertSame($value, RequestHelper::getStringFromRequest($serverRequest, 'value'));
+        $this->assertSame($value, (new TypedRequest($serverRequest))->getString('value'));
     }
 
     #[Test]
-    public function getStringFromRequestFromQueryParams(): void
+    public function getStringFromQueryParams(): void
     {
         $value = substr(str_shuffle(md5(microtime())), 0, 10);
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withQueryParams([
             'value' => $value,
         ]);
-        $this->assertSame($value, RequestHelper::getStringFromRequest($serverRequest, 'value'));
+        $this->assertSame($value, (new TypedRequest($serverRequest))->getString('value'));
     }
 
     #[Test]
-    public function getStringFromRequestWithBothParsedBodyAndQueryParams(): void
+    public function getStringWithBothParsedBodyAndQueryParams(): void
     {
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withParsedBody([
@@ -189,28 +189,28 @@ class RequestHelperTest extends UnitTestCase
         $serverRequest = $serverRequest->withQueryParams([
             'value' => 'queryParams',
         ]);
-        $this->assertSame('parsedBody', RequestHelper::getStringFromRequest($serverRequest, 'value'));
+        $this->assertSame('parsedBody', (new TypedRequest($serverRequest))->getString('value'));
     }
 
     #[Test]
-    public function getStringFromRequestStringAsIntValue(): void
+    public function getStringStringAsIntValue(): void
     {
         $serverRequest = new ServerRequest();
         $serverRequest = $serverRequest->withQueryParams([
             'value' => 1001,
         ]);
-        $this->assertSame('1001', RequestHelper::getStringFromRequest($serverRequest, 'value'));
+        $this->assertSame('1001', (new TypedRequest($serverRequest))->getString('value'));
     }
 
     #[Test]
-    public function getStringFromRequestReturnDefault(): void
+    public function getStringReturnDefault(): void
     {
         $serverRequest = new ServerRequest();
-        $this->assertEmpty(RequestHelper::getStringFromRequest($serverRequest, 'value'));
+        $this->assertEmpty((new TypedRequest($serverRequest))->getString('value'));
     }
 
     #[Test]
-    public function getArrayFromRequestFromParsedBody(): void
+    public function getArrayFromParsedBody(): void
     {
         $value = [
             'int' => 123,
@@ -221,11 +221,11 @@ class RequestHelperTest extends UnitTestCase
         $serverRequest = $serverRequest->withParsedBody([
             'value' => $value,
         ]);
-        $this->assertSame($value, RequestHelper::getArrayFromRequest($serverRequest, 'value'));
+        $this->assertSame($value, (new TypedRequest($serverRequest))->getArray('value'));
     }
 
     #[Test]
-    public function getArrayFromRequestFromQueryParams(): void
+    public function getArrayFromQueryParams(): void
     {
         $value = [
             'int' => 123,
@@ -236,11 +236,11 @@ class RequestHelperTest extends UnitTestCase
         $serverRequest = $serverRequest->withQueryParams([
             'value' => $value,
         ]);
-        $this->assertSame($value, RequestHelper::getArrayFromRequest($serverRequest, 'value'));
+        $this->assertSame($value, (new TypedRequest($serverRequest))->getArray('value'));
     }
 
     #[Test]
-    public function getArrayFromRequestWithBothParsedBodyAndQueryParams(): void
+    public function getArrayWithBothParsedBodyAndQueryParams(): void
     {
         $parsedBody = [
             'int' => 123,
@@ -259,50 +259,50 @@ class RequestHelperTest extends UnitTestCase
         $serverRequest = $serverRequest->withQueryParams([
             'value' => $queryParams,
         ]);
-        $this->assertSame($parsedBody, RequestHelper::getArrayFromRequest($serverRequest, 'value'));
+        $this->assertSame($parsedBody, (new TypedRequest($serverRequest))->getArray('value'));
     }
 
     #[Test]
-    public function getArrayFromRequestReturnDefault(): void
+    public function getArrayReturnDefault(): void
     {
         $serverRequest = new ServerRequest();
-        $this->assertEmpty(RequestHelper::getArrayFromRequest($serverRequest, 'value'));
+        $this->assertEmpty((new TypedRequest($serverRequest))->getArray('value'));
     }
 
     #[Test]
-    public function getIntFromRequestReturnsGivenDefault(): void
+    public function getIntReturnsGivenDefault(): void
     {
-        self::assertSame(30, RequestHelper::getIntFromRequest(new ServerRequest(), 'value', 30));
+        self::assertSame(30, (new TypedRequest(new ServerRequest()))->getInt('value', 30));
     }
 
     #[Test]
-    public function getIntFromRequestReturnsDefaultForArrayValue(): void
+    public function getIntReturnsDefaultForArrayValue(): void
     {
         $serverRequest = (new ServerRequest())->withQueryParams([
             'value' => ['5'],
         ]);
 
-        self::assertSame(30, RequestHelper::getIntFromRequest($serverRequest, 'value', 30));
+        self::assertSame(30, (new TypedRequest($serverRequest))->getInt('value', 30));
     }
 
     #[Test]
-    public function getIntFromRequestReturnsDefaultForNonNumericValue(): void
+    public function getIntReturnsDefaultForNonNumericValue(): void
     {
         $serverRequest = (new ServerRequest())->withQueryParams([
             'value' => '12abc',
         ]);
 
-        self::assertSame(30, RequestHelper::getIntFromRequest($serverRequest, 'value', 30));
+        self::assertSame(30, (new TypedRequest($serverRequest))->getInt('value', 30));
     }
 
     #[Test]
-    public function getStringFromRequestReturnsDefaultForArrayValue(): void
+    public function getStringReturnsDefaultForArrayValue(): void
     {
         $serverRequest = (new ServerRequest())->withQueryParams([
             'value' => ['5'],
         ]);
 
-        self::assertSame('fallback', RequestHelper::getStringFromRequest($serverRequest, 'value', 'fallback'));
+        self::assertSame('fallback', (new TypedRequest($serverRequest))->getString('value', 'fallback'));
     }
 
     #[Test]
@@ -317,7 +317,7 @@ class RequestHelperTest extends UnitTestCase
                 'value' => 'queryParams',
             ]);
 
-        self::assertSame('queryParams', RequestHelper::getStringFromRequest($serverRequest, 'value'));
+        self::assertSame('queryParams', (new TypedRequest($serverRequest))->getString('value'));
     }
 
     #[Test]
@@ -329,11 +329,11 @@ class RequestHelperTest extends UnitTestCase
                 'value' => '7',
             ]);
 
-        self::assertSame(7, RequestHelper::getIntFromRequest($serverRequest, 'value'));
+        self::assertSame(7, (new TypedRequest($serverRequest))->getInt('value'));
     }
 
     #[Test]
-    public function getArrayFromRequestDecodesJsonString(): void
+    public function getArrayDecodesJsonString(): void
     {
         $serverRequest = (new ServerRequest())->withQueryParams([
             'value' => '{"int":123,"string":"hello world"}',
@@ -342,26 +342,26 @@ class RequestHelperTest extends UnitTestCase
         self::assertSame([
             'int' => 123,
             'string' => 'hello world',
-        ], RequestHelper::getArrayFromRequest($serverRequest, 'value'));
+        ], (new TypedRequest($serverRequest))->getArray('value'));
     }
 
     #[Test]
-    public function getArrayFromRequestReturnsEmptyArrayForInvalidJson(): void
+    public function getArrayReturnsEmptyArrayForInvalidJson(): void
     {
         $serverRequest = (new ServerRequest())->withQueryParams([
             'value' => 'no json',
         ]);
 
-        self::assertSame([], RequestHelper::getArrayFromRequest($serverRequest, 'value'));
+        self::assertSame([], (new TypedRequest($serverRequest))->getArray('value'));
     }
 
     #[Test]
-    public function getArrayFromRequestReturnsEmptyArrayForScalarValue(): void
+    public function getArrayReturnsEmptyArrayForScalarValue(): void
     {
         $serverRequest = (new ServerRequest())->withQueryParams([
             'value' => 5,
         ]);
 
-        self::assertSame([], RequestHelper::getArrayFromRequest($serverRequest, 'value'));
+        self::assertSame([], (new TypedRequest($serverRequest))->getArray('value'));
     }
 }

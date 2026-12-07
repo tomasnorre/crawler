@@ -19,8 +19,7 @@ namespace AOE\Crawler\Controller\Backend\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Controller\Backend\Helper\RequestHelper;
-use AOE\Crawler\Utility\ArrayUtility;
+use AOE\Crawler\Value\TypedArray;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -52,25 +51,26 @@ final readonly class CrawlerLogRequest
         // Only the buttons of the forms flush the queue, so the flush values are only read from the parsed body
         $isFlushVisibleRequested = !empty($parsedBody['_flush']);
         $isFlushAllRequested = !empty($parsedBody['_flush_all']);
+        $typedRequest = new TypedRequest($request);
 
         return new self(
-            pageUid: ArrayUtility::getInt($request->getQueryParams(), 'id', -1),
-            setId: RequestHelper::getIntFromRequest($request, 'setID'),
-            queueIdToShow: self::getQueueId($request, 'qid_details'),
-            queueIdToRecrawl: self::getQueueId($request, 'qid_read'),
-            logDisplay: self::getLogDisplay($request, $isFlushVisibleRequested, $isFlushAllRequested),
-            itemsPerPage: RequestHelper::getIntFromRequest($request, 'itemsPerPage', 10),
-            showResultLog: RequestHelper::getBoolFromRequest($request, 'ShowResultLog'),
-            showFeVars: RequestHelper::getBoolFromRequest($request, 'ShowFeVars'),
-            logDepth: RequestHelper::getIntFromRequest($request, 'logDepth'),
-            isCsvExportRequested: RequestHelper::getBoolFromRequest($request, '_csv'),
+            pageUid: (new TypedArray($request->getQueryParams()))->getInt('id', -1),
+            setId: $typedRequest->getInt('setID'),
+            queueIdToShow: self::getQueueId($typedRequest, 'qid_details'),
+            queueIdToRecrawl: self::getQueueId($typedRequest, 'qid_read'),
+            logDisplay: self::getLogDisplay($typedRequest, $isFlushVisibleRequested, $isFlushAllRequested),
+            itemsPerPage: $typedRequest->getInt('itemsPerPage', 10),
+            showResultLog: $typedRequest->getBool('ShowResultLog'),
+            showFeVars: $typedRequest->getBool('ShowFeVars'),
+            logDepth: $typedRequest->getInt('logDepth'),
+            isCsvExportRequested: $typedRequest->getBool('_csv'),
             isFlushRequested: $isFlushVisibleRequested || $isFlushAllRequested,
         );
     }
 
-    private static function getQueueId(ServerRequestInterface $request, string $key): ?int
+    private static function getQueueId(TypedRequest $typedRequest, string $key): ?int
     {
-        $queueId = RequestHelper::getIntFromRequest($request, $key);
+        $queueId = $typedRequest->getInt($key);
         return $queueId > 0 ? $queueId : null;
     }
 
@@ -78,13 +78,13 @@ final readonly class CrawlerLogRequest
      * Flushing all entries also switches the log display to all entries, flushing the visible entries keeps it
      */
     private static function getLogDisplay(
-        ServerRequestInterface $request,
+        TypedRequest $typedRequest,
         bool $isFlushVisibleRequested,
         bool $isFlushAllRequested
     ): string {
         if ($isFlushAllRequested && !$isFlushVisibleRequested) {
             return 'all';
         }
-        return RequestHelper::getStringFromRequest($request, 'displayLog', 'all');
+        return $typedRequest->getString('displayLog', 'all');
     }
 }

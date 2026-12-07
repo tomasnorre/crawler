@@ -20,10 +20,10 @@ namespace AOE\Crawler\Controller\Backend\Helper;
  */
 
 use AOE\Crawler\Controller\Backend\BackendModuleCrawlerLogController;
-use AOE\Crawler\Utility\ArrayUtility;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueParameters;
+use AOE\Crawler\Value\TypedArray;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -179,7 +179,9 @@ class CrawlerLogRowBuilder
         if ($url !== '') {
             return $url;
         }
-        return $parameters instanceof QueueParameters ? ArrayUtility::getString($parameters->toArray(), 'alturl') : '';
+        return $parameters instanceof QueueParameters ? (new TypedArray($parameters->toArray()))->getString(
+            'alturl'
+        ) : '';
     }
 
     private function formatDateTime(int $timestamp): string
