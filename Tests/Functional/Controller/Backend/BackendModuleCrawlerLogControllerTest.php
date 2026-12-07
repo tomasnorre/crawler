@@ -21,9 +21,9 @@ namespace AOE\Crawler\Tests\Functional\Controller\Backend;
 
 use AOE\Crawler\Controller\Backend\BackendModuleCrawlerLogController;
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogPageTree;
+use AOE\Crawler\Controller\Backend\Helper\CrawlerLogRowBuilder;
 use AOE\Crawler\Controller\Backend\Value\CrawlerLogRequest;
 use AOE\Crawler\Domain\Repository\QueueRepository;
-use AOE\Crawler\Service\BackendModuleLogService;
 use AOE\Crawler\Tests\Functional\LanguageServiceTestTrait;
 use AOE\Crawler\Value\QueueFilter;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -85,21 +85,21 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
                 return [];
             });
 
-        $backendModuleLogService = $this->createMock(BackendModuleLogService::class);
-        $backendModuleLogService->expects(self::exactly(3))
-            ->method('addRows')
+        $crawlerLogRowBuilder = $this->createMock(CrawlerLogRowBuilder::class);
+        $crawlerLogRowBuilder->expects(self::exactly(3))
+            ->method('buildRowsForPage')
             ->willReturnCallback(static function (
                 array $logEntriesForPage,
                 int $setId,
                 string $titleHtml,
                 bool $showResultLog,
                 bool $showFeVars,
-                bool $isCsvExport
+                bool $withCsvRows
             ): array {
                 self::assertSame(3, $setId);
                 self::assertTrue($showResultLog);
                 self::assertFalse($showFeVars);
-                self::assertTrue($isCsvExport);
+                self::assertTrue($withCsvRows);
                 $pageTitle = substr($titleHtml, (int) strrpos($titleHtml, 'Page '));
                 return [[[
                     'title' => $pageTitle,
@@ -108,7 +108,7 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
                 ]]];
             });
 
-        $subject = $this->createSubject($queueRepository, $backendModuleLogService, 5);
+        $subject = $this->createSubject($queueRepository, $crawlerLogRowBuilder, 5);
 
         [$logEntriesPerPage, $csvRows] = (new \ReflectionMethod($subject, 'getLogEntriesForPageTree'))
             ->invoke($subject, $logRequest);
@@ -144,10 +144,10 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->expects(self::once())->method('flushQueue')->with(new QueueFilter('pending'));
         $queueRepository->method('findQueueEntriesForPage')->willReturn([]);
-        $backendModuleLogService = $this->createMock(BackendModuleLogService::class);
-        $backendModuleLogService->method('addRows')->willReturn([[[]], []]);
+        $crawlerLogRowBuilder = $this->createMock(CrawlerLogRowBuilder::class);
+        $crawlerLogRowBuilder->method('buildRowsForPage')->willReturn([[[]], []]);
 
-        $subject = $this->createSubject($queueRepository, $backendModuleLogService, 5);
+        $subject = $this->createSubject($queueRepository, $crawlerLogRowBuilder, 5);
 
         (new \ReflectionMethod($subject, 'getLogEntriesForPageTree'))->invoke(
             $subject,
@@ -157,7 +157,7 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
 
     private function createSubject(
         QueueRepository $queueRepository,
-        BackendModuleLogService $backendModuleLogService,
+        CrawlerLogRowBuilder $crawlerLogRowBuilder,
         int $pageUid
     ): BackendModuleCrawlerLogController {
         $crawlerLogPageTree = $this->get(CrawlerLogPageTree::class);
@@ -165,12 +165,12 @@ final class BackendModuleCrawlerLogControllerTest extends FunctionalTestCase
         \Closure::bind(
             static function (BackendModuleCrawlerLogController $subject) use (
                 $queueRepository,
-                $backendModuleLogService,
+                $crawlerLogRowBuilder,
                 $crawlerLogPageTree,
                 $pageUid
             ): void {
                 $subject->queueRepository = $queueRepository;
-                $subject->backendModuleLogService = $backendModuleLogService;
+                $subject->crawlerLogRowBuilder = $crawlerLogRowBuilder;
                 $subject->crawlerLogPageTree = $crawlerLogPageTree;
                 $subject->pageUid = $pageUid;
             },

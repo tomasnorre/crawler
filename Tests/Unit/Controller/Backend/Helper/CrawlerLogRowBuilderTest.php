@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Tests\Unit\Service;
+namespace AOE\Crawler\Tests\Unit\Controller\Backend\Helper;
 
 /*
  * (c) 2026 Tomas Norre Mikkelsen <tomasnorre@gmail.com>
@@ -19,8 +19,8 @@ namespace AOE\Crawler\Tests\Unit\Service;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Controller\Backend\Helper\CrawlerLogRowBuilder;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
-use AOE\Crawler\Service\BackendModuleLogService;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -29,21 +29,21 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-#[CoversClass(BackendModuleLogService::class)]
-class BackendModuleLogServiceTest extends UnitTestCase
+#[CoversClass(CrawlerLogRowBuilder::class)]
+class CrawlerLogRowBuilderTest extends UnitTestCase
 {
-    private BackendModuleLogService $subject;
+    private CrawlerLogRowBuilder $subject;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->subject = new BackendModuleLogService(
+        $this->subject = new CrawlerLogRowBuilder(
             $this->createStub(IconFactory::class),
             $this->createStub(UrlBuilder::class)
         );
     }
 
-    public static function contentArrayDataProvider(): iterable
+    public static function rowDefaultsDataProvider(): iterable
     {
         yield 'neither result log nor frontend variables' => [false, false, 9];
         yield 'result log replaces scheduled and execution time' => [true, false, 8];
@@ -51,9 +51,9 @@ class BackendModuleLogServiceTest extends UnitTestCase
         yield 'result log and frontend variables' => [true, true, 11];
     }
 
-    #[DataProvider('contentArrayDataProvider')]
+    #[DataProvider('rowDefaultsDataProvider')]
     #[Test]
-    public function configureContentArraySetsColumnSpan(
+    public function getRowDefaultsSetsColumnSpan(
         bool $showResultLog,
         bool $showFeVars,
         int $expectedColSpan
@@ -61,7 +61,7 @@ class BackendModuleLogServiceTest extends UnitTestCase
         self::assertSame([
             'titleRowSpan' => 1,
             'colSpan' => $expectedColSpan,
-        ], $this->subject->configureContentArray($showResultLog, $showFeVars));
+        ], $this->subject->getRowDefaults($showResultLog, $showFeVars));
     }
 
     #[Test]
@@ -252,20 +252,20 @@ class BackendModuleLogServiceTest extends UnitTestCase
 
     #[DataProvider('feVarsDataProvider')]
     #[Test]
-    public function populateFeVarsAddsFrontendVariables(?CrawlResult $result, array $expected): void
+    public function addFrontendVariablesAddsTheFrontendVariablesOfTheResult(?CrawlResult $result, array $expected): void
     {
         self::assertSame(
             [
                 'url' => '/',
             ] + $expected,
-            (new \ReflectionMethod($this->subject, 'populateFeVars'))->invoke($this->subject, true, $result, [
+            (new \ReflectionMethod($this->subject, 'addFrontendVariables'))->invoke($this->subject, true, $result, [
                 'url' => '/',
             ])
         );
     }
 
     #[Test]
-    public function populateFeVarsAddsNothingIfFrontendVariablesAreNotShown(): void
+    public function addFrontendVariablesAddsNothingIfFrontendVariablesAreNotShown(): void
     {
         $result = CrawlResult::fromContent([
             'vars' => [
@@ -277,7 +277,7 @@ class BackendModuleLogServiceTest extends UnitTestCase
             [
                 'url' => '/',
             ],
-            (new \ReflectionMethod($this->subject, 'populateFeVars'))->invoke($this->subject, false, $result, [
+            (new \ReflectionMethod($this->subject, 'addFrontendVariables'))->invoke($this->subject, false, $result, [
                 'url' => '/',
             ])
         );
@@ -289,13 +289,13 @@ class BackendModuleLogServiceTest extends UnitTestCase
      */
     private function buildRowData(
         bool $showResultLog,
-        string $resStatus,
+        string $resultStatus,
         ?CrawlResult $result,
         array $parameters = []
     ): array {
         return (new \ReflectionMethod($this->subject, 'buildRowData'))->invoke($this->subject, new QueueEntry(
             parameters: (string) json_encode($parameters),
             setId: 34,
-        ), $showResultLog, $resStatus, $result);
+        ), $showResultLog, $resultStatus, $result);
     }
 }

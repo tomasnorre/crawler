@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Service;
+namespace AOE\Crawler\Controller\Backend\Helper;
 
 /*
  * (c) 2023-     Tomas Norre Mikkelsen <tomasnorre@gmail.com>
@@ -18,8 +18,8 @@ namespace AOE\Crawler\Service;
  *
  * The TYPO3 project - inspiring people to share!
  */
+
 use AOE\Crawler\Controller\Backend\BackendModuleCrawlerLogController;
-use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Utility\ArrayUtility;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
@@ -33,7 +33,12 @@ use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-class BackendModuleLogService
+/**
+ * Builds the table rows of the Crawler log, and the rows of its CSV export, from the queue entries of a page.
+ *
+ * @internal
+ */
+class CrawlerLogRowBuilder
 {
     /**
      * The result status of a queue entry that is not crawled yet
@@ -47,59 +52,54 @@ class BackendModuleLogService
     }
 
     /**
-     * Create the rows for display of the page tree
-     * For each page a number of rows are shown displaying GET variable configuration
+     * Builds one table row per queue entry of the page. Without entries, the page gets one row that says so.
+     * Returns the table rows, and the CSV rows if requested.
      *
      * @throws RouteNotFoundException
      *
-     * @return array{0: non-empty-list<array<string, mixed>>, 1: list<array<string, mixed>>}
      * @param list<QueueEntry> $logEntriesForPage
+     * @return array{0: non-empty-list<array<string, mixed>>, 1: list<array<string, mixed>>}
      */
-    public function addRows(
+    public function buildRowsForPage(
         array $logEntriesForPage,
         int $setId,
-        string $titleString,
+        string $pageTitleHtml,
         bool $showResultLog,
         bool $showFeVars,
-        bool $CSVExport = false,
+        bool $withCsvRows = false,
     ): array {
-        $contentArray = $this->configureContentArray($showResultLog, $showFeVars);
+        $row = $this->getRowDefaults($showResultLog, $showFeVars);
 
         if ($logEntriesForPage === []) {
-            $contentArray['title'] = $titleString;
-            $contentArray['noEntries'] = $this->getLanguageService()->sL('crawler.messages:labels.noentries');
-            return [[$contentArray], []];
+            $row['title'] = $pageTitleHtml;
+            $row['noEntries'] = $this->getLanguageService()->sL('crawler.messages:labels.noentries');
+            return [[$row], []];
         }
 
         $refreshIcon = $this->iconFactory->getIcon('actions-system-refresh', IconSize::SMALL);
-        $resultArray = [];
-        $csvExport = [];
+        $rows = [];
+        $csvRows = [];
         foreach ($logEntriesForPage as $index => $logEntry) {
             // Only the first row carries the page title, spanning all rows of the page
-            $contentArray['title'] = $index === 0 ? $titleString : '';
-            $contentArray['titleRowSpan'] = $index === 0 ? count($logEntriesForPage) : 1;
+            $row['title'] = $index === 0 ? $pageTitleHtml : '';
+            $row['titleRowSpan'] = $index === 0 ? count($logEntriesForPage) : 1;
 
-            $contentArray = $this->buildRow(
-                $logEntry,
-                $contentArray,
-                $setId,
-                $showResultLog,
-                $showFeVars,
-                $refreshIcon
-            );
-            $resultArray[] = $contentArray;
-            if ($CSVExport) {
-                $csvExport[] = $this->extractCsvExport($logEntry, $contentArray['columns']);
+            $row = $this->buildRow($logEntry, $row, $setId, $showResultLog, $showFeVars, $refreshIcon);
+            $rows[] = $row;
+            if ($withCsvRows) {
+                $csvRows[] = $this->buildCsvRow($logEntry, $row['columns']);
             }
         }
 
-        return [$resultArray, $csvExport];
+        return [$rows, $csvRows];
     }
 
     /**
+     * The row spans of a row, the result log replaces two columns and the frontend variables add three
+     *
      * @return array{titleRowSpan: int, colSpan: int}
      */
-    public function configureContentArray(bool $showResultLog, bool $showFeVars): array
+    public function getRowDefaults(bool $showResultLog, bool $showFeVars): array
     {
         return [
             'titleRowSpan' => 1,
@@ -111,36 +111,36 @@ class BackendModuleLogService
 
     /**
      * @throws RouteNotFoundException
-     * @param array<string, mixed> $contentArray
+     * @param array<string, mixed> $row
      * @return array<string, mixed>
      */
     private function buildRow(
         QueueEntry $logEntry,
-        array $contentArray,
+        array $row,
         int $setId,
         bool $showResultLog,
         bool $showFeVars,
         Icon $refreshIcon,
     ): array {
         $result = CrawlResult::fromResultData($logEntry->resultData);
-        $resStatus = $result?->getStatus() ?? self::STATUS_NOT_CRAWLED;
-        $isError = str_contains($resStatus, 'Error');
+        $resultStatus = $result?->getStatus() ?? self::STATUS_NOT_CRAWLED;
+        $isError = str_contains($resultStatus, 'Error');
 
-        $rowData = $this->buildRowData($logEntry, $showResultLog, $resStatus, $result);
-        $rowData = $this->populateFeVars($showFeVars, $result, $rowData);
+        $rowData = $this->buildRowData($logEntry, $showResultLog, $resultStatus, $result);
+        $rowData = $this->addFrontendVariables($showFeVars, $result, $rowData);
 
-        $contentArray['trClass'] = $isError ? 'bg-danger' : '';
-        $contentArray['qid'] = [
+        $row['trClass'] = $isError ? 'bg-danger' : '';
+        $row['qid'] = [
             'link' => $this->getModuleUrl('qid_details', $logEntry->qid, $setId),
             'link-text' => (string) $logEntry->qid,
         ];
-        $contentArray['refresh'] = [
+        $row['refresh'] = [
             'link' => $this->getModuleUrl('qid_read', $logEntry->qid, $setId),
             'link-text' => $refreshIcon,
             'warning' => $isError ? $this->iconFactory->getIcon('actions-ban', IconSize::SMALL) : '',
         ];
 
-        return $this->buildColumnsInContentArray($rowData, $contentArray);
+        return $this->addColumns($rowData, $row);
     }
 
     /**
@@ -149,7 +149,7 @@ class BackendModuleLogService
     private function buildRowData(
         QueueEntry $logEntry,
         bool $showResultLog,
-        string $resStatus,
+        string $resultStatus,
         ?CrawlResult $result
     ): array {
         $parameters = $logEntry->getQueueParameters();
@@ -161,7 +161,7 @@ class BackendModuleLogService
             $rowData['scheduled'] = $this->formatDateTime($logEntry->scheduled);
             $rowData['exec_time'] = $this->formatDateTime($logEntry->execTime);
         }
-        $rowData['result_status'] = GeneralUtility::fixed_lgd_cs($resStatus, 50);
+        $rowData['result_status'] = GeneralUtility::fixed_lgd_cs($resultStatus, 50);
         $rowData['url'] = htmlspecialchars($this->getUrl($parameters), ENT_QUOTES | ENT_HTML5);
         $rowData['feUserGroupList'] = $parameters?->getFeUserGroupList() ?? '';
         $rowData['procInstructions'] = implode('; ', $parameters?->getProcessingInstructions() ?? []);
@@ -207,24 +207,25 @@ class BackendModuleLogService
     }
 
     /**
+     * The CSV export always has the scheduled time, the execution time, the result log and the queue id
+     *
      * @param array<string, mixed> $columns
      * @return array<string, mixed>
      */
-    private function extractCsvExport(QueueEntry $logEntry, array $columns): array
+    private function buildCsvRow(QueueEntry $logEntry, array $columns): array
     {
-        $resLog = $this->getResultLog(CrawlResult::fromResultData($logEntry->resultData));
-        $csvExport = [];
-        // Only for CSV (adding qid and scheduled/exec_time if needed):
-        $csvExport['scheduled'] = BackendUtility::datetime($logEntry->scheduled);
-        $csvExport['exec_time'] = $this->formatDateTime($logEntry->execTime);
-        $csvExport['result_status'] = $columns['result_status'];
-        $csvExport['url'] = $columns['url'];
-        $csvExport['feUserGroupList'] = $columns['feUserGroupList'];
-        $csvExport['procInstructions'] = $columns['procInstructions'];
-        $csvExport['set_id'] = $columns['set_id'];
-        $csvExport['result_log'] = str_replace(chr(10), '// ', $resLog);
-        $csvExport['qid'] = $logEntry->qid;
-        return $csvExport;
+        $resultLog = $this->getResultLog(CrawlResult::fromResultData($logEntry->resultData));
+        $csvRow = [];
+        $csvRow['scheduled'] = BackendUtility::datetime($logEntry->scheduled);
+        $csvRow['exec_time'] = $this->formatDateTime($logEntry->execTime);
+        $csvRow['result_status'] = $columns['result_status'];
+        $csvRow['url'] = $columns['url'];
+        $csvRow['feUserGroupList'] = $columns['feUserGroupList'];
+        $csvRow['procInstructions'] = $columns['procInstructions'];
+        $csvRow['set_id'] = $columns['set_id'];
+        $csvRow['result_log'] = str_replace(chr(10), '// ', $resultLog);
+        $csvRow['qid'] = $logEntry->qid;
+        return $csvRow;
     }
 
     private function getResultLog(?CrawlResult $result): string
@@ -236,30 +237,32 @@ class BackendModuleLogService
      * @param array<string, mixed> $rowData
      * @return array<string, mixed>
      */
-    private function populateFeVars(bool $showFeVars, ?CrawlResult $result, array $rowData): array
+    private function addFrontendVariables(bool $showFeVars, ?CrawlResult $result, array $rowData): array
     {
         if ($showFeVars) {
-            $resFeVars = $result?->getVars() ?? [];
-            $rowData['tsfe_id'] = $resFeVars['id'] ?? '';
-            $rowData['tsfe_gr_list'] = $resFeVars['gr_list'] ?? '';
+            $frontendVariables = $result?->getVars() ?? [];
+            $rowData['tsfe_id'] = $frontendVariables['id'] ?? '';
+            $rowData['tsfe_gr_list'] = $frontendVariables['gr_list'] ?? '';
         }
         return $rowData;
     }
 
     /**
+     * Adds the row data as columns to the row, HTML escaped except the URL, which is escaped already
+     *
      * @param array<string, mixed> $rowData
-     * @param array<string, mixed> $contentArray
+     * @param array<string, mixed> $row
      * @return array<string, mixed>
      */
-    private function buildColumnsInContentArray(array $rowData, array $contentArray): array
+    private function addColumns(array $rowData, array $row): array
     {
         foreach ($rowData as $field => $value) {
-            $contentArray['columns'][$field] = $field === 'url'
+            $row['columns'][$field] = $field === 'url'
                 ? $value
                 : $this->escapeValue($value);
         }
 
-        return $contentArray;
+        return $row;
     }
 
     private function escapeValue(mixed $value): string
