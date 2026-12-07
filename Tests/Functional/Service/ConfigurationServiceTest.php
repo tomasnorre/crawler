@@ -26,8 +26,6 @@ use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Service\ParameterExpander;
 use AOE\Crawler\Service\QueryStringCombiner;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Backend\Tree\View\PageTreeView;
-use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Authentication\GroupResolver;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\TypoScript\TypoScriptStringFactory;
@@ -39,79 +37,6 @@ class ConfigurationServiceTest extends FunctionalTestCase
     protected array $coreExtensionsToLoad = ['info', 'seo'];
 
     protected array $testExtensionsToLoad = ['typo3conf/ext/crawler'];
-    private ConfigurationService $subject;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->subject = new ConfigurationService(
-            new QueryStringCombiner(),
-            $this->createStub(ConfigurationRepository::class),
-            $this->createStub(GroupResolver::class),
-            $this->get(ParameterExpander::class),
-            new ExcludeStringExpander(),
-            $this->get(ExtensionConfigurationProvider::class),
-            $this->get(TypoScriptStringFactory::class),
-        );
-    }
-
-    #[Test]
-    public function expandExcludeStringReturnsArraysOfIntegers(): void
-    {
-        $GLOBALS['BE_USER'] = $this->getMockBuilder(BackendUserAuthentication::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['isAdmin', 'getTSConfig', 'getPagePermsClause', 'isInWebMount', 'backendCheckLogin'])
-            ->getMock();
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['sitename'] = 'foo';
-
-        $excludeStringArray = $this->subject->expandExcludeString('1,2,4,6,8');
-
-        foreach ($excludeStringArray as $excluded) {
-            self::assertIsInt($excluded);
-        }
-    }
-
-    #[Test]
-    public function expandExcludeStringBuildsThePageTreeOnlyOncePerPageAndDepth(): void
-    {
-        $GLOBALS['BE_USER'] = $this->getMockBuilder(BackendUserAuthentication::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['isAdmin', 'getTSConfig', 'getPagePermsClause', 'isInWebMount', 'backendCheckLogin'])
-            ->getMock();
-
-        $getTreeCalls = 0;
-        // Enough page trees for building the tree of page 5 twice
-        GeneralUtility::addInstance(PageTreeView::class, $this->createCountingPageTree($getTreeCalls));
-        GeneralUtility::addInstance(PageTreeView::class, $this->createCountingPageTree($getTreeCalls));
-
-        // Two different exclude strings, so only the page tree cache can prevent building the tree of page 5 twice
-        $first = $this->subject->expandExcludeString('5+1');
-        $second = $this->subject->expandExcludeString('5+1,3');
-
-        self::assertSame([5, 50], array_values($first));
-        self::assertSame([5, 50, 3], array_values($second));
-        self::assertSame(1, $getTreeCalls);
-    }
-
-    #[Test]
-    public function expandExcludeStringDoesNotMixSubpagesOfDifferentPages(): void
-    {
-        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
-        $backendUser = $this->getMockBuilder(BackendUserAuthentication::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['isAdmin', 'getTSConfig', 'getPagePermsClause', 'isInWebMount', 'backendCheckLogin'])
-            ->getMock();
-        $backendUser->method('getPagePermsClause')->willReturn('1=1');
-        $backendUser->method('isInWebMount')->willReturn(1);
-        $GLOBALS['BE_USER'] = $backendUser;
-
-        // Page 3 has the subpage 6, page 5 has the subpages 7 and 8
-        $both = $this->subject->expandExcludeString('3+1,5+1');
-        $onlyPageFive = $this->subject->expandExcludeString('5+1,4');
-
-        self::assertEqualsCanonicalizing([3, 6, 5, 7, 8], $both);
-        self::assertEqualsCanonicalizing([5, 7, 8, 4], $onlyPageFive);
-    }
 
     #[Test]
     public function addConfigurationsFromDatabaseReturnsArray(): void
@@ -139,22 +64,5 @@ class ConfigurationServiceTest extends FunctionalTestCase
 
         self::assertArrayHasKey('default', $configurations);
         self::assertArrayHasKey('Not hidden or deleted', $configurations);
-    }
-
-    private function createCountingPageTree(int &$getTreeCalls): PageTreeView
-    {
-        $tree = $this->createMock(PageTreeView::class);
-        $tree->method('getTree')->willReturnCallback(
-            static function (int $uid) use ($tree, &$getTreeCalls): int {
-                $getTreeCalls++;
-                $tree->tree = [[
-                    'row' => [
-                        'uid' => $uid * 10,
-                    ],
-                ]];
-                return 1;
-            }
-        );
-        return $tree;
     }
 }

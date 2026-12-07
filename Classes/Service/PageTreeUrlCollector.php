@@ -45,7 +45,7 @@ final class PageTreeUrlCollector
     public function __construct(
         private readonly PageRepository $pageRepository,
         private readonly IconFactory $iconFactory,
-        private readonly ConfigurationService $configurationService,
+        private readonly ExcludeStringExpander $excludeStringExpander,
         private readonly PageConfigurationResolver $pageConfigurationResolver,
         private readonly QueueEntryWriter $queueEntryWriter,
     ) {
@@ -219,7 +219,7 @@ final class PageTreeUrlCollector
         array $configuration,
         CrawlRun $run
     ): void {
-        $excludedPages = $this->configurationService->expandExcludeString($configuration['subCfg']['exclude'] ?? '');
+        $excludedPages = $this->excludeStringExpander->expand($configuration['subCfg']['exclude'] ?? '');
         if (in_array($pageRow['uid'], $excludedPages, true)) {
             $queueRow->setMessage('(Page is excluded in this configuration)');
             return;
