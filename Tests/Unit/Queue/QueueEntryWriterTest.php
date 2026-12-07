@@ -306,12 +306,12 @@ class QueueEntryWriterTest extends UnitTestCase
             ->willReturn(true);
         $queueRepository->expects(self::once())->method('findPendingDuplicateQueueIds')->willReturn([]);
         $queueRepository->expects(self::once())->method('add')
-            ->with(self::callback(static function (array $fieldArray) use ($configuration): bool {
-                self::assertSame(5, $fieldArray['page_id']);
-                self::assertSame(1_000_000, $fieldArray['scheduled']);
+            ->with(self::callback(static function (QueueEntry $queueEntry) use ($configuration): bool {
+                self::assertSame(5, $queueEntry->pageId);
+                self::assertSame(1_000_000, $queueEntry->scheduled);
                 self::assertSame(md5(serialize([
                     'subCfg' => $configuration['subCfg'],
-                ])), $fieldArray['configuration_hash']);
+                ])), $queueEntry->configurationHash);
                 return true;
             }))
             ->willReturn(12);
@@ -399,7 +399,9 @@ class QueueEntryWriterTest extends UnitTestCase
         $queueRepository->expects(self::once())->method('findPendingDuplicateQueueIds')
             ->with(true, 1_000_060, 1_000_000, 5, md5($expectedParameters))
             ->willReturn([]);
-        $queueRepository->expects(self::once())->method('add')->with($expectedFieldArray)->willReturn(17);
+        $queueRepository->expects(self::once())->method('add')->with(
+            QueueEntry::fromRow($expectedFieldArray)
+        )->willReturn(17);
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $eventDispatcher->expects(self::once())->method('dispatch')->with(
             self::callback(static function (object $event) use ($expectedFieldArray): bool {
@@ -439,8 +441,8 @@ class QueueEntryWriterTest extends UnitTestCase
             ->with(false, 1_000_000, 1_000_000, 5, md5($expectedParameters))
             ->willReturn([]);
         $queueRepository->expects(self::once())->method('add')->with(self::callback(
-            static fn (array $fieldArray): bool => $fieldArray['parameters'] === $expectedParameters
-                && $fieldArray['configuration_hash'] === ''
+            static fn (QueueEntry $queueEntry): bool => $queueEntry->parameters === $expectedParameters
+                && $queueEntry->configurationHash === ''
         ))->willReturn(18);
         $crawlUrlMessageDispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
         $crawlUrlMessageDispatcher->expects(self::once())->method('dispatch')
@@ -527,7 +529,7 @@ class QueueEntryWriterTest extends UnitTestCase
     public function addCallbackAddsQueueEntryScheduledNowAndDispatchesMessage(): void
     {
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->expects(self::once())->method('add')->with([
+        $queueRepository->expects(self::once())->method('add')->with(QueueEntry::fromRow([
             'page_id' => 0,
             'parameters' => '{"_CALLBACKOBJ":"Vendor\\\\Callback"}',
             'parameters_hash' => '',
@@ -537,7 +539,7 @@ class QueueEntryWriterTest extends UnitTestCase
             'set_id' => 0,
             'result_data' => '',
             'configuration' => '',
-        ])->willReturn(21);
+        ]))->willReturn(21);
         $crawlUrlMessageDispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
         $crawlUrlMessageDispatcher->expects(self::once())->method('dispatch')
             ->with(new CrawlUrlMessage(21), 0, 0);
@@ -553,7 +555,7 @@ class QueueEntryWriterTest extends UnitTestCase
     public function addCallbackAddsQueueEntryWithParametersPageSetAndScheduledTime(): void
     {
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->expects(self::once())->method('add')->with([
+        $queueRepository->expects(self::once())->method('add')->with(QueueEntry::fromRow([
             'page_id' => 5,
             'parameters' => '{"foo":"bar","_CALLBACKOBJ":"Vendor\\\\Callback"}',
             'parameters_hash' => '',
@@ -563,7 +565,7 @@ class QueueEntryWriterTest extends UnitTestCase
             'set_id' => 7,
             'result_data' => '',
             'configuration' => '',
-        ])->willReturn(22);
+        ]))->willReturn(22);
         $crawlUrlMessageDispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
         $crawlUrlMessageDispatcher->expects(self::once())->method('dispatch')
             ->with(new CrawlUrlMessage(22), 5, 120);

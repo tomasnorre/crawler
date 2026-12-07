@@ -21,6 +21,7 @@ namespace AOE\Crawler\Tests\Functional\Domain\Repository;
 
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
+use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -56,22 +57,45 @@ class QueueRepositoryTest extends FunctionalTestCase
     #[Test]
     public function addInsertsRecordAndReturnsQueueId(): void
     {
-        $queueId = $this->subject->add([
-            'page_id' => 99,
-            'parameters' => '{"url":"https://example.com/"}',
-            'parameters_hash' => '',
-            'configuration_hash' => '',
-            'scheduled' => 0,
-            'exec_time' => 0,
-            'set_id' => 0,
-            'result_data' => '',
-            'configuration' => 'FirstConfiguration',
-        ]);
+        // The qid of the entry is not used, the database gives the record a new one
+        $queueId = $this->subject->add(new QueueEntry(
+            qid: 1004,
+            pageId: 99,
+            parameters: '{"url":"https://example.com/"}',
+            configuration: 'FirstConfiguration',
+        ));
 
+        self::assertNotSame(1004, $queueId);
         $queueEntry = $this->subject->findPendingQueueEntry($queueId);
         self::assertSame($queueId, $queueEntry?->qid);
         self::assertSame(99, $queueEntry->pageId);
+        self::assertSame('{"url":"https://example.com/"}', $queueEntry->parameters);
         self::assertSame('FirstConfiguration', $queueEntry->configuration);
+    }
+
+    #[Test]
+    public function markAsCrawledSetsTheExecTimeAndKeepsTheResult(): void
+    {
+        $this->subject->update(1004, [
+            'result_data' => 'result',
+        ]);
+
+        $this->subject->markAsCrawled(1004, 123);
+
+        self::assertNull($this->subject->findPendingQueueEntry(1004));
+        $queueEntry = $this->subject->findQueueEntry(1004);
+        self::assertSame(123, $queueEntry?->execTime);
+        self::assertSame('result', $queueEntry->resultData);
+    }
+
+    #[Test]
+    public function markAsCrawledSavesTheResult(): void
+    {
+        $this->subject->markAsCrawled(1004, 123, CrawlResult::error('Skipped'));
+
+        $queueEntry = $this->subject->findQueueEntry(1004);
+        self::assertSame(123, $queueEntry?->execTime);
+        self::assertSame(CrawlResult::error('Skipped')->toResultData(), $queueEntry->resultData);
     }
 
     #[Test]

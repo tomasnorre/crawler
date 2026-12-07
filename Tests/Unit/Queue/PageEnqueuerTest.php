@@ -28,6 +28,7 @@ use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
+use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -115,8 +116,8 @@ class PageEnqueuerTest extends UnitTestCase
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->method('findPendingDuplicateQueueIds')->willReturn([]);
         $queueRepository->expects(self::exactly($expectedEntries))->method('add')->willReturnCallback(
-            static function (array $fieldArray) use (&$addedEntries): int {
-                $addedEntries[] = $fieldArray;
+            static function (QueueEntry $queueEntry) use (&$addedEntries): int {
+                $addedEntries[] = $queueEntry->toFieldArray();
                 return count($addedEntries);
             }
         );

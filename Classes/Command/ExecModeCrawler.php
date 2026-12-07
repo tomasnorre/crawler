@@ -74,7 +74,7 @@ final readonly class ExecModeCrawler
         $progressBar->display();
 
         // Bypass the message queue and crawl the entry right away
-        $queueId = $this->queueRepository->add($queueEntry->toFieldArray());
+        $queueId = $this->queueRepository->add($queueEntry);
         $result = ($this->crawlUrlHandler)(new CrawlUrlMessage($queueId));
 
         $progressBar->clear();

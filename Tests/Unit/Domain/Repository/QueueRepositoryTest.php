@@ -21,10 +21,13 @@ namespace AOE\Crawler\Tests\Unit\Domain\Repository;
 
 use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Domain\Repository\QueueRepository;
+use AOE\Crawler\Value\CrawlResult;
+use AOE\Crawler\Value\QueueEntry;
 use Doctrine\DBAL\Result;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -184,6 +187,70 @@ final class QueueRepositoryTest extends UnitTestCase
             'timestamp' => 1001,
             'expectedScheduledParts' => ['where(scheduled = 1001)'],
         ];
+    }
+
+    #[Test]
+    public function addInsertsTheFieldsOfTheEntryAndReturnsTheNewQueueId(): void
+    {
+        $queueEntry = new QueueEntry(qid: 3, pageId: 5, parameters: '{"url":"https://example.com/"}');
+        $connection = $this->createMock(Connection::class);
+        $connection->expects(self::once())->method('insert')
+            ->with('tx_crawler_queue', $queueEntry->toFieldArray());
+        $connection->method('lastInsertId')->willReturn('17');
+
+        self::assertSame(17, $this->createSubjectForConnection($connection)->add($queueEntry));
+    }
+
+    #[Test]
+    public function markAsCrawledOnlySetsTheExecTimeWithoutResult(): void
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->expects(self::once())->method('update')->with('tx_crawler_queue', [
+            'exec_time' => 123,
+        ], [
+            'qid' => 12,
+        ]);
+
+        $this->createSubjectForConnection($connection)->markAsCrawled(12, 123);
+    }
+
+    #[Test]
+    public function markAsCrawledSetsTheExecTimeAndTheResult(): void
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->expects(self::once())->method('update')->with('tx_crawler_queue', [
+            'exec_time' => 123,
+            'result_data' => CrawlResult::error('Skipped')->toResultData(),
+        ], [
+            'qid' => 12,
+        ]);
+
+        $this->createSubjectForConnection($connection)->markAsCrawled(12, 123, CrawlResult::error('Skipped'));
+    }
+
+    #[Test]
+    public function updateChangesTheGivenFieldsOfTheEntry(): void
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->expects(self::once())->method('update')->with('tx_crawler_queue', [
+            'result_data' => 'result',
+            'added_by_listener' => 1,
+        ], [
+            'qid' => 12,
+        ]);
+
+        $this->createSubjectForConnection($connection)->update(12, [
+            'result_data' => 'result',
+            'added_by_listener' => 1,
+        ]);
+    }
+
+    private function createSubjectForConnection(Connection $connection): QueueRepository
+    {
+        $connectionPool = $this->createStub(ConnectionPool::class);
+        $connectionPool->method('getConnectionForTable')->willReturn($connection);
+
+        return new QueueRepository($connectionPool, $this->createStub(ExtensionConfigurationProvider::class));
     }
 
     /**
