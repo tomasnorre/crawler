@@ -36,7 +36,8 @@ test.describe('URL list of a configuration with two URLs', () => {
     });
 
     test('crawler:buildQueue lists each URL on its own line', { tag: ['@v14'] }, () => {
-        const output = helpers.typo3(`crawler:buildQueue 1 ${configurationName} --mode list`);
+        // Playwright sets FORCE_COLOR, so without --no-ansi each line would start with a color code
+        const output = helpers.typo3(`crawler:buildQueue 1 ${configurationName} --mode list --no-ansi`);
 
         expect(output).toMatch(/^\[[^\]]+\] \S+tx_acceptance=1&\S+$/m);
         expect(output).toMatch(/^\[[^\]]+\] \S+tx_acceptance=2&\S+$/m);
