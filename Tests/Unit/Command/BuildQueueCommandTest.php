@@ -29,7 +29,7 @@ use AOE\Crawler\Event\InvokeQueueChangeEvent;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Handler\CrawlUrlHandler;
 use AOE\Crawler\Queue\QueueEntryWriter;
-use AOE\Crawler\QueueExecutor;
+use AOE\Crawler\Queue\QueueExecutor;
 use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
@@ -632,7 +632,7 @@ final class BuildQueueCommandTest extends UnitTestCase
                 ]);
             });
         $this->queueExecutor->expects(self::exactly(2))
-            ->method('executeQueueItem')
+            ->method('executeQueueEntry')
             ->willReturnOnConsecutiveCalls(
                 CrawlResult::fromContent([
                     'log' => ['First line', 'Second line'],

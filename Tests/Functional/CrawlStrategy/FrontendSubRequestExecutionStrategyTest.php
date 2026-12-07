@@ -23,7 +23,7 @@ use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\CrawlStrategy\CallbackExecutionStrategy;
 use AOE\Crawler\CrawlStrategy\CrawlStrategyFactory;
 use AOE\Crawler\CrawlStrategy\FrontendSubRequestExecutionStrategy;
-use AOE\Crawler\QueueExecutor;
+use AOE\Crawler\Queue\QueueExecutor;
 use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -174,7 +174,7 @@ class FrontendSubRequestExecutionStrategyTest extends FunctionalTestCase
             ->fetchAssociative();
         self::assertIsArray($queueItem);
 
-        $content = $this->subject->executeQueueItem(QueueEntry::fromRow($queueItem))->getContent();
+        $content = $this->subject->executeQueueEntry(QueueEntry::fromRow($queueItem))->getContent();
 
         self::assertIsArray($content);
         return $content;

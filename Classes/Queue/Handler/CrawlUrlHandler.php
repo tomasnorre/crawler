@@ -23,7 +23,7 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\AfterQueueItemAddedEvent;
 use AOE\Crawler\Event\BeforeQueueItemAddedEvent;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
-use AOE\Crawler\QueueExecutor;
+use AOE\Crawler\Queue\QueueExecutor;
 use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
@@ -76,7 +76,7 @@ final readonly class CrawlUrlHandler
             'exec_time' => $this->clock->now()->getTimestamp(),
         ]);
 
-        $result = $this->queueExecutor->executeQueueItem($queueEntry);
+        $result = $this->queueExecutor->executeQueueEntry($queueEntry);
 
         /** @var AfterQueueItemAddedEvent $afterEvent */
         $afterEvent = $this->eventDispatcher->dispatch(new AfterQueueItemAddedEvent($queueId, [

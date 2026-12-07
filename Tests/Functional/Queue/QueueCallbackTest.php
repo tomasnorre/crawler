@@ -21,7 +21,7 @@ namespace AOE\Crawler\Tests\Functional\Queue;
 
 use AOE\Crawler\CrawlStrategy\CallbackExecutionStrategy;
 use AOE\Crawler\Queue\QueueEntryWriter;
-use AOE\Crawler\QueueExecutor;
+use AOE\Crawler\Queue\QueueExecutor;
 use AOE\Crawler\Tests\Functional\Fixtures\Extensions\crawler_callback_test\Classes\GreetingCallback;
 use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -53,7 +53,7 @@ class QueueCallbackTest extends FunctionalTestCase
             ]),
         ];
 
-        $result = $this->get(QueueExecutor::class)->executeQueueItem(QueueEntry::fromRow($queueItem));
+        $result = $this->get(QueueExecutor::class)->executeQueueEntry(QueueEntry::fromRow($queueItem));
 
         $expected = 'Hello Crawler from TYPO3 ' . (new Typo3Version())->getMajorVersion();
         self::assertSame($expected, $result->getContent());

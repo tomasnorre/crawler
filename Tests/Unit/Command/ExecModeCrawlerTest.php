@@ -22,7 +22,7 @@ namespace AOE\Crawler\Tests\Unit\Command;
 use AOE\Crawler\Command\ExecModeCrawler;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\Handler\CrawlUrlHandler;
-use AOE\Crawler\QueueExecutor;
+use AOE\Crawler\Queue\QueueExecutor;
 use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlResult;
@@ -67,7 +67,7 @@ final class ExecModeCrawlerTest extends UnitTestCase
             static fn (int $queueId): QueueEntry => new QueueEntry(qid: $queueId, pageId: 2)
         );
         $this->queueExecutor->expects(self::exactly(2))
-            ->method('executeQueueItem')
+            ->method('executeQueueEntry')
             ->willReturnOnConsecutiveCalls(
                 CrawlResult::fromContent([
                     'log' => ['First line', 'Second line'],
@@ -159,7 +159,7 @@ final class ExecModeCrawlerTest extends UnitTestCase
         $this->queueRepository->expects(self::once())->method('add')->willReturn(1);
         // The entry is gone or already crawled, the handler returns no result
         $this->queueRepository->method('findPendingQueueEntry')->willReturn(null);
-        $this->queueExecutor->expects(self::never())->method('executeQueueItem');
+        $this->queueExecutor->expects(self::never())->method('executeQueueEntry');
 
         $output = $this->crawl([
             [
@@ -218,7 +218,7 @@ final class ExecModeCrawlerTest extends UnitTestCase
     {
         $this->queueRepository->expects(self::exactly($numberOfEntries))->method('add')->willReturn(1);
         $this->queueRepository->method('findPendingQueueEntry')->willReturn(new QueueEntry(qid: 1, pageId: 2));
-        $this->queueExecutor->method('executeQueueItem')->willReturn($result);
+        $this->queueExecutor->method('executeQueueEntry')->willReturn($result);
     }
 
     /**
