@@ -20,7 +20,7 @@ namespace AOE\Crawler\Tests\Unit\Controller\Backend;
  */
 
 use AOE\Crawler\Controller\Backend\BackendModuleStartCrawlingController;
-use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
+use AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder;
 use AOE\Crawler\Controller\Backend\Value\ConfigurationOption;
 use AOE\Crawler\Controller\Backend\Value\StartCrawlingRequest;
 use AOE\Crawler\Service\PageConfigurationResolver;
@@ -109,8 +109,8 @@ final class BackendModuleStartCrawlingControllerTest extends UnitTestCase
             'id' => 5,
         ])->willReturn($logUrl);
         $actionUrl = new Uri('/typo3/module/web/site/crawler/start');
-        $urlBuilder = $this->createStub(UrlBuilder::class);
-        $urlBuilder->method('getBackendModuleUrl')->willReturn($actionUrl);
+        $backendModuleUrlBuilder = $this->createStub(BackendModuleUrlBuilder::class);
+        $backendModuleUrlBuilder->method('buildModuleUrl')->willReturn($actionUrl);
         $flashMessageQueue = $this->createMock(FlashMessageQueue::class);
         $flashMessageQueue->expects(self::once())->method('enqueue')->with(self::callback(
             static fn (FlashMessage $message): bool => $message->getMessage() === 'No configuration selected'
@@ -135,11 +135,11 @@ final class BackendModuleStartCrawlingControllerTest extends UnitTestCase
             static function (BackendModuleStartCrawlingController $subject) use (
                 $pageConfigurationResolver,
                 $backendUriBuilder,
-                $urlBuilder
+                $backendModuleUrlBuilder
             ): void {
                 $subject->pageConfigurationResolver = $pageConfigurationResolver;
                 $subject->backendUriBuilder = $backendUriBuilder;
-                $subject->urlBuilder = $urlBuilder;
+                $subject->backendModuleUrlBuilder = $backendModuleUrlBuilder;
                 $subject->pageUid = 5;
             },
             null,

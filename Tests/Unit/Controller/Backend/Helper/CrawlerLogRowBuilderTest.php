@@ -19,8 +19,8 @@ namespace AOE\Crawler\Tests\Unit\Controller\Backend\Helper;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder;
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogRowBuilder;
-use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -39,7 +39,7 @@ class CrawlerLogRowBuilderTest extends UnitTestCase
         parent::setUp();
         $this->subject = new CrawlerLogRowBuilder(
             $this->createStub(IconFactory::class),
-            $this->createStub(UrlBuilder::class)
+            $this->createStub(BackendModuleUrlBuilder::class)
         );
     }
 

@@ -20,6 +20,7 @@ namespace AOE\Crawler\Tests\Unit\Controller\Backend;
  */
 
 use AOE\Crawler\Controller\Backend\BackendModuleCrawlerLogController;
+use AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder;
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogCsvDownload;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlPriority;
@@ -34,6 +35,7 @@ use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Core\Http\ResponseFactory;
 use TYPO3\CMS\Core\Http\StreamFactory;
+use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageQueue;
@@ -47,6 +49,26 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     {
         unset($GLOBALS['LANG']);
         parent::tearDown();
+    }
+
+    #[Test]
+    public function getBackendModuleUrlBuildsTheUrlOfTheCrawlerLog(): void
+    {
+        $url = new Uri('/typo3/module/web/site/crawler/log?id=5');
+        $backendModuleUrlBuilder = $this->createMock(BackendModuleUrlBuilder::class);
+        $backendModuleUrlBuilder->expects(self::once())->method('buildModuleUrl')
+            ->with([], 'web_site_crawler_log')
+            ->willReturn($url);
+        $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
+        \Closure::bind(
+            static function (BackendModuleCrawlerLogController $subject) use ($backendModuleUrlBuilder): void {
+                $subject->backendModuleUrlBuilder = $backendModuleUrlBuilder;
+            },
+            null,
+            BackendModuleCrawlerLogController::class
+        )($subject);
+
+        self::assertSame($url, (new \ReflectionMethod($subject, 'getBackendModuleUrl'))->invoke($subject));
     }
 
     #[Test]

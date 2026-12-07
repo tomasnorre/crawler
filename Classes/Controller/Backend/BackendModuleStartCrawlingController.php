@@ -19,7 +19,7 @@ namespace AOE\Crawler\Controller\Backend;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
+use AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder;
 use AOE\Crawler\Controller\Backend\Interface\BackendModuleControllerInterface;
 use AOE\Crawler\Controller\Backend\Value\ConfigurationOption;
 use AOE\Crawler\Controller\Backend\Value\StartCrawlingRequest;
@@ -62,7 +62,7 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
         private readonly ResponseFactoryInterface $responseFactory,
         private readonly StreamFactoryInterface $streamFactory,
         private readonly EventDispatcherInterface $eventDispatcher,
-        private readonly UrlBuilder $urlBuilder,
+        private readonly BackendModuleUrlBuilder $backendModuleUrlBuilder,
         ModuleTemplateFactory $moduleTemplateFactory,
     ) {
         parent::__construct($moduleTemplateFactory);
@@ -199,6 +199,6 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
      */
     private function getActionUrl(): UriInterface
     {
-        return $this->urlBuilder->getBackendModuleUrl([], self::BACKEND_MODULE);
+        return $this->backendModuleUrlBuilder->buildModuleUrl([], self::BACKEND_MODULE);
     }
 }

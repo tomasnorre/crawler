@@ -19,10 +19,10 @@ namespace AOE\Crawler\Tests\Unit\Controller\Backend\Helper;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder;
 use AOE\Crawler\Controller\Backend\Helper\CrawlerLogMenuBuilder;
 use AOE\Crawler\Controller\Backend\Value\CrawlerLogMenu;
 use AOE\Crawler\Controller\Backend\Value\CrawlerLogRequest;
-use AOE\Crawler\Service\BackendModuleScriptUrlService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
@@ -91,11 +91,11 @@ final class CrawlerLogMenuBuilderTest extends UnitTestCase
     }
 
     #[Test]
-    public function handsTheCurrentValuesOfAllMenusToTheScriptUrls(): void
+    public function handsTheCurrentValuesOfAllMenusToTheMenuUrls(): void
     {
         $request = new ServerRequest();
-        $scriptUrlService = $this->createMock(BackendModuleScriptUrlService::class);
-        $scriptUrlService->expects(self::exactly(5))->method('buildScriptUrl')->with(
+        $backendModuleUrlBuilder = $this->createMock(BackendModuleUrlBuilder::class);
+        $backendModuleUrlBuilder->expects(self::exactly(5))->method('buildMenuUrl')->with(
             $request,
             self::anything(),
             5,
@@ -110,7 +110,7 @@ final class CrawlerLogMenuBuilderTest extends UnitTestCase
             self::anything()
         )->willReturn('url');
 
-        (new CrawlerLogMenuBuilder($scriptUrlService))->buildMenus($request, 5, new CrawlerLogRequest(
+        (new CrawlerLogMenuBuilder($backendModuleUrlBuilder))->buildMenus($request, 5, new CrawlerLogRequest(
             setId: 3,
             logDisplay: 'finished',
             itemsPerPage: 50,
@@ -120,24 +120,24 @@ final class CrawlerLogMenuBuilderTest extends UnitTestCase
     }
 
     /**
-     * Builds the menus with script URLs made of the menu name, the page uid and the query string
+     * Builds the menus with menu URLs made of the menu name, the page uid and the additional query string
      *
      * @return array<string, CrawlerLogMenu>
      */
     private function buildMenus(CrawlerLogRequest $logRequest): array
     {
-        $scriptUrlService = $this->createStub(BackendModuleScriptUrlService::class);
-        $scriptUrlService->method('buildScriptUrl')->willReturnCallback(
+        $backendModuleUrlBuilder = $this->createStub(BackendModuleUrlBuilder::class);
+        $backendModuleUrlBuilder->method('buildMenuUrl')->willReturnCallback(
             static fn (
                 ServerRequestInterface $request,
                 string $menuName,
                 int $pageUid,
                 array $currentValues,
-                string $queryString = ''
-            ): string => $menuName . '|' . $pageUid . '|' . $queryString
+                string $additionalQueryString = ''
+            ): string => $menuName . '|' . $pageUid . '|' . $additionalQueryString
         );
 
-        return (new CrawlerLogMenuBuilder($scriptUrlService))
+        return (new CrawlerLogMenuBuilder($backendModuleUrlBuilder))
             ->buildMenus(new ServerRequest(), 5, $logRequest, self::MENU_ITEMS);
     }
 }
