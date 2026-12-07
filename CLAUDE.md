@@ -19,7 +19,7 @@ Crawls the TYPO3 page tree for cache warmup, indexing and publishing.
   `CrawlUrlMessageDispatcher` dispatches `Message/CrawlUrlMessage`, handled by `Handler/CrawlUrlHandler`.
   Priority transports: `crawler_high`, `crawler`, `crawler_low` (from `sitemap_priority`, see `CrawlPriority`).
   Consume with `typo3 messenger:consume crawler_high crawler crawler_low`.
-- `Classes/QueueExecutor.php` + `Classes/CrawlStrategy/` – executes a crawl (Guzzle, sub-process or callback strategy).
+- `Classes/Queue/QueueExecutor.php` + `Classes/CrawlStrategy/` – executes a crawl (Guzzle, sub-process or callback strategy).
 - `Classes/Service/` – business logic (configuration, URL building, parameter expansion, page tree, backend log).
 - `Classes/Domain/` – models and repositories (`tx_crawler_queue`, `tx_crawler_configuration`).
 - `Classes/Command/` – CLI commands (`crawler:buildQueue`, `crawler:flushQueue`).

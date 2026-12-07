@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Tests\Unit;
+namespace AOE\Crawler\Tests\Unit\Queue;
 
 /*
  * (c) 2021 Tomas Norre Mikkelsen <tomasnorre@gmail.com>
@@ -27,7 +27,7 @@ use AOE\Crawler\CrawlStrategy\GuzzleExecutionStrategy;
 use AOE\Crawler\CrawlStrategy\Interface\CrawlStrategyInterface;
 use AOE\Crawler\Event\AfterUrlCrawledEvent;
 use AOE\Crawler\Queue\QueueEntryWriter;
-use AOE\Crawler\QueueExecutor;
+use AOE\Crawler\Queue\QueueExecutor;
 use AOE\Crawler\Tests\Unit\CrawlStrategy\CallbackObjectForTesting;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
@@ -79,7 +79,7 @@ class QueueExecutorTest extends UnitTestCase
         $crawlStrategy = $this->createMock(CrawlStrategyInterface::class);
         $crawlStrategy->expects(self::never())->method('fetchUrlContents');
 
-        $result = $this->createQueueExecutor($crawlStrategy, $eventDispatcher)->executeQueueItem(
+        $result = $this->createQueueExecutor($crawlStrategy, $eventDispatcher)->executeQueueEntry(
             QueueEntry::fromRow($queueItem)
         );
 
@@ -87,7 +87,7 @@ class QueueExecutorTest extends UnitTestCase
     }
 
     #[Test]
-    public function executeQueueItemCallback(): void
+    public function executeQueueEntryCallback(): void
     {
         $queueItem = [
             'parameters' => json_encode([
@@ -96,13 +96,13 @@ class QueueExecutorTest extends UnitTestCase
             ]),
         ];
 
-        $result = $this->queueExecutor->executeQueueItem(QueueEntry::fromRow($queueItem));
+        $result = $this->queueExecutor->executeQueueEntry(QueueEntry::fromRow($queueItem));
 
         self::assertSame('Hi, it works! Crawler', $result->getContent());
     }
 
     #[Test]
-    public function executeQueueItemFetchesUrlWithCrawlStrategyAndDispatchesEvent(): void
+    public function executeQueueEntryFetchesUrlWithCrawlStrategyAndDispatchesEvent(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'encryption-key';
         $crawlResult = CrawlResult::fromContent([
@@ -120,7 +120,7 @@ class QueueExecutorTest extends UnitTestCase
                 && $event->getResult() === $crawlResult
         ))->willReturnArgument(0);
 
-        $result = $this->createQueueExecutor($crawlStrategy, $eventDispatcher)->executeQueueItem(QueueEntry::fromRow([
+        $result = $this->createQueueExecutor($crawlStrategy, $eventDispatcher)->executeQueueEntry(QueueEntry::fromRow([
             'qid' => 12,
             'set_id' => 34,
             'parameters' => '{"url":"https:\/\/example.com\/"}',

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler;
+namespace AOE\Crawler\Queue;
 
 /*
  * (c) 2022 Tomas Norre Mikkelsen <tomasnorre@gmail.com>
@@ -31,7 +31,10 @@ use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\SingletonInterface;
 
 /**
- * Fetches a URL based on the selected strategy or via a callback.
+ * Executes a queue entry: crawls its URL with the configured crawl strategy, or calls its queue callback.
+ *
+ * Not final, so tests of its users can replace it.
+ *
  * @internal since v9.2.5
  */
 class QueueExecutor implements SingletonInterface
@@ -51,7 +54,7 @@ class QueueExecutor implements SingletonInterface
     /**
      * Crawls the URL of a queue entry or calls its queue callback
      */
-    public function executeQueueItem(QueueEntry $queueEntry): CrawlResult
+    public function executeQueueEntry(QueueEntry $queueEntry): CrawlResult
     {
         $parameters = $queueEntry->getQueueParameters();
         if (!$parameters instanceof QueueParameters) {

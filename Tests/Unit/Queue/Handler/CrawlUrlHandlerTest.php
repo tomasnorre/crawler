@@ -24,7 +24,7 @@ use AOE\Crawler\Event\AfterQueueItemAddedEvent;
 use AOE\Crawler\Event\BeforeQueueItemAddedEvent;
 use AOE\Crawler\Queue\Handler\CrawlUrlHandler;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
-use AOE\Crawler\QueueExecutor;
+use AOE\Crawler\Queue\QueueExecutor;
 use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlResult;
@@ -65,7 +65,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
     public function doesNothingIfQueueRecordIsNotFoundOrAlreadyCrawled(): void
     {
         $this->queueRepository->method('findPendingQueueEntry')->with(12)->willReturn(null);
-        $this->queueExecutor->expects(self::never())->method('executeQueueItem');
+        $this->queueExecutor->expects(self::never())->method('executeQueueEntry');
         $this->queueRepository->expects(self::never())->method('update');
         $this->eventDispatcher->expects(self::never())->method('dispatch');
         $this->pageSkipReasonResolver->expects(self::never())->method('getExclusionReason');
@@ -83,7 +83,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
         ));
         $this->pageSkipReasonResolver->expects(self::once())->method('getExclusionReason')->with(7)
             ->willReturn('Because page is excluded from crawling');
-        $this->queueExecutor->expects(self::never())->method('executeQueueItem');
+        $this->queueExecutor->expects(self::never())->method('executeQueueEntry');
         $this->eventDispatcher->expects(self::never())->method('dispatch');
         $this->queueRepository->expects(self::once())->method('update')->with(12, [
             'exec_time' => 1_000_000,
@@ -101,7 +101,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
         $this->pageSkipReasonResolver->expects(self::once())->method('getExclusionReason')->with(7)->willReturn(null);
         $this->eventDispatcher->method('dispatch')->willReturnArgument(0);
         $result = CrawlResult::fromContent([]);
-        $this->queueExecutor->expects(self::once())->method('executeQueueItem')->with($queueEntry)->willReturn(
+        $this->queueExecutor->expects(self::once())->method('executeQueueEntry')->with($queueEntry)->willReturn(
             $result
         );
 
@@ -137,7 +137,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
                 return $event;
             }
         );
-        $this->queueExecutor->expects(self::once())->method('executeQueueItem')
+        $this->queueExecutor->expects(self::once())->method('executeQueueEntry')
             ->with($modifiedQueueEntry)
             ->willReturn($result);
 
