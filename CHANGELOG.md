@@ -48,7 +48,7 @@
 * `UrlService->getUrlFromPageAndQueryParameters()` is now `PageUrlBuilder->buildUrl()`
 * `UrlService->compileUrls()` is now `AOE\Crawler\Service\QueryStringCombiner->combine()`, which takes the base query string instead of a list of URLs
 * `ConfigurationService` requires the `QueryStringCombiner` instead of the `UrlService` in its constructor
-* !!! `BackendModuleScriptUrlService->buildScriptUrl()` is now `BackendModuleUrlBuilder->buildMenuUrl()`
+* `BackendModuleScriptUrlService->buildScriptUrl()` is now `BackendModuleUrlBuilder->buildMenuUrl()`
 * `AOE\Crawler\Controller\Backend\Helper\UrlBuilder` is now `AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder`
 * `UrlBuilder->getBackendModuleUrl()` is now `BackendModuleUrlBuilder->buildModuleUrl()`
 * `BackendModuleStartCrawlingController` requires the `BackendModuleUrlBuilder` instead of the `UrlBuilder` in its constructor
@@ -107,7 +107,7 @@
 * `UrlService` requires the `ConnectionPool` and the `SiteMatcher` in its constructor
 * The extension setting `frontendBasePath` no longer falls back to `config.absRefPrefix`, it defaults to `/`
 * `ExtensionConfigurationProvider->getExtensionSettings()` returns the extension settings as `AOE\Crawler\Configuration\ExtensionSettings` with typed properties, missing or invalid settings get the defaults of `ext_conf_template.txt`
-* !!! `AfterUrlCrawledEvent->getResult()` returns the crawl result as `AOE\Crawler\Value\CrawlResult` instead of an array with the JSON encoded result in `content`
+* `AfterUrlCrawledEvent->getResult()` returns the crawl result as `AOE\Crawler\Value\CrawlResult` instead of an array with the JSON encoded result in `content`
 * `CrawlStrategyInterface->fetchUrlContents()` returns `AOE\Crawler\Value\CrawlResult` instead of an array or `false`
 * `QueueExecutor->executeQueueItem()` returns `AOE\Crawler\Value\CrawlResult` instead of an array, `"ERROR"` or `false`
 * `CrawlUrlHandler` returns `AOE\Crawler\Value\CrawlResult` or `null` instead of an array, a string or `false`
@@ -127,12 +127,12 @@
 * `QueueService` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
 * `QueueExecutor` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
 * `BackendModuleLogService` is no longer a public service, get it by constructor injection instead of `GeneralUtility::makeInstance()`
-* !!! `AOE\Crawler\Service\BackendModuleLogService` is now `AOE\Crawler\Controller\Backend\Helper\CrawlerLogRowBuilder` and is internal
-* !!! `BackendModuleLogService->addRows()` is now `CrawlerLogRowBuilder->buildRowsForPage()`
-* !!! `BackendModuleLogService->configureContentArray()` is now `CrawlerLogRowBuilder->getRowDefaults()`
-* !!! `BackendModuleLogService::STATUS_NOT_CRAWLED` is now `CrawlerLogRowBuilder::STATUS_NOT_CRAWLED`
-* !!! `ConfigurationService->getConfigurationsFromPageTS()` returns `AOE\Crawler\Value\CrawlerConfiguration` objects instead of arrays
-* !!! `ConfigurationService->addConfigurationsFromDatabase()` takes and returns `AOE\Crawler\Value\CrawlerConfiguration` objects instead of arrays
+* `AOE\Crawler\Service\BackendModuleLogService` is now `AOE\Crawler\Controller\Backend\Helper\CrawlerLogRowBuilder` and is internal
+* `BackendModuleLogService->addRows()` is now `CrawlerLogRowBuilder->buildRowsForPage()`
+* `BackendModuleLogService->configureContentArray()` is now `CrawlerLogRowBuilder->getRowDefaults()`
+* `BackendModuleLogService::STATUS_NOT_CRAWLED` is now `CrawlerLogRowBuilder::STATUS_NOT_CRAWLED`
+* `ConfigurationService->getConfigurationsFromPageTS()` returns `AOE\Crawler\Value\CrawlerConfiguration` objects instead of arrays
+* `ConfigurationService->addConfigurationsFromDatabase()` takes and returns `AOE\Crawler\Value\CrawlerConfiguration` objects instead of arrays
 * The hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls']` still works with arrays, but entries of `$params['res']` that are not arrays are removed
 
 ### Fixed
@@ -163,7 +163,7 @@
 * `DataHandlerHook->getQueueService()`
 * `DataHandlerHook->getPageRepository()`
 * `ConfigurationService->expandExcludeString()`, use `ExcludeStringExpander->expand()`
-* !!! `AOE\Crawler\Domain\Model\Reason`, `InvokeQueueChangeEvent` takes a `QueueChangeReason` instead
+* `AOE\Crawler\Domain\Model\Reason`, `InvokeQueueChangeEvent` takes a `QueueChangeReason` instead
 * `Reason::REASON_DEFAULT`, it was never used
 * `Reason::REASON_GUI_SUBMIT`, use `QueueChangeReason::BackendModule`
 * `Reason::REASON_CLI_SUBMIT`, use `QueueChangeReason::Command`
@@ -175,7 +175,7 @@
 * `QueueRow->setUrls()`, use the constructor of `QueueRow`
 * `QueueRow->setOptions()`, use the constructor of `QueueRow`
 * `QueueRow->setParameters()`, use the constructor of `QueueRow`
-* !!! `AOE\Crawler\Service\BackendModuleScriptUrlService`, use `AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder`
+* `AOE\Crawler\Service\BackendModuleScriptUrlService`, use `AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder`
 * Table `tx_crawler_process` and columns `process_id`, `process_id_completed`, `process_scheduled` of `tx_crawler_queue`
 * Extension settings `sleepTime`, `sleepAfterFinish`, `countInARun`, `processLimit`, `processMaxRunTime`, `purgeQueueDays`, `processDebug`, `processVerbose`
 * Hooks `cli_hooks` and `refresh_hooks`
