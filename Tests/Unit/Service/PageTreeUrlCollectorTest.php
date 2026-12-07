@@ -28,7 +28,6 @@ use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
-use AOE\Crawler\Service\ProcessInstructionService;
 use AOE\Crawler\Service\UrlService;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\QueueRow;
@@ -272,7 +271,6 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
             $this->createStub(QueueRepository::class),
             $this->createStub(EventDispatcherInterface::class),
             $urlService,
-            new ProcessInstructionService(),
             $this->createStub(CrawlUrlMessageDispatcher::class),
             $extensionConfigurationProvider,
             new FrozenClock(0),

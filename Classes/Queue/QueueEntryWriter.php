@@ -25,7 +25,6 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\AfterUrlAddedToQueueEvent;
 use AOE\Crawler\Queue\Interface\QueueCallbackInterface;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
-use AOE\Crawler\Service\ProcessInstructionService;
 use AOE\Crawler\Service\UrlService;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueParameters;
@@ -54,7 +53,6 @@ final class QueueEntryWriter
         private readonly QueueRepository $queueRepository,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly UrlService $urlService,
-        private readonly ProcessInstructionService $processInstructionService,
         private readonly CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher,
         ExtensionConfigurationProvider $extensionConfigurationProvider,
         private readonly ClockInterface $clock,
@@ -75,10 +73,7 @@ final class QueueEntryWriter
         if (!is_array($configuration['URLs'])) {
             return 'ERROR - no URL generated';
         }
-        if (!$this->processInstructionService->isAllowed(
-            $configuration['subCfg']['procInstrFilter'] ?? '',
-            $run->processingInstructions
-        )) {
+        if (!$run->isProcessingInstructionFilterSelected($configuration['subCfg']['procInstrFilter'] ?? '')) {
             return '';
         }
         $urlLog = [];

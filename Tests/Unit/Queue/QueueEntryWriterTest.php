@@ -27,7 +27,6 @@ use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Queue\QueueEntryWriter;
-use AOE\Crawler\Service\ProcessInstructionService;
 use AOE\Crawler\Service\UrlService;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\QueueEntry;
@@ -591,7 +590,6 @@ class QueueEntryWriterTest extends UnitTestCase
             $queueRepository ?? $this->createStub(QueueRepository::class),
             $eventDispatcher ?? $this->createStub(EventDispatcherInterface::class),
             $urlService,
-            new ProcessInstructionService(),
             $crawlUrlMessageDispatcher ?? $this->createStub(CrawlUrlMessageDispatcher::class),
             $extensionConfigurationProvider,
             new FrozenClock(1_000_000),

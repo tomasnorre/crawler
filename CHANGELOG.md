@@ -176,7 +176,9 @@
 * `AOE\Crawler\Hooks\ProcessCleanUpHook`
 * `AOE\Crawler\Process\*`
 * `AOE\Crawler\Service\BackendModuleLinkService`
+* `AOE\Crawler\Service\ProcessInstructionService`, use `CrawlRun::isProcessingInstructionFilterSelected()`
 * `AOE\Crawler\Service\ProcessService`
+* `AOE\Crawler\Service\UserService`
 * `AOE\Crawler\Utility\HookUtility`
 * `AOE\Crawler\Utility\PhpBinaryUtility`
 * `AOE\Crawler\Value\CrawlAction`

@@ -150,10 +150,9 @@ class ConfigurationService
             return true;
         }
         $groups = $this->groupResolver->resolveGroupsForUser($this->getBackendUser()->user ?? [], 'be_groups');
-        return UserService::hasGroupAccess(
-            implode(',', array_column($groups, 'uid')),
-            (string) $configurationRecord['begroups']
-        );
+        $userGroupUids = array_column($groups, 'uid');
+        $allowedGroupUids = GeneralUtility::intExplode(',', (string) $configurationRecord['begroups']);
+        return array_intersect($userGroupUids, $allowedGroupUids) !== [];
     }
 
     /**
