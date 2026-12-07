@@ -131,6 +131,9 @@
 * !!! `BackendModuleLogService->addRows()` is now `CrawlerLogRowBuilder->buildRowsForPage()`
 * !!! `BackendModuleLogService->configureContentArray()` is now `CrawlerLogRowBuilder->getRowDefaults()`
 * !!! `BackendModuleLogService::STATUS_NOT_CRAWLED` is now `CrawlerLogRowBuilder::STATUS_NOT_CRAWLED`
+* !!! `ConfigurationService->getConfigurationsFromPageTS()` returns `AOE\Crawler\Value\CrawlerConfiguration` objects instead of arrays
+* !!! `ConfigurationService->addConfigurationsFromDatabase()` takes and returns `AOE\Crawler\Value\CrawlerConfiguration` objects instead of arrays
+* The hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls']` still works with arrays, but entries of `$params['res']` that are not arrays are removed
 
 ### Fixed
 * `RequestHelper::getIntFromRequest()` returns the default for array values in the request, instead of `1`

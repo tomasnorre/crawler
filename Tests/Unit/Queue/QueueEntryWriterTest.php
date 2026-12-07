@@ -30,10 +30,10 @@ use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\UrlListEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\UriInterface;
@@ -47,75 +47,6 @@ class QueueEntryWriterTest extends UnitTestCase
      * The full minute of the runs that start at 1_000_000, the scheduled time of their first URLs
      */
     private const SCHEDULED_MINUTE = 999_960;
-
-    #[Test]
-    public function getConfigurationHashIgnoresExpandedParametersAndUrls(): void
-    {
-        $configuration = [
-            'paramExpanded' => 'extendedParameter',
-            'URLs' => 'URLs',
-            'NotImportantParameter' => 'value not important',
-        ];
-
-        $originalCheckSum = md5(serialize($configuration));
-
-        self::assertNotEquals($originalCheckSum, $this->getConfigurationHash($configuration));
-
-        unset($configuration['paramExpanded'], $configuration['URLs']);
-        $newCheckSum = md5(serialize($configuration));
-        self::assertEquals($newCheckSum, $this->getConfigurationHash($configuration));
-    }
-
-    #[DataProvider('getConfigurationHashReturnsExpectedValueDataProvider')]
-    #[Test]
-    public function getConfigurationHashReturnsExpectedValue(array $configuration, string $expected): void
-    {
-        self::assertEquals($expected, $this->getConfigurationHash($configuration));
-    }
-
-    public static function getConfigurationHashReturnsExpectedValueDataProvider(): iterable
-    {
-        yield 'Configuration with either paramExpanded nor URLs set' => [
-            'configuration' => [
-                'testKey' => 'testValue',
-                'paramExpanded' => '',
-                'URLs' => '',
-            ],
-            'expected' => 'a73d2e7035f7fa032237c8cf0eb5be22',
-        ];
-        yield 'Configuration with only paramExpanded set' => [
-            'configuration' => [
-                'testKey' => 'testValue',
-                'paramExpanded' => 'Value not important',
-                'URLs' => '',
-            ],
-            'expected' => 'a73d2e7035f7fa032237c8cf0eb5be22',
-        ];
-        yield 'Configuration with only URLS set' => [
-            'configuration' => [
-                'testKey' => 'testValue',
-                'paramExpanded' => '',
-                'URLs' => 'Value not important',
-            ],
-            'expected' => 'a73d2e7035f7fa032237c8cf0eb5be22',
-        ];
-        yield 'Configuration with both paramExpanded and URLS set' => [
-            'configuration' => [
-                'testKey' => 'testValue',
-                'paramExpanded' => 'Value not important',
-                'URLs' => 'Value not important',
-            ],
-            'expected' => 'a73d2e7035f7fa032237c8cf0eb5be22',
-        ];
-        yield 'Configuration with both paramExpanded and URLS set, will return same hash' => [
-            'configuration' => [
-                'testKey' => 'testValue',
-                'paramExpanded' => 'Value not important, but different than test case before',
-                'URLs' => 'Value not important, but different than test case before',
-            ],
-            'expected' => 'a73d2e7035f7fa032237c8cf0eb5be22',
-        ];
-    }
 
     #[Test]
     public function addUrlsOfConfigurationCollectsDownloadUrlsAndSkipsUrlsAlreadyHandledInTheRun(): void
@@ -266,9 +197,10 @@ class QueueEntryWriterTest extends UnitTestCase
         $subject->addUrlsOfConfiguration($this->getConfiguration(['L=0']), [
             'uid' => 5,
         ], $run);
-        $configuration = $this->getConfiguration(['L=0']);
-        $configuration['subCfg']['baseUrl'] = 'https://base.example.com/';
-        $configuration['subCfg']['force_ssl'] = '1';
+        $configuration = $this->getConfiguration(['L=0'], additionalSettings: [
+            'baseUrl' => 'https://base.example.com/',
+            'force_ssl' => '1',
+        ]);
         $subject->addUrlsOfConfiguration($configuration, [
             'uid' => 5,
         ], $run);
@@ -280,40 +212,20 @@ class QueueEntryWriterTest extends UnitTestCase
     }
 
     #[Test]
-    public function addUrlsOfConfigurationReturnsNoUrlsIfConfigurationHasNoUrls(): void
-    {
-        $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::CollectDownloadUrls);
-
-        $urls = $this->createSubjectForAddUrlsOfConfiguration()->addUrlsOfConfiguration([
-            'subCfg' => [
-                'key' => 'default',
-            ],
-            'URLs' => null,
-        ], [
-            'uid' => 5,
-        ], $run);
-
-        self::assertSame([], $urls);
-        self::assertSame(0, $run->countHandledUrls());
-    }
-
-    #[Test]
     public function addUrlsOfConfigurationSubmitsUrlsToTheQueue(): void
     {
         $configuration = $this->getConfiguration(['L=0']);
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->expects(self::once())
             ->method('hasPendingQueueEntriesForPage')
-            ->with(5, $this->getConfigurationHash($configuration))
+            ->with(5, $configuration->getHash())
             ->willReturn(true);
         $queueRepository->expects(self::once())->method('findPendingDuplicateQueueIds')->willReturn([]);
         $queueRepository->expects(self::once())->method('add')
             ->with(self::callback(static function (QueueEntry $queueEntry) use ($configuration): bool {
                 self::assertSame(5, $queueEntry->pageId);
                 self::assertSame(1_000_000, $queueEntry->scheduled);
-                self::assertSame(md5(serialize([
-                    'subCfg' => $configuration['subCfg'],
-                ])), $queueEntry->configurationHash);
+                self::assertSame($configuration->getHash(), $queueEntry->configurationHash);
                 return true;
             }))
             ->willReturn(12);
@@ -384,13 +296,21 @@ class QueueEntryWriterTest extends UnitTestCase
     #[Test]
     public function addUrlAddsQueueEntryAndDispatchesEventAndMessage(): void
     {
+        $configuration = new CrawlerConfiguration([
+            'key' => 'default',
+            'userGroups' => '2,,1,2',
+            'procInstrFilter' => 'tx_a, tx_b',
+            'procInstrParams.' => [
+                'key' => 'value',
+            ],
+        ]);
         $expectedParameters = '{"url":"https:\/\/example.com\/","feUserGroupList":"2,1",'
             . '"procInstructions":["tx_a","tx_b"],"procInstrParams":{"key":"value"}}';
         $expectedFieldArray = [
             'page_id' => 5,
             'parameters' => $expectedParameters,
             'parameters_hash' => md5($expectedParameters),
-            'configuration_hash' => 'hash',
+            'configuration_hash' => $configuration->getHash(),
             'scheduled' => 1_000_060,
             'exec_time' => 0,
             'set_id' => 99,
@@ -422,14 +342,13 @@ class QueueEntryWriterTest extends UnitTestCase
             crawlUrlMessageDispatcher: $crawlUrlMessageDispatcher,
         );
 
-        $added = $subject->addUrl(new CrawlRun(1_000_000, 30, setId: 99), 5, 'https://example.com/', [
-            'key' => 'default',
-            'userGroups' => '2,,1,2',
-            'procInstrFilter' => 'tx_a, tx_b',
-            'procInstrParams.' => [
-                'key' => 'value',
-            ],
-        ], 1_000_060, 'hash');
+        $added = $subject->addUrl(
+            new CrawlRun(1_000_000, 30, setId: 99),
+            5,
+            'https://example.com/',
+            $configuration,
+            1_000_060
+        );
 
         self::assertTrue($added);
     }
@@ -444,7 +363,6 @@ class QueueEntryWriterTest extends UnitTestCase
             ->willReturn([]);
         $queueRepository->expects(self::once())->method('add')->with(self::callback(
             static fn (QueueEntry $queueEntry): bool => $queueEntry->parameters === $expectedParameters
-                && $queueEntry->configurationHash === ''
         ))->willReturn(18);
         $crawlUrlMessageDispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
         $crawlUrlMessageDispatcher->expects(self::once())->method('dispatch')
@@ -455,10 +373,12 @@ class QueueEntryWriterTest extends UnitTestCase
             enableTimeslot: false,
         );
 
-        self::assertTrue($subject->addUrl(new CrawlRun(1_000_000, 30), 5, 'https://example.com/', [
-            'key' => 'default',
-            'userGroups' => '0',
-        ], 1_000_000));
+        self::assertTrue(
+            $subject->addUrl(new CrawlRun(1_000_000, 30), 5, 'https://example.com/', new CrawlerConfiguration([
+                'key' => 'default',
+                'userGroups' => '0',
+            ]), 1_000_000)
+        );
     }
 
     #[Test]
@@ -481,9 +401,11 @@ class QueueEntryWriterTest extends UnitTestCase
             crawlUrlMessageDispatcher: $crawlUrlMessageDispatcher,
         );
 
-        self::assertFalse($subject->addUrl(new CrawlRun(1_000_000, 30), 5, 'https://example.com/', [
-            'key' => 'default',
-        ], 1_000_000));
+        self::assertFalse(
+            $subject->addUrl(new CrawlRun(1_000_000, 30), 5, 'https://example.com/', new CrawlerConfiguration([
+                'key' => 'default',
+            ]), 1_000_000)
+        );
     }
 
     #[Test]
@@ -494,9 +416,11 @@ class QueueEntryWriterTest extends UnitTestCase
         $queueRepository->expects(self::once())->method('add')->willReturn(19);
         $subject = $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository);
 
-        self::assertTrue($subject->addUrl(new CrawlRun(1_000_000, 30), 5, 'https://example.com/', [
-            'key' => 'default',
-        ], 1_000_000, 'hash', true));
+        self::assertTrue(
+            $subject->addUrl(new CrawlRun(1_000_000, 30), 5, 'https://example.com/', new CrawlerConfiguration([
+                'key' => 'default',
+            ]), 1_000_000, true)
+        );
     }
 
     #[Test]
@@ -508,9 +432,9 @@ class QueueEntryWriterTest extends UnitTestCase
         $run = new CrawlRun(1_000_000, 30, mode: CrawlRunMode::CollectQueueEntries, setId: 99);
 
         $added = $this->createSubjectForAddUrlsOfConfiguration(queueRepository: $queueRepository)
-            ->addUrl($run, 5, 'https://example.com/', [
+            ->addUrl($run, 5, 'https://example.com/', new CrawlerConfiguration([
                 'key' => 'default',
-            ], 1_000_000, 'hash');
+            ]), 1_000_000);
 
         self::assertFalse($added);
         $expectedParameters = '{"url":"https:\/\/example.com\/","procInstructions":[""]}';
@@ -519,7 +443,9 @@ class QueueEntryWriterTest extends UnitTestCase
                 pageId: 5,
                 parameters: $expectedParameters,
                 parametersHash: md5($expectedParameters),
-                configurationHash: 'hash',
+                configurationHash: (new CrawlerConfiguration([
+                    'key' => 'default',
+                ]))->getHash(),
                 scheduled: 1_000_000,
                 setId: 99,
                 configuration: 'default',
@@ -615,26 +541,22 @@ class QueueEntryWriterTest extends UnitTestCase
         );
     }
 
-    private function getConfigurationHash(array $configuration): string
-    {
-        return (new \ReflectionMethod(QueueEntryWriter::class, 'getConfigurationHash'))
-            ->invoke($this->createSubjectForAddUrlsOfConfiguration(), $configuration);
-    }
-
-    private function getConfiguration(array $urls, string $procInstrFilter = '', ?string $userGroups = null): array
-    {
-        $subConfiguration = [
+    private function getConfiguration(
+        array $urls,
+        string $procInstrFilter = '',
+        ?string $userGroups = null,
+        array $additionalSettings = []
+    ): CrawlerConfiguration {
+        $settings = [
             'key' => 'default',
+            ...$additionalSettings,
         ];
         if ($procInstrFilter !== '') {
-            $subConfiguration['procInstrFilter'] = $procInstrFilter;
+            $settings['procInstrFilter'] = $procInstrFilter;
         }
         if ($userGroups !== null) {
-            $subConfiguration['userGroups'] = $userGroups;
+            $settings['userGroups'] = $userGroups;
         }
-        return [
-            'subCfg' => $subConfiguration,
-            'URLs' => $urls,
-        ];
+        return new CrawlerConfiguration($settings, queryStrings: $urls);
     }
 }

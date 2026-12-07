@@ -25,6 +25,7 @@ use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Service\ParameterExpander;
 use AOE\Crawler\Service\QueryStringCombiner;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use Psr\Container\ContainerInterface;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Authentication\GroupResolver;
@@ -134,10 +135,9 @@ class ConfigurationServiceTest extends UnitTestCase
             $this->createTypoScriptStringFactory(),
         );
 
-        self::assertEquals(
-            $expected,
-            $configurationService->getConfigurationsFromPageTS($pageTSConfig, $pageId, $mountPoint)
-        );
+        $configurations = $configurationService->getConfigurationsFromPageTS($pageTSConfig, $pageId, $mountPoint);
+
+        self::assertEquals($expected, $this->toArrays($configurations));
     }
 
     public static function getConfigurationsFromPageTSDataProvider(): iterable
@@ -395,7 +395,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $mountPoint
         );
 
-        self::assertSame(['compiled'], $result['default']['URLs']);
+        self::assertSame(['compiled'], $result['default']->queryStrings);
     }
 
     public static function combineArgumentsDataProvider(): iterable
@@ -488,7 +488,7 @@ class ConfigurationServiceTest extends UnitTestCase
             5
         );
 
-        self::assertSame($expected, $result['default']['paramExpanded']);
+        self::assertSame($expected, $result['default']->expandedParameters);
     }
 
     public static function expandParametersDataProvider(): iterable
@@ -554,7 +554,7 @@ class ConfigurationServiceTest extends UnitTestCase
             5
         );
 
-        self::assertSame(['1', ...range(2, 1000)], $result['default']['paramExpanded']['L']);
+        self::assertSame(['1', ...range(2, 1000)], $result['default']->expandedParameters['L']);
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
@@ -630,12 +630,15 @@ class ConfigurationServiceTest extends UnitTestCase
                 'origin' => 'tx_crawler_configuration_7',
                 'URLs' => ['?id=5&L=1'],
             ],
-        ], $result);
+        ], $this->toArrays($result));
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
     public function addConfigurationsFromDatabaseKeepsPreviouslyDefinedConfigurations(): void
     {
+        $configurationFromPageTsConfig = new CrawlerConfiguration([
+            'key' => 'default',
+        ]);
         $result = $this->getConfigurationService(
             configurationRepository: $this->getConfigurationRepository(5, [
                 $this->getConfigurationRecord([
@@ -647,12 +650,12 @@ class ConfigurationServiceTest extends UnitTestCase
                 ]),
             ])
         )->addConfigurationsFromDatabase(5, [
-            'default' => 'from page TSconfig',
+            'default' => $configurationFromPageTsConfig,
         ]);
 
         self::assertSame(['default', 'news'], array_keys($result));
-        self::assertSame('from page TSconfig', $result['default']);
-        self::assertSame('tx_crawler_configuration_8', $result['news']['origin']);
+        self::assertSame($configurationFromPageTsConfig, $result['default']);
+        self::assertSame('tx_crawler_configuration_8', $result['news']->origin);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('addConfigurationsFromDatabaseRespectsPidsOnlyAndExcludeDataProvider')]
@@ -740,6 +743,18 @@ class ConfigurationServiceTest extends UnitTestCase
         )->addConfigurationsFromDatabase(5, []);
 
         self::assertSame([], $result);
+    }
+
+    /**
+     * @param array<array-key, CrawlerConfiguration> $configurations
+     * @return array<array-key, array<string, mixed>>
+     */
+    private function toArrays(array $configurations): array
+    {
+        return array_map(
+            static fn (CrawlerConfiguration $configuration): array => $configuration->toArray(),
+            $configurations
+        );
     }
 
     private function getConfigurationRepository(int $pageId, array $records): ConfigurationRepository

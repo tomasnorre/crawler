@@ -19,6 +19,7 @@ namespace AOE\Crawler\Queue;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueEntry;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -75,8 +76,8 @@ final class CrawlRun
     /**
      * The configurations of the configuration selection, or all of them without a selection
      *
-     * @param array<array-key, array<string, mixed>> $configurations The configurations by their name
-     * @return array<array-key, array<string, mixed>>
+     * @param array<array-key, CrawlerConfiguration> $configurations The configurations by their name
+     * @return array<array-key, CrawlerConfiguration>
      */
     public function getSelectedConfigurations(array $configurations): array
     {

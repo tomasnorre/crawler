@@ -36,6 +36,7 @@ use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueRow;
@@ -470,8 +471,7 @@ final class BuildQueueCommandTest extends UnitTestCase
     public function listModeWritesEachUrlOnItsOwnLineWithoutHtml(): void
     {
         $this->treePages = [$this->getTreePage(2)];
-        $configuration = $this->getConfiguration('default');
-        $configuration['URLs'] = ['L=0', 'L=1&type=2'];
+        $configuration = $this->getConfiguration('default', queryStrings: ['L=0', 'L=1&type=2']);
         $this->pageConfigurations = [
             2 => [
                 'default' => $configuration,
@@ -568,11 +568,8 @@ final class BuildQueueCommandTest extends UnitTestCase
         // The URLs are scheduled 60 / requests per minute seconds apart, rounded to full seconds.
         // The last URL is the first one of the next minute.
         $this->treePages = [$this->getTreePage(2)];
-        $configuration = $this->getConfiguration('default');
-        $configuration['URLs'] = array_map(
-            static fn (int $index): string => 'index=' . $index,
-            range(1, $numberOfUrls)
-        );
+        $queryStrings = array_map(static fn (int $index): string => 'index=' . $index, range(1, $numberOfUrls));
+        $configuration = $this->getConfiguration('default', queryStrings: $queryStrings);
         $this->pageConfigurations = [
             2 => [
                 'default' => $configuration,
@@ -819,16 +816,21 @@ final class BuildQueueCommandTest extends UnitTestCase
         ];
     }
 
-    private function getConfiguration(string $key, array $subConfiguration = []): array
-    {
-        return [
-            'subCfg' => [
+    /**
+     * @param list<string>|null $queryStrings The query strings of the URLs, "config=<key>" if null
+     */
+    private function getConfiguration(
+        string $key,
+        array $settings = [],
+        ?array $queryStrings = null
+    ): CrawlerConfiguration {
+        return new CrawlerConfiguration(
+            settings: [
                 'key' => $key,
-                ...$subConfiguration,
+                ...$settings,
             ],
-            'paramExpanded' => [],
-            'URLs' => ['config=' . $key],
-        ];
+            queryStrings: $queryStrings ?? ['config=' . $key],
+        );
     }
 
     /**

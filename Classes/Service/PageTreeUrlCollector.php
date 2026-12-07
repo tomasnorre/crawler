@@ -21,6 +21,7 @@ namespace AOE\Crawler\Service;
 
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\QueueEntryWriter;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueRow;
 use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -211,17 +212,16 @@ final class PageTreeUrlCollector
 
     /**
      * @param array<string, mixed> $pageRow
-     * @param array<string, mixed> $configuration
      */
     private function createRowForConfiguration(
         string $pageTitle,
         string $pageTitleHTML,
         string $configurationKey,
         array $pageRow,
-        array $configuration,
+        CrawlerConfiguration $configuration,
         CrawlRun $run
     ): QueueRow {
-        $excludedPages = $this->excludeStringExpander->expand($configuration['subCfg']['exclude'] ?? '');
+        $excludedPages = $this->excludeStringExpander->expand($configuration->getExclude());
         if (in_array($pageRow['uid'], $excludedPages, true)) {
             return new QueueRow(
                 pageTitle: $pageTitle,
@@ -235,11 +235,11 @@ final class PageTreeUrlCollector
             pageTitle: $pageTitle,
             pageTitleHTML: $pageTitleHTML,
             configurationKey: $configurationKey,
-            parameterConfig: $this->renderParameterConfig($configuration['paramParsed'] ?? []),
-            valuesExpanded: $this->renderExpandedParameters($configuration['paramExpanded']),
+            parameterConfig: $this->renderParameterConfig($configuration->parameters),
+            valuesExpanded: $this->renderExpandedParameters($configuration->expandedParameters),
             urls: $this->queueEntryWriter->addUrlsOfConfiguration($configuration, $pageRow, $run),
-            options: $this->getQueueRowOptions($configuration['subCfg']),
-            parameters: DebugUtility::viewArray($configuration['subCfg']['procInstrParams.'] ?? []),
+            options: $this->getQueueRowOptions($configuration),
+            parameters: DebugUtility::viewArray($configuration->getProcessingInstructionParameters() ?? []),
         );
     }
 
@@ -267,17 +267,20 @@ final class PageTreeUrlCollector
     }
 
     /**
+     * The user groups and processing instructions of the configuration, "0" counts as none
+     *
      * @return list<string>
-     * @param array<string, mixed> $subConfiguration
      */
-    private function getQueueRowOptions(array $subConfiguration): array
+    private function getQueueRowOptions(CrawlerConfiguration $configuration): array
     {
         $options = [];
-        if ($subConfiguration['userGroups'] ?? false) {
-            $options[] = 'User Groups: ' . $subConfiguration['userGroups'];
+        $userGroups = $configuration->getUserGroups();
+        if (!in_array($userGroups, ['', '0'], true)) {
+            $options[] = 'User Groups: ' . $userGroups;
         }
-        if ($subConfiguration['procInstrFilter'] ?? false) {
-            $options[] = 'ProcInstr: ' . $subConfiguration['procInstrFilter'];
+        $processingInstructionFilter = $configuration->getProcessingInstructionFilter();
+        if (!in_array($processingInstructionFilter, ['', '0'], true)) {
+            $options[] = 'ProcInstr: ' . $processingInstructionFilter;
         }
         return $options;
     }

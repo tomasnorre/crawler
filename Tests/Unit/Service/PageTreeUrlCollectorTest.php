@@ -30,6 +30,7 @@ use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use AOE\Crawler\Value\QueueRow;
 use AOE\Crawler\Value\UrlListEntry;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -285,19 +286,19 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
 
     private function getConfiguration(
         string $key,
-        array $subConfiguration = [],
-        array $paramExpanded = [],
-        array $paramParsed = []
-    ): array {
-        return [
-            'subCfg' => [
+        array $settings = [],
+        array $expandedParameters = [],
+        array $parameters = []
+    ): CrawlerConfiguration {
+        return new CrawlerConfiguration(
+            settings: [
                 'key' => $key,
-                ...$subConfiguration,
+                ...$settings,
             ],
-            'paramParsed' => $paramParsed,
-            'paramExpanded' => $paramExpanded,
-            'URLs' => ['config=' . $key],
-        ];
+            parameters: $parameters,
+            expandedParameters: $expandedParameters,
+            queryStrings: ['config=' . $key],
+        );
     }
 
     private function getExpandedParameterRow(string $parameter, int $count, string $values): string

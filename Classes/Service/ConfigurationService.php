@@ -22,6 +22,7 @@ namespace AOE\Crawler\Service;
 use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Configuration\ExtensionSettings;
 use AOE\Crawler\Domain\Repository\ConfigurationRepository;
+use AOE\Crawler\Value\CrawlerConfiguration;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Authentication\GroupResolver;
 use TYPO3\CMS\Core\Core\Bootstrap;
@@ -53,7 +54,7 @@ class ConfigurationService
      * The configurations of the page from the "tx_crawler.crawlerCfg.paramSets" of its page TSconfig, by their name
      *
      * @param array<array-key, mixed> $pageTSConfig
-     * @return array<array-key, array<string, mixed>>
+     * @return array<array-key, CrawlerConfiguration>
      */
     public function getConfigurationsFromPageTS(array $pageTSConfig, int $pageId, string $mountPoint = ''): array
     {
@@ -93,8 +94,8 @@ class ConfigurationService
      * Adds the configuration records of the rootline of the page to the existing configurations, by their name.
      * A record does not overwrite an existing configuration of the same name, fx. one of the page TSconfig.
      *
-     * @param array<array-key, array<string, mixed>> $existingConfigurations
-     * @return array<array-key, array<string, mixed>>
+     * @param array<array-key, CrawlerConfiguration> $existingConfigurations
+     * @return array<array-key, CrawlerConfiguration>
      */
     public function addConfigurationsFromDatabase(int $pageId, array $existingConfigurations): array
     {
@@ -178,27 +179,29 @@ class ConfigurationService
     }
 
     /**
-     * @param array<string, mixed> $subCfg
-     * @return array<string, mixed>
+     * @param array<array-key, mixed> $settings
      */
     private function buildConfiguration(
-        array $subCfg,
+        array $settings,
         string $parameters,
         int $pageId,
-        string $baseUrl,
+        string $baseQueryString,
         string $origin
-    ): array {
-        $configuration = [];
-        $configuration['subCfg'] = $subCfg;
-        $configuration['paramParsed'] = GeneralUtility::explodeUrl2Array($parameters);
-        $configuration['paramExpanded'] = $this->parameterExpander->expand($configuration['paramParsed'], $pageId);
-        $configuration['origin'] = $origin;
-        $configuration['URLs'] = $this->queryStringCombiner->combine(
-            $baseUrl,
-            $configuration['paramExpanded'],
-            $this->extensionSettings->maxCompileUrls
+    ): CrawlerConfiguration {
+        $parsedParameters = GeneralUtility::explodeUrl2Array($parameters);
+        $expandedParameters = $this->parameterExpander->expand($parsedParameters, $pageId);
+
+        return new CrawlerConfiguration(
+            settings: $settings,
+            parameters: $parsedParameters,
+            expandedParameters: $expandedParameters,
+            queryStrings: $this->queryStringCombiner->combine(
+                $baseQueryString,
+                $expandedParameters,
+                $this->extensionSettings->maxCompileUrls
+            ),
+            origin: $origin,
         );
-        return $configuration;
     }
 
     private function getBackendUser(): BackendUserAuthentication
