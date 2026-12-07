@@ -53,18 +53,18 @@ class PageConfigurationResolver
      */
     public function getConfigurationsForPageRow(array $pageRow, string $mountPoint = ''): array
     {
-        if ($this->getSkipReason($pageRow) !== '') {
+        if ($this->getSkipReason($pageRow) !== null) {
             return [];
         }
         return $this->getConfigurationsForPage((int) $pageRow['uid'], $mountPoint);
     }
 
     /**
-     * Returns why the page is not crawled, or an empty string if it is crawled.
+     * Returns why the page is not crawled, or null if it is crawled.
      *
      * @param array<string, mixed> $pageRow Page record with at least the doktype and uid columns
      */
-    public function getSkipReason(array $pageRow): string
+    public function getSkipReason(array $pageRow): ?string
     {
         if (!isset($pageRow['uid'])) {
             return "pageRow['uid'] is missing";
@@ -75,7 +75,7 @@ class PageConfigurationResolver
             return 'PageUid "' . (is_scalar($uid) ? $uid : get_debug_type($uid)) . '" was not an integer';
         }
 
-        return $this->pageSkipReasonResolver->getSkipReason($pageRow) ?? '';
+        return $this->pageSkipReasonResolver->getSkipReason($pageRow);
     }
 
     /**
