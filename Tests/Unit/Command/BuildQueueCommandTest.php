@@ -23,9 +23,9 @@ use AOE\Crawler\Command\BuildQueueCommand;
 use AOE\Crawler\Command\ExecModeCrawler;
 use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Configuration\ExtensionSettings;
-use AOE\Crawler\Domain\Model\Reason;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\InvokeQueueChangeEvent;
+use AOE\Crawler\Event\QueueChangeReason;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Handler\CrawlUrlHandler;
 use AOE\Crawler\Queue\QueueEntryWriter;
@@ -257,7 +257,7 @@ final class BuildQueueCommandTest extends UnitTestCase
         $this->eventDispatcher->expects(self::once())
             ->method('dispatch')
             ->with(self::callback(static fn (object $event): bool => $event instanceof InvokeQueueChangeEvent
-                && $event->getReasonText() === Reason::REASON_CLI_SUBMIT
+                && $event->getReason() === QueueChangeReason::Command
                 && $event->getReasonDetailedText() === 'The cli script of the crawler added to the queue'))
             ->willReturnArgument(0);
 

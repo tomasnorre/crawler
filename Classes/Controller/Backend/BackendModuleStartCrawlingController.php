@@ -23,8 +23,8 @@ use AOE\Crawler\Controller\Backend\Helper\BackendModuleUrlBuilder;
 use AOE\Crawler\Controller\Backend\Interface\BackendModuleControllerInterface;
 use AOE\Crawler\Controller\Backend\Value\ConfigurationOption;
 use AOE\Crawler\Controller\Backend\Value\StartCrawlingRequest;
-use AOE\Crawler\Domain\Model\Reason;
 use AOE\Crawler\Event\InvokeQueueChangeEvent;
+use AOE\Crawler\Event\QueueChangeReason;
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
@@ -108,12 +108,10 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
             );
         } else {
             if ($startCrawlingRequest->isCrawlRequested) {
-                $reason = new Reason();
-                $reason->setReason(Reason::REASON_GUI_SUBMIT);
-                $reason->setDetailText(
+                $this->eventDispatcher->dispatch(new InvokeQueueChangeEvent(
+                    QueueChangeReason::BackendModule,
                     'The user ' . $GLOBALS['BE_USER']->user['username'] . ' added pages to the crawler queue manually'
-                );
-                $this->eventDispatcher->dispatch(new InvokeQueueChangeEvent($reason));
+                ));
             }
 
             $queueRows = $this->pageTreeUrlCollector->collect(

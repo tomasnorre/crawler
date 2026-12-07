@@ -20,11 +20,14 @@ namespace AOE\Crawler\Tests\Functional\Controller\Backend;
  */
 
 use AOE\Crawler\Controller\Backend\BackendModuleStartCrawlingController;
+use AOE\Crawler\Event\InvokeQueueChangeEvent;
+use AOE\Crawler\Event\QueueChangeReason;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
 use AOE\Crawler\Tests\Functional\LanguageServiceTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -108,6 +111,40 @@ final class BackendModuleStartCrawlingControllerTest extends FunctionalTestCase
 
         self::assertSame('attachment; filename=CrawlerUrls.txt', $response->getHeaderLine('Content-Disposition'));
         self::assertSame('', (string) $response->getBody());
+    }
+
+    #[Test]
+    public function handleRequestDispatchesInvokeQueueChangeEventWhenUrlsAreCrawled(): void
+    {
+        $dispatchedEvents = [];
+        $this->getContainer()->set(
+            'crawler.test.invoke-queue-change-listener',
+            static function (InvokeQueueChangeEvent $event) use (&$dispatchedEvents): void {
+                $dispatchedEvents[] = $event;
+            }
+        );
+        $this->get(ListenerProvider::class)->addListener(
+            InvokeQueueChangeEvent::class,
+            'crawler.test.invoke-queue-change-listener'
+        );
+
+        // With a download, the controller returns before the module is rendered
+        $this->get(BackendModuleStartCrawlingController::class)->handleRequest(
+            $this->createStartCrawlingRequest([
+                'configurationSelection' => ['default'],
+                'crawlingDepth' => '0',
+                '_crawl' => '1',
+                '_download' => '1',
+            ])
+        );
+
+        self::assertEquals(
+            [new InvokeQueueChangeEvent(
+                QueueChangeReason::BackendModule,
+                'The user admin added pages to the crawler queue manually'
+            )],
+            $dispatchedEvents
+        );
     }
 
     /**

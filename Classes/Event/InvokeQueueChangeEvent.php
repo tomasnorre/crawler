@@ -19,27 +19,36 @@ namespace AOE\Crawler\Event;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Domain\Model\Reason;
-
 /**
+ * Dispatched before URLs are added to the queue, by the backend module "Start Crawling" or crawler:buildQueue
+ *
  * @internal since v12.0.0
  *
  * @psalm-api PSR-14 event for integrators
  */
-final class InvokeQueueChangeEvent
+final readonly class InvokeQueueChangeEvent
 {
     public function __construct(
-        private readonly Reason $reason
+        private QueueChangeReason $reason,
+        private string $reasonDetailedText = '',
     ) {
+    }
+
+    public function getReason(): QueueChangeReason
+    {
+        return $this->reason;
+    }
+
+    /**
+     * The value of the reason, fx. "crawler_cli_submit_reason"
+     */
+    public function getReasonText(): string
+    {
+        return $this->reason->value;
     }
 
     public function getReasonDetailedText(): string
     {
-        return $this->reason->getDetailText();
-    }
-
-    public function getReasonText(): string
-    {
-        return $this->reason->getReason();
+        return $this->reasonDetailedText;
     }
 }
