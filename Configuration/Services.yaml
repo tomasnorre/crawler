@@ -11,6 +11,8 @@ services:
             - '../Classes/Queue/CrawlPriority.php'
             - '../Classes/Command/BuildQueueMode.php'
             - '../Classes/Command/TypedInput.php'
+            - '../Classes/Controller/Backend/Value/TypedRequest.php'
+            - '../Classes/Value/TypedArray.php'
 
     # Doctrine transports for the crawler messages, one per priority, see ext_localconf.php for the routing and
     # AOE\Crawler\Queue\CrawlUrlMessageDispatcher for the priority handling.

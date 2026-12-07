@@ -19,8 +19,6 @@ namespace AOE\Crawler\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Utility\ArrayUtility;
-
 /**
  * The result of crawling a queue entry: the crawler data the crawled page reported
  * (fx. "errorlog", "log", "vars" and "parameters"), or the return value of a queue callback.
@@ -70,7 +68,7 @@ final readonly class CrawlResult
         if (empty($resultData)) {
             return null;
         }
-        $content = is_array($resultData) ? ArrayUtility::getString($resultData, 'content') : '';
+        $content = is_array($resultData) ? (new TypedArray($resultData))->getString('content') : '';
         return new self(json_decode($content, true));
     }
 
@@ -105,7 +103,7 @@ final readonly class CrawlResult
      */
     public function getErrorLog(): array
     {
-        return ArrayUtility::getStringList($this->getCrawlerData(), 'errorlog');
+        return $this->getCrawlerData()->getStringList('errorlog');
     }
 
     /**
@@ -113,7 +111,7 @@ final readonly class CrawlResult
      */
     public function getLog(): array
     {
-        return ArrayUtility::getStringList($this->getCrawlerData(), 'log');
+        return $this->getCrawlerData()->getStringList('log');
     }
 
     /**
@@ -123,7 +121,7 @@ final readonly class CrawlResult
      */
     public function getVars(): array
     {
-        return ArrayUtility::getArray($this->getCrawlerData(), 'vars');
+        return $this->getCrawlerData()->getArray('vars');
     }
 
     /**
@@ -138,11 +136,8 @@ final readonly class CrawlResult
         return $errorLog === [] ? self::STATUS_OK : implode(chr(10), $errorLog);
     }
 
-    /**
-     * @return array<array-key, mixed>
-     */
-    private function getCrawlerData(): array
+    private function getCrawlerData(): TypedArray
     {
-        return is_array($this->content) ? $this->content : [];
+        return new TypedArray(is_array($this->content) ? $this->content : []);
     }
 }

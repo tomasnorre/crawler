@@ -19,8 +19,6 @@ namespace AOE\Crawler\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Utility\ArrayUtility;
-
 /**
  * The parameters of a queue entry, stored JSON encoded in the "parameters" field of tx_crawler_queue:
  * the URL to crawl with its frontend user groups and processing instructions, or the queue callback to call.
@@ -108,7 +106,7 @@ final readonly class QueueParameters
 
     public function getUrl(): string
     {
-        return ArrayUtility::getString($this->parameters, 'url');
+        return (new TypedArray($this->parameters))->getString('url');
     }
 
     /**
@@ -116,7 +114,7 @@ final readonly class QueueParameters
      */
     public function getFeUserGroupList(): string
     {
-        return ArrayUtility::getString($this->parameters, 'feUserGroupList');
+        return (new TypedArray($this->parameters))->getString('feUserGroupList');
     }
 
     /**
@@ -124,7 +122,7 @@ final readonly class QueueParameters
      */
     public function getProcessingInstructions(): array
     {
-        return ArrayUtility::getStringList($this->parameters, 'procInstructions');
+        return (new TypedArray($this->parameters))->getStringList('procInstructions');
     }
 
     public function isCallback(): bool
@@ -134,7 +132,7 @@ final readonly class QueueParameters
 
     public function getCallbackClassName(): string
     {
-        return ArrayUtility::getString($this->parameters, self::CALLBACK_PARAMETER);
+        return (new TypedArray($this->parameters))->getString(self::CALLBACK_PARAMETER);
     }
 
     /**

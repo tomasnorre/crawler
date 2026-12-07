@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Tests\Unit\Utility;
+namespace AOE\Crawler\Tests\Unit\Value;
 
 /*
  * (c) 2026 Tomas Norre Mikkelsen <tomasnorre@gmail.com>
@@ -19,22 +19,22 @@ namespace AOE\Crawler\Tests\Unit\Utility;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Utility\ArrayUtility;
+use AOE\Crawler\Value\TypedArray;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-#[CoversClass(ArrayUtility::class)]
-class ArrayUtilityTest extends UnitTestCase
+#[CoversClass(TypedArray::class)]
+final class TypedArrayTest extends UnitTestCase
 {
     #[Test]
     #[DataProvider('getIntDataProvider')]
     public function getIntReturnsNumericValuesAsIntAndTheDefaultOtherwise(mixed $value, int $expected): void
     {
-        self::assertSame($expected, ArrayUtility::getInt([
+        self::assertSame($expected, (new TypedArray([
             'key' => $value,
-        ], 'key', 42));
+        ]))->getInt('key', 42));
     }
 
     public static function getIntDataProvider(): iterable
@@ -55,17 +55,17 @@ class ArrayUtilityTest extends UnitTestCase
     #[Test]
     public function getIntReturnsTheDefaultForMissingKeys(): void
     {
-        self::assertSame(42, ArrayUtility::getInt([], 'key', 42));
-        self::assertSame(0, ArrayUtility::getInt([], 'key'));
+        self::assertSame(42, (new TypedArray([]))->getInt('key', 42));
+        self::assertSame(0, (new TypedArray([]))->getInt('key'));
     }
 
     #[Test]
     #[DataProvider('getStringDataProvider')]
     public function getStringReturnsScalarValuesAsStringAndTheDefaultOtherwise(mixed $value, string $expected): void
     {
-        self::assertSame($expected, ArrayUtility::getString([
+        self::assertSame($expected, (new TypedArray([
             'key' => $value,
-        ], 'key', 'default'));
+        ]))->getString('key', 'default'));
     }
 
     public static function getStringDataProvider(): iterable
@@ -83,8 +83,8 @@ class ArrayUtilityTest extends UnitTestCase
     #[Test]
     public function getStringReturnsTheDefaultForMissingKeys(): void
     {
-        self::assertSame('default', ArrayUtility::getString([], 'key', 'default'));
-        self::assertSame('', ArrayUtility::getString([], 'key'));
+        self::assertSame('default', (new TypedArray([]))->getString('key', 'default'));
+        self::assertSame('', (new TypedArray([]))->getString('key'));
     }
 
     #[Test]
@@ -94,9 +94,9 @@ class ArrayUtilityTest extends UnitTestCase
         bool $default,
         bool $expected
     ): void {
-        self::assertSame($expected, ArrayUtility::getBool([
+        self::assertSame($expected, (new TypedArray([
             'key' => $value,
-        ], 'key', $default));
+        ]))->getBool('key', $default));
     }
 
     public static function getBoolDataProvider(): iterable
@@ -115,8 +115,8 @@ class ArrayUtilityTest extends UnitTestCase
     #[Test]
     public function getBoolReturnsTheDefaultForMissingKeys(): void
     {
-        self::assertTrue(ArrayUtility::getBool([], 'key', true));
-        self::assertFalse(ArrayUtility::getBool([], 'key'));
+        self::assertTrue((new TypedArray([]))->getBool('key', true));
+        self::assertFalse((new TypedArray([]))->getBool('key'));
     }
 
     #[Test]
@@ -124,18 +124,18 @@ class ArrayUtilityTest extends UnitTestCase
     {
         self::assertSame([
             'a' => 1,
-        ], ArrayUtility::getArray([
+        ], (new TypedArray([
             'key' => [
                 'a' => 1,
             ],
-        ], 'key'));
-        self::assertSame([], ArrayUtility::getArray([
+        ]))->getArray('key'));
+        self::assertSame([], (new TypedArray([
             'key' => 'value',
-        ], 'key'));
-        self::assertSame([], ArrayUtility::getArray([
+        ]))->getArray('key'));
+        self::assertSame([], (new TypedArray([
             'key' => null,
-        ], 'key'));
-        self::assertSame([], ArrayUtility::getArray([], 'key'));
+        ]))->getArray('key'));
+        self::assertSame([], (new TypedArray([]))->getArray('key'));
     }
 
     #[Test]
@@ -143,7 +143,7 @@ class ArrayUtilityTest extends UnitTestCase
     {
         self::assertSame(
             ['first', '2', '1', '1.5'],
-            ArrayUtility::getStringList([
+            (new TypedArray([
                 'key' => [
                     'a' => 'first',
                     'b' => 2,
@@ -152,16 +152,16 @@ class ArrayUtilityTest extends UnitTestCase
                     'e' => ['nested'],
                     'f' => 1.5,
                 ],
-            ], 'key')
+            ]))->getStringList('key')
         );
     }
 
     #[Test]
     public function getStringListReturnsAnEmptyListForNonArrayValues(): void
     {
-        self::assertSame([], ArrayUtility::getStringList([
+        self::assertSame([], (new TypedArray([
             'key' => 'value',
-        ], 'key'));
-        self::assertSame([], ArrayUtility::getStringList([], 'key'));
+        ]))->getStringList('key'));
+        self::assertSame([], (new TypedArray([]))->getStringList('key'));
     }
 }

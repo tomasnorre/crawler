@@ -19,7 +19,7 @@ namespace AOE\Crawler\Configuration;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Utility\ArrayUtility;
+use AOE\Crawler\Value\TypedArray;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
 /**
@@ -61,36 +61,21 @@ final readonly class ExtensionSettings
     public static function fromArray(array $settings): self
     {
         $defaults = new self();
+        $values = new TypedArray($settings);
         return new self(
-            frontendBasePath: ArrayUtility::getString($settings, 'frontendBasePath', $defaults->frontendBasePath),
-            crawlHiddenPages: ArrayUtility::getBool($settings, 'crawlHiddenPages', $defaults->crawlHiddenPages),
-            makeDirectRequests: ArrayUtility::getBool(
-                $settings,
-                'makeDirectRequests',
-                $defaults->makeDirectRequests
-            ),
+            frontendBasePath: $values->getString('frontendBasePath', $defaults->frontendBasePath),
+            crawlHiddenPages: $values->getBool('crawlHiddenPages', $defaults->crawlHiddenPages),
+            makeDirectRequests: $values->getBool('makeDirectRequests', $defaults->makeDirectRequests),
             maxCompileUrls: MathUtility::forceIntegerInRange(
                 $settings['maxCompileUrls'] ?? self::DEFAULT_MAX_COMPILE_URLS,
                 1,
                 self::MAX_COMPILE_URLS_LIMIT,
                 self::DEFAULT_MAX_COMPILE_URLS
             ),
-            enableTimeslot: ArrayUtility::getBool($settings, 'enableTimeslot', $defaults->enableTimeslot),
-            cleanUpOldQueueEntries: ArrayUtility::getBool(
-                $settings,
-                'cleanUpOldQueueEntries',
-                $defaults->cleanUpOldQueueEntries
-            ),
-            cleanUpProcessedAge: ArrayUtility::getInt(
-                $settings,
-                'cleanUpProcessedAge',
-                $defaults->cleanUpProcessedAge
-            ),
-            cleanUpScheduledAge: ArrayUtility::getInt(
-                $settings,
-                'cleanUpScheduledAge',
-                $defaults->cleanUpScheduledAge
-            ),
+            enableTimeslot: $values->getBool('enableTimeslot', $defaults->enableTimeslot),
+            cleanUpOldQueueEntries: $values->getBool('cleanUpOldQueueEntries', $defaults->cleanUpOldQueueEntries),
+            cleanUpProcessedAge: $values->getInt('cleanUpProcessedAge', $defaults->cleanUpProcessedAge),
+            cleanUpScheduledAge: $values->getInt('cleanUpScheduledAge', $defaults->cleanUpScheduledAge),
         );
     }
 }

@@ -19,8 +19,6 @@ namespace AOE\Crawler\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Utility\ArrayUtility;
-
 /**
  * A record of tx_crawler_queue
  *
@@ -57,17 +55,19 @@ final readonly class QueueEntry
      */
     public static function fromRow(array $row): self
     {
+        $fields = new TypedArray($row);
+
         return new self(
-            qid: ArrayUtility::getInt($row, 'qid'),
-            pageId: ArrayUtility::getInt($row, 'page_id'),
-            parameters: ArrayUtility::getString($row, 'parameters'),
-            parametersHash: ArrayUtility::getString($row, 'parameters_hash'),
-            configurationHash: ArrayUtility::getString($row, 'configuration_hash'),
-            scheduled: ArrayUtility::getInt($row, 'scheduled'),
-            execTime: ArrayUtility::getInt($row, 'exec_time'),
-            setId: ArrayUtility::getInt($row, 'set_id'),
-            resultData: ArrayUtility::getString($row, 'result_data'),
-            configuration: ArrayUtility::getString($row, 'configuration'),
+            qid: $fields->getInt('qid'),
+            pageId: $fields->getInt('page_id'),
+            parameters: $fields->getString('parameters'),
+            parametersHash: $fields->getString('parameters_hash'),
+            configurationHash: $fields->getString('configuration_hash'),
+            scheduled: $fields->getInt('scheduled'),
+            execTime: $fields->getInt('exec_time'),
+            setId: $fields->getInt('set_id'),
+            resultData: $fields->getString('result_data'),
+            configuration: $fields->getString('configuration'),
         );
     }
 

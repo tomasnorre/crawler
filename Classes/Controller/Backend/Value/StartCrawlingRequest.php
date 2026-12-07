@@ -19,8 +19,7 @@ namespace AOE\Crawler\Controller\Backend\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Controller\Backend\Helper\RequestHelper;
-use AOE\Crawler\Utility\ArrayUtility;
+use AOE\Crawler\Value\TypedArray;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -46,13 +45,15 @@ final readonly class StartCrawlingRequest
 
     public static function fromRequest(ServerRequestInterface $request): self
     {
+        $typedRequest = new TypedRequest($request);
+
         return new self(
-            pageUid: ArrayUtility::getInt($request->getQueryParams(), 'id', -1),
-            configurationSelection: self::getConfigurationSelection($request),
-            crawlingDepth: RequestHelper::getIntFromRequest($request, 'crawlingDepth'),
-            scheduledTime: RequestHelper::getStringFromRequest($request, 'tstamp', 'now'),
-            isCrawlRequested: RequestHelper::getBoolFromRequest($request, '_crawl'),
-            isDownloadRequested: RequestHelper::getBoolFromRequest($request, '_download'),
+            pageUid: (new TypedArray($request->getQueryParams()))->getInt('id', -1),
+            configurationSelection: self::getConfigurationSelection($typedRequest),
+            crawlingDepth: $typedRequest->getInt('crawlingDepth'),
+            scheduledTime: $typedRequest->getString('tstamp', 'now'),
+            isCrawlRequested: $typedRequest->getBool('_crawl'),
+            isDownloadRequested: $typedRequest->getBool('_download'),
         );
     }
 
@@ -67,12 +68,9 @@ final readonly class StartCrawlingRequest
     /**
      * @return list<string>
      */
-    private static function getConfigurationSelection(ServerRequestInterface $request): array
+    private static function getConfigurationSelection(TypedRequest $typedRequest): array
     {
-        $configurationNames = array_filter(
-            RequestHelper::getArrayFromRequest($request, 'configurationSelection'),
-            is_string(...)
-        );
+        $configurationNames = array_filter($typedRequest->getArray('configurationSelection'), is_string(...));
         return array_values($configurationNames);
     }
 }

@@ -28,7 +28,7 @@ namespace AOE\Crawler\Domain\Model;
  *  This copyright notice MUST APPEAR in all copies of the script!
  */
 
-use AOE\Crawler\Utility\ArrayUtility;
+use AOE\Crawler\Value\TypedArray;
 
 /**
  * @internal since v9.2.5
@@ -63,12 +63,13 @@ class Reason
      */
     public function __construct(array $row = [])
     {
-        $this->uid = ArrayUtility::getInt($row, 'uid');
-        $this->creationDate = ArrayUtility::getInt($row, 'crdate');
-        $this->backendUserId = ArrayUtility::getInt($row, 'cruser_id');
-        $this->reason = ArrayUtility::getString($row, 'reason');
-        $this->detailText = ArrayUtility::getString($row, 'detail_text');
-        $this->queueEntryUid = ArrayUtility::getInt($row, 'queue_entry_uid');
+        $fields = new TypedArray($row);
+        $this->uid = $fields->getInt('uid');
+        $this->creationDate = $fields->getInt('crdate');
+        $this->backendUserId = $fields->getInt('cruser_id');
+        $this->reason = $fields->getString('reason');
+        $this->detailText = $fields->getString('detail_text');
+        $this->queueEntryUid = $fields->getInt('queue_entry_uid');
     }
 
     public function setUid(int $uid): void
