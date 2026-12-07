@@ -35,46 +35,28 @@ class QueueRowTest extends UnitTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function gettersAndSetters(): void
+    public function constructorSetsAllValues(): void
     {
-        $pageTitle = 'Page Title';
-        $pageTitleHtml = '<h1>Title</h1>';
-        $message = 'This is a message';
-        $configurationKey = 'default';
-        $parameterConfig = 'string';
-        $valueExpanded = 'string';
-        $urls = 'https://www.example.com';
-        $options = [
-            'option' => 'value',
-        ];
-        $parameters = 'parameters';
+        $queueRow = new QueueRow(
+            pageTitle: 'Page Title',
+            pageTitleHTML: '<h1>Title</h1>',
+            message: 'This is a message',
+            configurationKey: 'default',
+            parameterConfig: 'parameter config',
+            valuesExpanded: 'values expanded',
+            urls: 'https://www.example.com',
+            options: ['User Groups: 1'],
+            parameters: 'parameters',
+        );
 
-        $queueRow = new QueueRow($pageTitle);
-        $queueRow->setPageTitleHTML($pageTitleHtml);
-        $queueRow->setMessage($message);
-        $queueRow->setConfigurationKey($configurationKey);
-        $queueRow->setParameterConfig($parameterConfig);
-        $queueRow->setValuesExpanded($valueExpanded);
-        $queueRow->setUrls($urls);
-        $queueRow->setOptions($options);
-        $queueRow->setParameters($parameters);
-
-        self::assertEquals($pageTitle, $queueRow->pageTitle);
-
-        self::assertEquals($pageTitleHtml, $queueRow->pageTitleHTML);
-
-        self::assertEquals($message, $queueRow->message);
-
-        self::assertEquals($configurationKey, $queueRow->configurationKey);
-
-        self::assertEquals($parameterConfig, $queueRow->parameterConfig);
-
-        self::assertEquals($valueExpanded, $queueRow->valuesExpanded);
-
-        self::assertEquals($urls, $queueRow->urls);
-
-        self::assertEquals($options, $queueRow->options);
-
-        self::assertEquals($parameters, $queueRow->parameters);
+        self::assertSame('Page Title', $queueRow->pageTitle);
+        self::assertSame('<h1>Title</h1>', $queueRow->pageTitleHTML);
+        self::assertSame('This is a message', $queueRow->message);
+        self::assertSame('default', $queueRow->configurationKey);
+        self::assertSame('parameter config', $queueRow->parameterConfig);
+        self::assertSame('values expanded', $queueRow->valuesExpanded);
+        self::assertSame('https://www.example.com', $queueRow->urls);
+        self::assertSame(['User Groups: 1'], $queueRow->options);
+        self::assertSame('parameters', $queueRow->parameters);
     }
 }

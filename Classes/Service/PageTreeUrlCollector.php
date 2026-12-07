@@ -191,11 +191,14 @@ final class PageTreeUrlCollector
         $queueRowCollection = [];
         foreach ($configurations as $configurationKey => $configuration) {
             // Only the first row of a page shows the page title
-            $queueRow = new QueueRow($queueRowCollection === [] ? $pageTitle : '');
-            $queueRow->setPageTitleHTML($pageTitleHTML);
-            $queueRow->setConfigurationKey((string) $configurationKey);
-            $this->addConfigurationToQueueRow($queueRow, $pageRow, $configuration, $run);
-            $queueRowCollection[] = $queueRow;
+            $queueRowCollection[] = $this->createRowForConfiguration(
+                $queueRowCollection === [] ? $pageTitle : '',
+                $pageTitleHTML,
+                (string) $configurationKey,
+                $pageRow,
+                $configuration,
+                $run
+            );
         }
 
         return $queueRowCollection;
@@ -203,33 +206,41 @@ final class PageTreeUrlCollector
 
     private function createRowWithoutConfiguration(string $pageTitle, string $pageTitleHTML, string $message): QueueRow
     {
-        $queueRow = new QueueRow($pageTitle);
-        $queueRow->setPageTitleHTML($pageTitleHTML);
-        $queueRow->setMessage($message);
-        return $queueRow;
+        return new QueueRow(pageTitle: $pageTitle, pageTitleHTML: $pageTitleHTML, message: $message);
     }
 
     /**
      * @param array<string, mixed> $pageRow
      * @param array<string, mixed> $configuration
      */
-    private function addConfigurationToQueueRow(
-        QueueRow $queueRow,
+    private function createRowForConfiguration(
+        string $pageTitle,
+        string $pageTitleHTML,
+        string $configurationKey,
         array $pageRow,
         array $configuration,
         CrawlRun $run
-    ): void {
+    ): QueueRow {
         $excludedPages = $this->excludeStringExpander->expand($configuration['subCfg']['exclude'] ?? '');
         if (in_array($pageRow['uid'], $excludedPages, true)) {
-            $queueRow->setMessage('(Page is excluded in this configuration)');
-            return;
+            return new QueueRow(
+                pageTitle: $pageTitle,
+                pageTitleHTML: $pageTitleHTML,
+                message: '(Page is excluded in this configuration)',
+                configurationKey: $configurationKey,
+            );
         }
 
-        $queueRow->setUrls($this->queueEntryWriter->compileUrlList($configuration, $pageRow, $run));
-        $queueRow->setValuesExpanded($this->renderExpandedParameters($configuration['paramExpanded']));
-        $queueRow->setOptions($this->getQueueRowOptions($configuration['subCfg']));
-        $queueRow->setParameters(DebugUtility::viewArray($configuration['subCfg']['procInstrParams.'] ?? []));
-        $queueRow->setParameterConfig($this->renderParameterConfig($configuration['paramParsed'] ?? []));
+        return new QueueRow(
+            pageTitle: $pageTitle,
+            pageTitleHTML: $pageTitleHTML,
+            configurationKey: $configurationKey,
+            parameterConfig: $this->renderParameterConfig($configuration['paramParsed'] ?? []),
+            valuesExpanded: $this->renderExpandedParameters($configuration['paramExpanded']),
+            urls: $this->queueEntryWriter->compileUrlList($configuration, $pageRow, $run),
+            options: $this->getQueueRowOptions($configuration['subCfg']),
+            parameters: DebugUtility::viewArray($configuration['subCfg']['procInstrParams.'] ?? []),
+        );
     }
 
     /**

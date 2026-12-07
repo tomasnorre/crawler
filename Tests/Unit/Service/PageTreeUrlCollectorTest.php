@@ -69,9 +69,11 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
     {
         $pageTreeUrlCollector = $this->createCollectorForRows([], 'Because page is hidden');
 
-        $expected = new QueueRow('Page title');
-        $expected->setPageTitleHTML('<icon/>');
-        $expected->setMessage(' (Because page is hidden)');
+        $expected = new QueueRow(
+            pageTitle: 'Page title',
+            pageTitleHTML: '<icon/>',
+            message: ' (Because page is hidden)',
+        );
 
         self::assertEquals(
             [$expected],
@@ -86,8 +88,7 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
     {
         $pageTreeUrlCollector = $this->createCollectorForRows([]);
 
-        $expected = new QueueRow('Page title');
-        $expected->setPageTitleHTML('<icon/>');
+        $expected = new QueueRow(pageTitle: 'Page title', pageTitleHTML: '<icon/>');
 
         self::assertEquals(
             [$expected],
@@ -106,10 +107,12 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
             ]),
         ]);
 
-        $expected = new QueueRow('Page title');
-        $expected->setPageTitleHTML('<icon/>');
-        $expected->setConfigurationKey('default');
-        $expected->setMessage('(Page is excluded in this configuration)');
+        $expected = new QueueRow(
+            pageTitle: 'Page title',
+            pageTitleHTML: '<icon/>',
+            message: '(Page is excluded in this configuration)',
+            configurationKey: 'default',
+        );
 
         self::assertEquals(
             [$expected],
@@ -142,25 +145,26 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
             'news' => $this->getConfiguration('news'),
         ]);
 
-        $default = new QueueRow('Page title');
-        $default->setPageTitleHTML('<icon/>');
-        $default->setConfigurationKey('default');
-        $default->setUrls($this->getUrls('default'));
-        $default->setOptions(['User Groups: 1,2', 'ProcInstr: tx_indexedsearch_reindex']);
-        $default->setParameters(DebugUtility::viewArray($procInstrParams));
-        $default->setParameterConfig('&amp;L=[0|1]<br />' . chr(10) . '&amp;S=x');
-        $default->setValuesExpanded(
-            '<table>' . $this->getExpandedParameterRow('&amp;L=', 2, '0<br />' . chr(10) . '1')
-            . $this->getExpandedParameterRow('&amp;tx_news[news]=', 1, '&lt;b&gt;')
-            . '</table>Comb: 2*1=2'
+        $default = new QueueRow(
+            pageTitle: 'Page title',
+            pageTitleHTML: '<icon/>',
+            configurationKey: 'default',
+            parameterConfig: '&amp;L=[0|1]<br />' . chr(10) . '&amp;S=x',
+            valuesExpanded: '<table>' . $this->getExpandedParameterRow('&amp;L=', 2, '0<br />' . chr(10) . '1')
+                . $this->getExpandedParameterRow('&amp;tx_news[news]=', 1, '&lt;b&gt;')
+                . '</table>Comb: 2*1=2',
+            urls: $this->getUrls('default'),
+            options: ['User Groups: 1,2', 'ProcInstr: tx_indexedsearch_reindex'],
+            parameters: DebugUtility::viewArray($procInstrParams),
         );
 
-        $news = new QueueRow();
-        $news->setPageTitleHTML('<icon/>');
-        $news->setConfigurationKey('news');
-        $news->setUrls($this->getUrls('news'));
-        $news->setParameters(DebugUtility::viewArray([]));
-        $news->setValuesExpanded('Comb: =1');
+        $news = new QueueRow(
+            pageTitleHTML: '<icon/>',
+            configurationKey: 'news',
+            valuesExpanded: 'Comb: =1',
+            urls: $this->getUrls('news'),
+            parameters: DebugUtility::viewArray([]),
+        );
 
         self::assertEquals(
             [$default, $news],
