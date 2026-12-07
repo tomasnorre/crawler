@@ -44,22 +44,9 @@ class ConfigurationServiceTest extends UnitTestCase
 {
     protected bool $resetSingletonInstances = true;
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('removeDisallowedConfigurationsDataProvider')]
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function removeDisallowedConfigurationsReturnsExpectedArray(
-        array $allowed,
-        array $configuration,
-        array $expected
-    ): void {
-        self::assertEquals(
-            $expected,
-            ConfigurationService::removeDisallowedConfigurations($allowed, $configuration)
-        );
-    }
-
     #[\PHPUnit\Framework\Attributes\DataProvider('backendGroupAccessDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromDatabaseRespectsBackendGroupsOfNonAdminUser(
+    public function addConfigurationsFromDatabaseRespectsBackendGroupsOfNonAdminUser(
         string $beGroups,
         bool $expectedToBeProcessed
     ): void {
@@ -112,7 +99,7 @@ class ConfigurationServiceTest extends UnitTestCase
             $this->createTypoScriptStringFactory(),
         );
 
-        $result = $subject->getConfigurationFromDatabase(5, []);
+        $result = $subject->addConfigurationsFromDatabase(5, []);
 
         self::assertSame($expectedToBeProcessed, isset($result['default']));
     }
@@ -124,50 +111,9 @@ class ConfigurationServiceTest extends UnitTestCase
         yield 'Other group' => ['5', false];
     }
 
-    public static function removeDisallowedConfigurationsDataProvider(): iterable
-    {
-        yield 'both allowed and configuration is empty' => [
-            'allowed' => [],
-            'configuration' => [],
-            'expected' => [],
-        ];
-        yield 'allowed is empty' => [
-            'allowed' => [],
-            'configuration' => [
-                'default' => 'configuration-text',
-                'news' => 'configuration-text',
-            ],
-            'expected' => [
-                'default' => 'configuration-text',
-                'news' => 'configuration-text',
-            ],
-        ];
-        yield 'all configurations are allowed' => [
-            'allowed' => ['default', 'news'],
-            'configuration' => [
-                'default' => 'configuration-text',
-                'news' => 'configuration-text',
-            ],
-            'expected' => [
-                'default' => 'configuration-text',
-                'news' => 'configuration-text',
-            ],
-        ];
-        yield 'news is not allowed' => [
-            'allowed' => ['default'],
-            'configuration' => [
-                'default' => 'configuration-text',
-                'news' => 'configuration-text',
-            ],
-            'expected' => [
-                'default' => 'configuration-text',
-            ],
-        ];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('getConfigurationFromPageTSDataProvider')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('getConfigurationsFromPageTSDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromPageTS(
+    public function getConfigurationsFromPageTS(
         array $pageTSConfig,
         int $pageId,
         string $mountPoint,
@@ -191,11 +137,11 @@ class ConfigurationServiceTest extends UnitTestCase
 
         self::assertEquals(
             $expected,
-            $configurationService->getConfigurationFromPageTS($pageTSConfig, $pageId, [], $mountPoint)
+            $configurationService->getConfigurationsFromPageTS($pageTSConfig, $pageId, $mountPoint)
         );
     }
 
-    public static function getConfigurationFromPageTSDataProvider(): iterable
+    public static function getConfigurationsFromPageTSDataProvider(): iterable
     {
         yield 'Empty Array' => [
             'pageTSConfig' => [],
@@ -429,7 +375,7 @@ class ConfigurationServiceTest extends UnitTestCase
 
     #[\PHPUnit\Framework\Attributes\DataProvider('compileUrlsArgumentsDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromPageTSCompilesUrlsOfPage(
+    public function getConfigurationsFromPageTSCompilesUrlsOfPage(
         array $extensionSettings,
         string $mountPoint,
         string $expectedUrl,
@@ -442,12 +388,11 @@ class ConfigurationServiceTest extends UnitTestCase
             ], [$expectedUrl], $expectedMaxUrls)
             ->willReturn(['compiled']);
 
-        $result = $this->getConfigurationService($urlService, $extensionSettings)->getConfigurationFromPageTS(
+        $result = $this->getConfigurationService($urlService, $extensionSettings)->getConfigurationsFromPageTS(
             $this->getPageTsConfig([
                 'default' => '&L=1',
             ]),
             5,
-            [],
             $mountPoint
         );
 
@@ -480,7 +425,7 @@ class ConfigurationServiceTest extends UnitTestCase
 
     #[\PHPUnit\Framework\Attributes\DataProvider('pidsOnlyDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromPageTSRespectsPidsOnly(string $pidsOnly, bool $expectedToBeProcessed): void
+    public function getConfigurationsFromPageTSRespectsPidsOnly(string $pidsOnly, bool $expectedToBeProcessed): void
     {
         $pageTsConfig = $this->getPageTsConfig([
             'default' => '&L=1',
@@ -490,7 +435,7 @@ class ConfigurationServiceTest extends UnitTestCase
             ],
         ]);
 
-        $result = $this->getConfigurationService()->getConfigurationFromPageTS($pageTsConfig, 5, []);
+        $result = $this->getConfigurationService()->getConfigurationsFromPageTS($pageTsConfig, 5);
 
         self::assertSame($expectedToBeProcessed, isset($result['default']));
     }
@@ -504,7 +449,7 @@ class ConfigurationServiceTest extends UnitTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromPageTSIgnoresParamSetsWithoutConfiguration(): void
+    public function getConfigurationsFromPageTSIgnoresParamSetsWithoutConfiguration(): void
     {
         $pageTsConfig = [
             'tx_crawler.' => [
@@ -516,19 +461,18 @@ class ConfigurationServiceTest extends UnitTestCase
             ],
         ];
 
-        self::assertSame([], $this->getConfigurationService()->getConfigurationFromPageTS($pageTsConfig, 5, []));
+        self::assertSame([], $this->getConfigurationService()->getConfigurationsFromPageTS($pageTsConfig, 5));
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromPageTSReturnsAllParamSets(): void
+    public function getConfigurationsFromPageTSReturnsAllParamSets(): void
     {
-        $result = $this->getConfigurationService()->getConfigurationFromPageTS(
+        $result = $this->getConfigurationService()->getConfigurationsFromPageTS(
             $this->getPageTsConfig([
                 'default' => '&L=1',
                 'news' => '&L=2',
             ]),
-            5,
-            []
+            5
         );
 
         self::assertSame(['default', 'news'], array_keys($result));
@@ -536,14 +480,13 @@ class ConfigurationServiceTest extends UnitTestCase
 
     #[\PHPUnit\Framework\Attributes\DataProvider('expandParametersDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromPageTSExpandsParameters(string $paramSet, array $expected): void
+    public function getConfigurationsFromPageTSExpandsParameters(string $paramSet, array $expected): void
     {
-        $result = $this->getConfigurationService()->getConfigurationFromPageTS(
+        $result = $this->getConfigurationService()->getConfigurationsFromPageTS(
             $this->getPageTsConfig([
                 'default' => $paramSet,
             ]),
-            5,
-            []
+            5
         );
 
         self::assertSame($expected, $result['default']['paramExpanded']);
@@ -603,21 +546,20 @@ class ConfigurationServiceTest extends UnitTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromPageTSLimitsRangesToThousandValues(): void
+    public function getConfigurationsFromPageTSLimitsRangesToThousandValues(): void
     {
-        $result = $this->getConfigurationService()->getConfigurationFromPageTS(
+        $result = $this->getConfigurationService()->getConfigurationsFromPageTS(
             $this->getPageTsConfig([
                 'default' => '&L=[1-1005]',
             ]),
-            5,
-            []
+            5
         );
 
         self::assertSame(['1', ...range(2, 1000)], $result['default']['paramExpanded']['L']);
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromPageTSContinuesWithNextParamSetIfPageIsNotInPidsOnly(): void
+    public function getConfigurationsFromPageTSContinuesWithNextParamSetIfPageIsNotInPidsOnly(): void
     {
         $pageTsConfig = $this->getPageTsConfig([
             'first' => '&L=1',
@@ -632,13 +574,13 @@ class ConfigurationServiceTest extends UnitTestCase
             ],
         ]);
 
-        $result = $this->getConfigurationService()->getConfigurationFromPageTS($pageTsConfig, 5, []);
+        $result = $this->getConfigurationService()->getConfigurationsFromPageTS($pageTsConfig, 5);
 
         self::assertSame(['first', 'third'], array_keys($result));
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromDatabaseBuildsConfigurationFromRecord(): void
+    public function addConfigurationsFromDatabaseBuildsConfigurationFromRecord(): void
     {
         $urlService = $this->createMock(UrlService::class);
         $urlService->expects(self::once())->method('compileUrls')
@@ -660,7 +602,7 @@ class ConfigurationServiceTest extends UnitTestCase
                     'configuration' => '&L=1&tx_news=[2-3]',
                 ]),
             ])
-        )->getConfigurationFromDatabase(5, []);
+        )->addConfigurationsFromDatabase(5, []);
 
         self::assertSame([
             'default' => [
@@ -693,7 +635,7 @@ class ConfigurationServiceTest extends UnitTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromDatabaseKeepsPreviouslyDefinedConfigurations(): void
+    public function addConfigurationsFromDatabaseKeepsPreviouslyDefinedConfigurations(): void
     {
         $result = $this->getConfigurationService(
             configurationRepository: $this->getConfigurationRepository(5, [
@@ -705,7 +647,7 @@ class ConfigurationServiceTest extends UnitTestCase
                     'uid' => 8,
                 ]),
             ])
-        )->getConfigurationFromDatabase(5, [
+        )->addConfigurationsFromDatabase(5, [
             'default' => 'from page TSconfig',
         ]);
 
@@ -714,9 +656,9 @@ class ConfigurationServiceTest extends UnitTestCase
         self::assertSame('tx_crawler_configuration_8', $result['news']['origin']);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('getConfigurationFromDatabaseRespectsPidsOnlyAndExcludeDataProvider')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('addConfigurationsFromDatabaseRespectsPidsOnlyAndExcludeDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromDatabaseRespectsPidsOnlyAndExclude(
+    public function addConfigurationsFromDatabaseRespectsPidsOnlyAndExclude(
         array $record,
         bool $expectedToBeProcessed
     ): void {
@@ -727,13 +669,13 @@ class ConfigurationServiceTest extends UnitTestCase
                     'name' => 'last',
                 ]),
             ])
-        )->getConfigurationFromDatabase(5, []);
+        )->addConfigurationsFromDatabase(5, []);
 
         self::assertSame($expectedToBeProcessed, isset($result['default']));
         self::assertArrayHasKey('last', $result);
     }
 
-    public static function getConfigurationFromDatabaseRespectsPidsOnlyAndExcludeDataProvider(): iterable
+    public static function addConfigurationsFromDatabaseRespectsPidsOnlyAndExcludeDataProvider(): iterable
     {
         yield 'Page is in pidsonly' => [[
             'pidsonly' => '3, 5',
@@ -759,7 +701,7 @@ class ConfigurationServiceTest extends UnitTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromDatabaseUsesConfigurationsRestrictedToBackendGroupsForAdmins(): void
+    public function addConfigurationsFromDatabaseUsesConfigurationsRestrictedToBackendGroupsForAdmins(): void
     {
         $backendUser = $this->createMock(BackendUserAuthentication::class);
         $backendUser->expects(self::once())->method('backendCheckLogin');
@@ -775,13 +717,13 @@ class ConfigurationServiceTest extends UnitTestCase
                 ]),
             ]),
             groupResolver: $groupResolver
-        )->getConfigurationFromDatabase(5, []);
+        )->addConfigurationsFromDatabase(5, []);
 
         self::assertArrayHasKey('default', $result);
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationFromDatabaseSkipsConfigurationsRestrictedToOtherBackendGroups(): void
+    public function addConfigurationsFromDatabaseSkipsConfigurationsRestrictedToOtherBackendGroups(): void
     {
         $backendUser = $this->createStub(BackendUserAuthentication::class);
         $backendUser->method('isAdmin')->willReturn(false);
@@ -796,7 +738,7 @@ class ConfigurationServiceTest extends UnitTestCase
                 ]),
             ]),
             groupResolver: $groupResolver
-        )->getConfigurationFromDatabase(5, []);
+        )->addConfigurationsFromDatabase(5, []);
 
         self::assertSame([], $result);
     }

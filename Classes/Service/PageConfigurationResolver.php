@@ -89,14 +89,8 @@ class PageConfigurationResolver
     {
         $pageTSconfig = $this->getPageTSconfig($pageId, $mountPoint);
 
-        $configurations = $this->configurationService->getConfigurationFromPageTS(
-            $pageTSconfig,
-            $pageId,
-            [],
-            $mountPoint
-        );
-        // Configuration records up the rootline
-        $configurations = $this->configurationService->getConfigurationFromDatabase($pageId, $configurations);
+        $configurations = $this->configurationService->getConfigurationsFromPageTS($pageTSconfig, $pageId, $mountPoint);
+        $configurations = $this->configurationService->addConfigurationsFromDatabase($pageId, $configurations);
 
         foreach ($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls'] ?? [] as $func) {
             $params = [

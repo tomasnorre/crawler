@@ -114,7 +114,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function getConfigurationFromDatabaseReturnsArray(): void
+    public function addConfigurationsFromDatabaseReturnsArray(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [
             'maxCompileUrls' => 100,
@@ -135,7 +135,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
             $this->get(TypoScriptStringFactory::class),
         );
 
-        $configurations = $configurationService->getConfigurationFromDatabase(1, []);
+        $configurations = $configurationService->addConfigurationsFromDatabase(1, []);
 
         self::assertArrayHasKey('default', $configurations);
         self::assertArrayHasKey('Not hidden or deleted', $configurations);

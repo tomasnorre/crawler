@@ -50,44 +50,22 @@ class ConfigurationService
     }
 
     /**
-     * @param array<array-key, string> $allowedConfigurations
-     * @param array<array-key, array<string, mixed>> $configurations
-     * @return array<array-key, array<string, mixed>>
-     */
-    public static function removeDisallowedConfigurations(array $allowedConfigurations, array $configurations): array
-    {
-        if ($allowedConfigurations === []) {
-            return $configurations;
-        }
-        // 	remove configuration that does not match the current selection
-        foreach ($configurations as $confKey => $confArray) {
-            if (!in_array($confKey, $allowedConfigurations, true)) {
-                unset($configurations[$confKey]);
-            }
-        }
-
-        return $configurations;
-    }
-
-    /**
+     * The configurations of the page from the "tx_crawler.crawlerCfg.paramSets" of its page TSconfig, by their name
+     *
      * @param array<array-key, mixed> $pageTSConfig
-     * @param array<array-key, array<string, mixed>> $res
      * @return array<array-key, array<string, mixed>>
      */
-    public function getConfigurationFromPageTS(
-        array $pageTSConfig,
-        int $pageId,
-        array $res,
-        string $mountPoint = ''
-    ): array {
-        $crawlerCfg = $pageTSConfig['tx_crawler.']['crawlerCfg.']['paramSets.'] ?? [];
-        foreach ($crawlerCfg as $key => $values) {
-            if (!is_array($values)) {
+    public function getConfigurationsFromPageTS(array $pageTSConfig, int $pageId, string $mountPoint = ''): array
+    {
+        $configurations = [];
+        $paramSets = $pageTSConfig['tx_crawler.']['crawlerCfg.']['paramSets.'] ?? [];
+        foreach ($paramSets as $key => $paramSet) {
+            if (!is_array($paramSet)) {
                 continue;
             }
             $key = str_replace('.', '', (string) $key);
             // Sub configuration for a single configuration string:
-            $subCfg = $values;
+            $subCfg = $paramSet;
             $subCfg['key'] = $key;
 
             if (strcmp($subCfg['procInstrFilter'] ?? '', '')) {
@@ -100,23 +78,32 @@ class ConfigurationService
 
             $url = '?id=' . $pageId;
             $url .= $mountPoint !== '' ? '&MP=' . $mountPoint : '';
-            $res[$key] = $this->buildConfiguration($subCfg, (string) $crawlerCfg[$key], $pageId, $url, 'pagets');
+            $configurations[$key] = $this->buildConfiguration(
+                $subCfg,
+                (string) $paramSets[$key],
+                $pageId,
+                $url,
+                'pagets'
+            );
         }
-        return $res;
+        return $configurations;
     }
 
     /**
-     * @param array<array-key, array<string, mixed>> $res
+     * Adds the configuration records of the rootline of the page to the existing configurations, by their name.
+     * A record does not overwrite an existing configuration of the same name, fx. one of the page TSconfig.
+     *
+     * @param array<array-key, array<string, mixed>> $existingConfigurations
      * @return array<array-key, array<string, mixed>>
      */
-    public function getConfigurationFromDatabase(int $pageId, array $res): array
+    public function addConfigurationsFromDatabase(int $pageId, array $existingConfigurations): array
     {
+        $configurations = $existingConfigurations;
         $crawlerConfigurations = $this->configurationRepository->getCrawlerConfigurationRecordsFromRootLine($pageId);
         foreach ($crawlerConfigurations as $configurationRecord) {
             $key = $configurationRecord['name'];
 
-            // Previously defined paramSets are not overwritten
-            if (isset($res[$key])
+            if (isset($configurations[$key])
                 || !$this->hasAccess($configurationRecord)
                 || !$this->appliesToPage((string) $configurationRecord['pidsonly'], $pageId)
                 || in_array($pageId, $this->expandExcludeString((string) $configurationRecord['exclude']), true)
@@ -124,7 +111,7 @@ class ConfigurationService
                 continue;
             }
 
-            $res[$key] = $this->buildConfiguration(
+            $configurations[$key] = $this->buildConfiguration(
                 $this->buildSubConfigurationFromRecord($configurationRecord),
                 (string) $configurationRecord['configuration'],
                 $pageId,
@@ -132,7 +119,7 @@ class ConfigurationService
                 'tx_crawler_configuration_' . $configurationRecord['uid']
             );
         }
-        return $res;
+        return $configurations;
     }
 
     /**

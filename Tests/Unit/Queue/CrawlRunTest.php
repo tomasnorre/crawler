@@ -112,6 +112,59 @@ final class CrawlRunTest extends UnitTestCase
         yield 'interval of 17.14 seconds is rounded down' => [1_000_062, 7, 2, 1_000_020];
     }
 
+    #[DataProvider('selectedConfigurationsDataProvider')]
+    #[Test]
+    public function getSelectedConfigurationsReturnsTheConfigurationsOfTheSelection(
+        array $configurationSelection,
+        array $configurations,
+        array $expected
+    ): void {
+        $subject = new CrawlRun(0, 30, configurationSelection: $configurationSelection);
+
+        self::assertSame($expected, $subject->getSelectedConfigurations($configurations));
+    }
+
+    public static function selectedConfigurationsDataProvider(): iterable
+    {
+        $configurations = [
+            'default' => [
+                'origin' => 'pagets',
+            ],
+            'news' => [
+                'origin' => 'tx_crawler_configuration_8',
+            ],
+        ];
+        yield 'no selection and no configurations' => [
+            'configurationSelection' => [],
+            'configurations' => [],
+            'expected' => [],
+        ];
+        yield 'all configurations without a selection' => [
+            'configurationSelection' => [],
+            'configurations' => $configurations,
+            'expected' => $configurations,
+        ];
+        yield 'all configurations selected' => [
+            'configurationSelection' => ['news', 'default'],
+            'configurations' => $configurations,
+            'expected' => $configurations,
+        ];
+        yield 'news is not selected' => [
+            'configurationSelection' => ['default'],
+            'configurations' => $configurations,
+            'expected' => [
+                'default' => [
+                    'origin' => 'pagets',
+                ],
+            ],
+        ];
+        yield 'selection of a configuration the page does not have' => [
+            'configurationSelection' => ['unknown'],
+            'configurations' => $configurations,
+            'expected' => [],
+        ];
+    }
+
     #[Test]
     public function collectsDownloadUrlsOnce(): void
     {

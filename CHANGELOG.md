@@ -34,6 +34,9 @@
 * The options and results of compiling the URLs are kept in `AOE\Crawler\Queue\CrawlRun`, which `QueueEntryWriter` and `PageTreeUrlCollector` take as parameter instead of keeping them in properties
 * `QueueEntryWriter`, `CrawlUrlHandler`, `BuildQueueCommand` and `BackendModuleStartCrawlingController` get the current time from the PSR-20 clock `Psr\Clock\ClockInterface` instead of `time()`
 * `QueueEntryWriter` is final
+* `ConfigurationService::removeDisallowedConfigurations()` is now `CrawlRun::getSelectedConfigurations()`
+* `ConfigurationService::getConfigurationFromPageTS()` is now `getConfigurationsFromPageTS()` and no longer takes the `$res` parameter
+* `ConfigurationService::getConfigurationFromDatabase()` is now `addConfigurationsFromDatabase()`
 * `AOE\Crawler\Domain\Model\Reason` keeps its values in typed properties instead of the row array, missing values default to `0` or `''`
 * `QueueEntryWriter::getCurrentTime()` is removed, use `Psr\Clock\ClockInterface`
 * `BuildQueueCommand` and `FlushQueueCommand` read their arguments and options with fixed types through the internal `AOE\Crawler\Command\TypedInput` instead of casting them inline
