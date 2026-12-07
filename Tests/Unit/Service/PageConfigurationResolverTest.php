@@ -23,10 +23,12 @@ use AOE\Crawler\Domain\Repository\ConfigurationRepository;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
+use AOE\Crawler\Service\PageTSconfigModifier;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(PageConfigurationResolver::class)]
@@ -129,6 +131,7 @@ class PageConfigurationResolverTest extends UnitTestCase
                 $pageSkipReasonResolver,
                 $this->createStub(ConfigurationService::class),
                 $this->createStub(ConfigurationRepository::class),
+                new PageTSconfigModifier($this->createStub(EventDispatcher::class)),
             ])
             ->onlyMethods(['getConfigurationsForPage'])
             ->getMock();

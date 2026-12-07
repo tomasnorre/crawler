@@ -10,6 +10,8 @@
 * Page properties "Exclude from crawling" and "Exclude subpages from crawling" skip a page, or a page and its subpages, in every crawler configuration [#849](https://github.com/tomasnorre/crawler/issues/849)
 * `AOE\Crawler\Service\PageRootlineProvider` reads the rootline of a page with the crawler exclusion fields
 * `AOE\Crawler\Event\QueueChangeReason` enum, `InvokeQueueChangeEvent->getReason()` returns it
+* PSR-14 event `AOE\Crawler\Event\ModifyPageTSconfigEvent` changes the page TSconfig the crawler reads its configurations from
+* PSR-14 event `AOE\Crawler\Event\ModifyParameterValuesEvent` changes the values of a parameter of a crawler configuration, fx. to expand your own placeholders
 
 ### Changed
 * Priority crawling uses the transports `crawler_high`, `crawler` and `crawler_low` (based on `sitemap_priority`) instead of sorting the queue
@@ -18,8 +20,10 @@
 * Translations are delivered as language packs by the TYPO3 translation server, fetch them with `typo3 language:update` or in "Manage Language Packs", otherwise labels are shown in English
 * The hook `$GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['crawler/class.tx_crawler_lib.php']['expandParameters']` receives `AOE\Crawler\Service\ParameterExpander` as `pObj` instead of `AOE\Crawler\Service\ConfigurationService`
 * `AOE\Crawler\Service\PageConfigurationResolver` finds the crawler configurations of pages instead of `CrawlerController`
+* `PageConfigurationResolver` requires the `AOE\Crawler\Service\PageTSconfigModifier` in its constructor
+* `ParameterExpander` requires the `TYPO3\CMS\Core\EventDispatcher\EventDispatcher` in its constructor
 * `AOE\Crawler\Queue\QueueEntryWriter` writes the URLs of crawler configurations to the queue instead of `CrawlerController`
-* The hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['getPageTSconfigForId']` receives `AOE\Crawler\Service\PageConfigurationResolver` as parent object instead of `AOE\Crawler\Controller\CrawlerController`
+* The hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['getPageTSconfigForId']` receives `AOE\Crawler\Service\PageTSconfigModifier` as parent object instead of `AOE\Crawler\Controller\CrawlerController`
 * The hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls']` receives `AOE\Crawler\Service\PageConfigurationResolver` as parent object instead of `AOE\Crawler\Controller\CrawlerController`
 * Callbacks in the queue implement `AOE\Crawler\Queue\Interface\QueueCallbackInterface` instead of a `crawler_execute()` method, and no longer receive the `CrawlerController`
 * Callbacks in the queue must be services registered by autoconfiguration, classes that are not services are no longer created with `GeneralUtility::makeInstance()`
@@ -147,6 +151,9 @@
 * Crawler configurations with a numeric name, fx. `123`, can be selected in "Start Crawling" and with `crawler:buildQueue --conf`, they were always dropped
 
 ### Deprecated
+* Hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['getPageTSconfigForId']`, use the PSR-14 event `AOE\Crawler\Event\ModifyPageTSconfigEvent`
+* Hook `$GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['crawler/class.tx_crawler_lib.php']['expandParameters']`, use the PSR-14 event `AOE\Crawler\Event\ModifyParameterValuesEvent`
+* Setting `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['excludeDoktype']`, skip the pages with a listener of the PSR-14 event `AOE\Crawler\Event\ModifySkipPageEvent`
 #### Classes
 #### Functions & Properties
 

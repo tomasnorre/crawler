@@ -153,3 +153,56 @@ usages and checks.
 
     ..  literalinclude:: _AfterQueueItemAddedEventListener_services.yaml
         :caption: packages/my_extension/Configuration/services.yaml
+
+..  _psr14-modify-page-tsconfig-event:
+
+ModifyPageTSconfigEvent
+=======================
+
+..  versionadded:: 14.0.0
+    Replaces the deprecated hook :ref:`hooks-getPageTSconfigForId`.
+
+With this event you can change the page TSconfig that the crawler reads its
+configurations from, fx. to add a configuration to
+`tx_crawler.crawlerCfg.paramSets` from your own code.
+
+`getPageUid()` returns the page the configurations are read for. For a mounted
+page, the page TSconfig is the one of the mount point page.
+`getPageTSconfig()` and `setPageTSconfig()` read and change the page TSconfig as
+an array.
+
+The listener below adds the configuration `languages` to the page with uid 42.
+It is registered by the :php:`#[AsEventListener]` attribute.
+
+..  literalinclude:: _ModifyPageTSconfigEventListener.php
+    :caption: packages/my_extension/Classes/EventListener/AddCrawlerConfigurationListener.php
+
+..  _psr14-modify-parameter-values-event:
+
+ModifyParameterValuesEvent
+==========================
+
+..  versionadded:: 14.0.0
+    Replaces the deprecated hook :ref:`hooks-expandParameters`.
+
+With this event you can expand your own placeholders in the parameters of a
+crawler configuration, or change the values the crawler found.
+
+A parameter value in square brackets is split by `|` into parts. Fx.
+`&tx_shop[product]=[1-3|_PRODUCTS]` has the parts `1-3` and `_PRODUCTS`. The
+event is dispatched once for each part:
+
+*   `getParameterName()` returns the name of the parameter, fx. `tx_shop[product]`
+*   `getPart()` returns the part, without spaces around it, fx. `_PRODUCTS`
+*   `getPageUid()` returns the page the URLs are built for
+*   `getValues()` returns what the crawler made of the part: the numbers of a
+    range, the uids of a `_TABLE:` part, or else the part itself
+*   `setValues()` replaces the values of the part
+
+The crawler builds one URL for each value.
+
+The listener below replaces the placeholder `_PRODUCTS` with the ids of the
+products. It is registered by the :php:`#[AsEventListener]` attribute.
+
+..  literalinclude:: _ModifyParameterValuesEventListener.php
+    :caption: packages/my_extension/Classes/EventListener/ExpandProductPlaceholderListener.php

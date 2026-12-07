@@ -19,10 +19,12 @@ namespace AOE\Crawler\Service;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Event\ModifyParameterValuesEvent;
 use Doctrine\DBAL\ArrayParameterType;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -34,7 +36,8 @@ class ParameterExpander
 {
     public function __construct(
         private readonly ConnectionPool $connectionPool,
-        private readonly PageRepository $pageRepository
+        private readonly PageRepository $pageRepository,
+        private readonly EventDispatcher $eventDispatcher,
     ) {
     }
 
@@ -50,6 +53,7 @@ class ParameterExpander
      *         - "_TABLE:[TCA table name];[_PID:[optional page id, default is current page]];[_ENABLELANG:1]" = Look up of table records from PID, filtering out deleted records. Example "_TABLE:tt_content; _PID:123"
      *        _ENABLELANG:1 picks only original records without their language overlays
      *         - Default: Literal value
+     * - Listeners of the ModifyParameterValuesEvent can change the values of each part
      *
      * @param array<array-key, mixed> $paramArray
      * @return array<array-key, mixed>
@@ -77,9 +81,14 @@ class ParameterExpander
 
         $paramArray[$parameter] = [];
         foreach (explode('|', substr($value, 1, -1)) as $part) {
-            $paramArray = $this->expandPart($paramArray, $parameter, $part, $pid);
-            // Hook for processing own expandParameters place holder
-            $paramArray = $this->runExpandParametersHook($paramArray, $parameter, $part, $pid);
+            $values = $this->expandPart($part, $pid);
+            $event = $this->eventDispatcher->dispatch(
+                new ModifyParameterValuesEvent((string) $parameter, trim($part), $pid, $values)
+            );
+            foreach ($event->getValues() as $partValue) {
+                $paramArray[$parameter][] = $partValue;
+            }
+            $paramArray = $this->runDeprecatedExpandParametersHooks($paramArray, $parameter, $part, $pid);
         }
 
         // Make unique set of values and sort array by key:
@@ -90,26 +99,24 @@ class ParameterExpander
     }
 
     /**
-     * @param array<array-key, mixed> $paramArray
-     * @return array<array-key, mixed>
+     * @return list<int|string>
      */
-    private function expandPart(array $paramArray, int|string $parameter, string $part, int $pid): array
+    private function expandPart(string $part, int $pid): array
     {
         // Integer range, fx. 1-34 or -40--30 (reads minus 40 to minus 30)
         if (preg_match('/^(-?[0-9]+)\s*-\s*(-?[0-9]+)$/', trim($part), $range)) {
-            return $this->addValuesInRange($range, $paramArray, $parameter);
+            return $this->getValuesInRange($range);
         }
 
         if (str_starts_with(trim($part), '_TABLE:')) {
             $tableOptions = $this->parseTableOptions($part);
             if (!isset($GLOBALS['TCA'][$tableOptions['_TABLE']])) {
-                return $paramArray;
+                return [];
             }
-            return $this->extractParamsFromCustomTable($tableOptions, $pid, $paramArray, $parameter);
+            return $this->getValuesFromTable($tableOptions, $pid);
         }
 
-        $paramArray[$parameter][] = $part;
-        return $paramArray;
+        return [$part];
     }
 
     private function isWrappedInSquareBrackets(string $string): bool
@@ -133,38 +140,49 @@ class ParameterExpander
     }
 
     /**
-     * Adds the values of the range, from low to high, limited to MAX_RANGE_VALUES values
+     * Returns the values of the range, from low to high, limited to MAX_RANGE_VALUES values
      *
      * @param array<int, string> $range The preg_match() result with the range limits at index 1 and 2
-     * @param array<array-key, mixed> $paramArray
-     * @return array<array-key, mixed>
+     * @return list<int|string>
      */
-    private function addValuesInRange(array $range, array $paramArray, int|string $parameter): array
+    private function getValuesInRange(array $range): array
     {
         $start = min($range[1], $range[2]);
         $end = max($range[1], $range[2]);
 
+        $values = [];
         $runAwayBrake = self::MAX_RANGE_VALUES;
         for ($value = $start; $value <= $end; $value++) {
-            $paramArray[$parameter][] = $value;
+            $values[] = $value;
             $runAwayBrake--;
             if ($runAwayBrake <= 0) {
                 break;
             }
         }
-        return $paramArray;
+        return $values;
     }
 
     /**
      * @param array<array-key, mixed> $paramArray
      * @return array<array-key, mixed>
      */
-    private function runExpandParametersHook(array $paramArray, int|string $parameter, string $path, int $pid): array
-    {
-        $hooks = $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['crawler/class.tx_crawler_lib.php']['expandParameters'] ?? null;
-        if (!is_array($hooks)) {
+    private function runDeprecatedExpandParametersHooks(
+        array $paramArray,
+        int|string $parameter,
+        string $path,
+        int $pid
+    ): array {
+        $hooks = $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['crawler/class.tx_crawler_lib.php']['expandParameters'] ?? [];
+        if (!is_array($hooks) || $hooks === []) {
             return $paramArray;
         }
+
+        trigger_error(
+            'The hook $GLOBALS[\'TYPO3_CONF_VARS\'][\'SC_OPTIONS\'][\'crawler/class.tx_crawler_lib.php\'][\'expandParameters\'] '
+            . 'is deprecated since crawler 14.0 and will be removed in crawler 15.0. '
+            . 'Use the PSR-14 event ' . ModifyParameterValuesEvent::class . ' instead.',
+            E_USER_DEPRECATED
+        );
 
         $_params = [
             'pObj' => $this,
@@ -180,20 +198,17 @@ class ParameterExpander
     }
 
     /**
+     * Returns the values of a field of the records of a table, the uids by default
+     *
      * @param array<string, string> $tableOptions
-     * @param array<array-key, mixed> $paramArray
-     * @return array<array-key, mixed>
+     * @return list<int|string>
      */
-    private function extractParamsFromCustomTable(
-        array $tableOptions,
-        int $pid,
-        array $paramArray,
-        int|string $parameter
-    ): array {
+    private function getValuesFromTable(array $tableOptions, int $pid): array
+    {
         $table = $tableOptions['_TABLE'];
         $fieldName = ($tableOptions['_FIELD'] ?? '') ?: 'uid';
         if ($fieldName !== 'uid' && !($GLOBALS['TCA'][$table]['columns'][$fieldName] ?? false)) {
-            return $paramArray;
+            return [];
         }
 
         $lookUpPid = isset($tableOptions['_PID']) ? (int) $tableOptions['_PID'] : $pid;
@@ -236,9 +251,7 @@ class ParameterExpander
         while ($row = $statement->fetchAssociative()) {
             $rows[$row[$fieldName]] = $row;
         }
-        $paramArray[$parameter] = array_merge($paramArray[$parameter], array_keys($rows));
-
-        return $paramArray;
+        return array_keys($rows);
     }
 
     /**

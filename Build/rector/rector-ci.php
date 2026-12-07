@@ -25,6 +25,7 @@ return RectorConfig::configure()
     ])
     ->withSkip([
         BASE_DIR . '/Tests/Functional/Fixtures/Extensions/typo3_console/ext_emconf.php',
+        BASE_DIR . '/Tests/Acceptance/Fixtures/crawler_acceptance/ext_emconf.php',
         BASE_DIR . '/Tests/UnitTestsBootstrap.php',
         BASE_DIR . '/Tests/FunctionalTestsBootstrap.php',
         ReadOnlyClassRector::class => null,

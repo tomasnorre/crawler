@@ -27,6 +27,7 @@ use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
+use AOE\Crawler\Service\PageTSconfigModifier;
 use AOE\Crawler\Service\PageUrlBuilder;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -61,6 +62,7 @@ trait QueueEntryWriterTestTrait
             $this->get(PageSkipReasonResolver::class),
             $this->get(ConfigurationService::class),
             new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class)),
+            new PageTSconfigModifier(GeneralUtility::makeInstance(EventDispatcher::class)),
         );
     }
 }

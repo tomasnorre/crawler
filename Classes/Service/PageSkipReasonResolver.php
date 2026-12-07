@@ -57,14 +57,9 @@ class PageSkipReasonResolver
             return sprintf('Because doktype "%d" is not allowed', $pageRow['doktype']);
         }
 
-        foreach ($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['excludeDoktype'] ?? [] as $key => $doktypeList) {
-            if (GeneralUtility::inList($doktypeList, $pageRow['doktype'])) {
-                return sprintf(
-                    'Doktype "%d" was excluded by excludeDoktype configuration key "%s"',
-                    $pageRow['doktype'],
-                    $key
-                );
-            }
+        $excludedDoktypeReason = $this->getDeprecatedExcludeDoktypeReason($pageRow);
+        if ($excludedDoktypeReason !== null) {
+            return $excludedDoktypeReason;
         }
 
         $exclusionReason = $this->getExclusionReason((int) ($pageRow['uid'] ?? 0));
@@ -119,6 +114,35 @@ class PageSkipReasonResolver
     {
         if ($page[PageRootlineProvider::FIELD_EXCLUDE] && $page[PageRootlineProvider::FIELD_EXCLUDE_SUBPAGES]) {
             return sprintf('Because parent page "%d" is excluded from crawling with its subpages', $page['uid']);
+        }
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $pageRow
+     */
+    private function getDeprecatedExcludeDoktypeReason(array $pageRow): ?string
+    {
+        $excludedDoktypes = $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['excludeDoktype'] ?? [];
+        if (!is_array($excludedDoktypes) || $excludedDoktypes === []) {
+            return null;
+        }
+
+        trigger_error(
+            'The setting $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'crawler\'][\'excludeDoktype\'] '
+            . 'is deprecated since crawler 14.0 and will be removed in crawler 15.0. '
+            . 'Skip the pages with a listener of the PSR-14 event ' . ModifySkipPageEvent::class . ' instead.',
+            E_USER_DEPRECATED
+        );
+
+        foreach ($excludedDoktypes as $key => $doktypeList) {
+            if (GeneralUtility::inList($doktypeList, $pageRow['doktype'])) {
+                return sprintf(
+                    'Doktype "%d" was excluded by excludeDoktype configuration key "%s"',
+                    $pageRow['doktype'],
+                    $key
+                );
+            }
         }
         return null;
     }
