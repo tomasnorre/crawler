@@ -32,6 +32,7 @@ use TYPO3\CMS\Core\Authentication\GroupResolver;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\TypoScript\Tokenizer\LosslessTokenizer;
 use TYPO3\CMS\Core\TypoScript\TypoScriptStringFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -841,9 +842,13 @@ class ConfigurationServiceTest extends UnitTestCase
      */
     private function createParameterExpander(): ParameterExpander
     {
-        return new ParameterExpander($this->createStub(ConnectionPool::class), $this->createStub(
-            PageRepository::class
-        ));
+        $eventDispatcher = $this->createStub(EventDispatcher::class);
+        $eventDispatcher->method('dispatch')->willReturnArgument(0);
+        return new ParameterExpander(
+            $this->createStub(ConnectionPool::class),
+            $this->createStub(PageRepository::class),
+            $eventDispatcher,
+        );
     }
 
     /**

@@ -96,6 +96,11 @@ git -C "${EXTENSION_DIR}" archive --format=tar --prefix=crawler/ HEAD | tar -x -
 [ ! -e "${PUBLIC_DIR}/typo3conf/ext/crawler/Tests" ] || fail "Tests/ is part of the package, check .gitattributes"
 [ -f "${PUBLIC_DIR}/typo3conf/ext/crawler/composer.json" ] || fail "composer.json is missing in the package"
 
+step "Add the extension with the event listeners of the acceptance tests"
+# Copied, not taken with git archive: /Tests is export-ignore, so git archive leaves it out
+cp -R "${EXTENSION_DIR}/Tests/Acceptance/Fixtures/crawler_acceptance" "${PUBLIC_DIR}/typo3conf/ext/"
+[ -f "${PUBLIC_DIR}/typo3conf/ext/crawler_acceptance/ext_emconf.php" ] || fail "crawler_acceptance is missing"
+
 step "Add the extensions of the devbox"
 for extension in "${DEVBOX_EXTENSIONS[@]}"; do
     read -r key url <<< "${extension}"
@@ -123,7 +128,7 @@ typo3 setup \
     --server-type=other
 
 step "Activate the extensions"
-for extension in "${DEVBOX_SYSTEM_EXTENSIONS[@]}" crawler news crawler_devbox_sitepackage; do
+for extension in "${DEVBOX_SYSTEM_EXTENSIONS[@]}" crawler crawler_acceptance news crawler_devbox_sitepackage; do
     typo3 extension:activate "${extension}"
 done
 typo3 extension:setup

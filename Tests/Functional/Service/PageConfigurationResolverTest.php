@@ -20,14 +20,17 @@ namespace AOE\Crawler\Tests\Functional\Service;
  */
 
 use AOE\Crawler\Domain\Repository\ConfigurationRepository;
+use AOE\Crawler\Event\ModifyPageTSconfigEvent;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
+use AOE\Crawler\Service\PageTSconfigModifier;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -51,11 +54,7 @@ class PageConfigurationResolverTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_crawler_configuration.csv');
 
-        $this->subject = new PageConfigurationResolver(
-            $this->get(PageSkipReasonResolver::class),
-            $this->get(ConfigurationService::class),
-            new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class)),
-        );
+        $this->subject = $this->createSubject($this->get(EventDispatcher::class));
     }
 
     #[Test]
@@ -80,16 +79,19 @@ class PageConfigurationResolverTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function getPageTSconfigForIdHookChangesPageTSconfig(): void
+    public function modifyPageTSconfigEventChangesPageTSconfig(): void
     {
         $GLOBALS['BE_USER'] = $this->createStub(BackendUserAuthentication::class);
         $GLOBALS['BE_USER']->method('isAdmin')->willReturn(true);
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['getPageTSconfigForId'][] =
-            static function (array &$params): void {
-                $params['pageTSConfig']['tx_crawler.']['crawlerCfg.']['paramSets.']['fromHook_' . $params['pageId'] . '.'] = [];
-            };
+        $subject = $this->createSubject($this->createEventDispatcher(
+            static function (ModifyPageTSconfigEvent $event): void {
+                $pageTSconfig = $event->getPageTSconfig();
+                $pageTSconfig['tx_crawler.']['crawlerCfg.']['paramSets.']['fromEvent_' . $event->getPageUid() . '.'] = [];
+                $event->setPageTSconfig($pageTSconfig);
+            }
+        ));
 
-        self::assertContains('fromHook_5', $this->subject->getConfigurationNamesForBranch(5, 0));
+        self::assertContains('fromEvent_5', $subject->getConfigurationNamesForBranch(5, 0));
     }
 
     #[Test]
@@ -126,14 +128,42 @@ class PageConfigurationResolverTest extends FunctionalTestCase
             ]
         );
         $markers = [];
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['getPageTSconfigForId'][] =
-            static function (array &$params) use (&$markers): void {
-                $markers[] = $params['pageTSConfig']['tx_crawler.']['mountPointMarker'] ?? null;
-            };
+        $subject = $this->createSubject($this->createEventDispatcher(
+            static function (ModifyPageTSconfigEvent $event) use (&$markers): void {
+                $markers[] = $event->getPageTSconfig()['tx_crawler.']['mountPointMarker'] ?? null;
+            }
+        ));
 
-        $this->subject->getConfigurationsForPage(5);
-        $this->subject->getConfigurationsForPage(5, '5-3');
+        $subject->getConfigurationsForPage(5);
+        $subject->getConfigurationsForPage(5, '5-3');
 
         self::assertSame([null, 'page 3'], $markers);
+    }
+
+    private function createSubject(EventDispatcher $eventDispatcher): PageConfigurationResolver
+    {
+        return new PageConfigurationResolver(
+            $this->get(PageSkipReasonResolver::class),
+            $this->get(ConfigurationService::class),
+            new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class)),
+            new PageTSconfigModifier($eventDispatcher),
+        );
+    }
+
+    /**
+     * @param \Closure(ModifyPageTSconfigEvent): void $listener
+     */
+    private function createEventDispatcher(\Closure $listener): EventDispatcher
+    {
+        $eventDispatcher = $this->createStub(EventDispatcher::class);
+        $eventDispatcher->method('dispatch')->willReturnCallback(
+            static function (object $event) use ($listener): object {
+                if ($event instanceof ModifyPageTSconfigEvent) {
+                    $listener($event);
+                }
+                return $event;
+            }
+        );
+        return $eventDispatcher;
     }
 }

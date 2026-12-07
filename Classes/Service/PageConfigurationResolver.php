@@ -41,6 +41,7 @@ class PageConfigurationResolver
         private readonly PageSkipReasonResolver $pageSkipReasonResolver,
         private readonly ConfigurationService $configurationService,
         private readonly ConfigurationRepository $configurationRepository,
+        private readonly PageTSconfigModifier $pageTSconfigModifier,
     ) {
     }
 
@@ -154,19 +155,7 @@ class PageConfigurationResolver
             $pageTSconfig = BackendUtility::getPagesTSconfig((int) $mountPointPageId);
         }
 
-        // Call a hook to alter configuration
-        $hooks = $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['getPageTSconfigForId'] ?? null;
-        if (is_array($hooks)) {
-            $params = [
-                'pageId' => $pageId,
-                'pageTSConfig' => $pageTSconfig,
-            ];
-            foreach ($hooks as $userFunc) {
-                GeneralUtility::callUserFunction($userFunc, $params, $this);
-            }
-            $pageTSconfig = $params['pageTSConfig'];
-        }
-        return $pageTSconfig;
+        return $this->pageTSconfigModifier->modify($pageId, $pageTSconfig);
     }
 
     /**

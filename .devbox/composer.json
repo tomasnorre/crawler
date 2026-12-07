@@ -24,12 +24,23 @@
                     "tomasnorre/crawler": "14.0.x-dev"
                 }
             }
+        },
+        {
+            "type": "path",
+            "url": "packages/crawler/Tests/Acceptance/Fixtures/crawler_acceptance",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "tomasnorre/crawler-acceptance": "1.0.0"
+                }
+            }
         }
     ],
     "require": {
         "georgringer/news": "dev-main#74a961762d4f6c94c0ebc8b8e073fc0375440f07",
         "tnm/crawler-devbox-sitepackage": "^0.0.5",
         "tomasnorre/crawler": "^14.0@dev",
+        "tomasnorre/crawler-acceptance": "1.0.0",
         "typo3/cms-belog": "^14.3",
         "typo3/cms-beuser": "^14.3",
         "typo3/cms-felogin": "^14.3",

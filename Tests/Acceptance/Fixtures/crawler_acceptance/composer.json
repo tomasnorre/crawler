@@ -1,0 +1,19 @@
+{
+    "name": "tomasnorre/crawler-acceptance",
+    "description": "Event listeners for the acceptance tests of the TYPO3 Crawler, not for production",
+    "license": "GPL-3.0-or-later",
+    "type": "typo3-cms-extension",
+    "require": {
+        "tomasnorre/crawler": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "AOE\\CrawlerAcceptance\\": "Classes/"
+        }
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "crawler_acceptance"
+        }
+    }
+}

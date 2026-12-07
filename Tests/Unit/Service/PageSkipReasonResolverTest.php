@@ -23,9 +23,11 @@ use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Event\ModifySkipPageEvent;
 use AOE\Crawler\Service\PageRootlineProvider;
 use AOE\Crawler\Service\PageSkipReasonResolver;
+use AOE\Crawler\Tests\Unit\DeprecationCollectorTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\WithoutErrorHandler;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -35,6 +37,8 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 #[CoversClass(PageSkipReasonResolver::class)]
 class PageSkipReasonResolverTest extends UnitTestCase
 {
+    use DeprecationCollectorTrait;
+
     /**
      * The page tree of the exclusion tests, as uid => [pid, tx_crawler_exclude, tx_crawler_exclude_subpages]
      *
@@ -84,16 +88,17 @@ class PageSkipReasonResolverTest extends UnitTestCase
         );
     }
 
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['excludeDoktype']);
+        parent::tearDown();
+    }
+
     #[DataProvider('skipReasonDataProvider')]
     #[Test]
-    public function getSkipReason(
-        array $extensionSetting,
-        array $pageRow,
-        array $excludeDoktype,
-        ?string $expected
-    ): void {
+    public function getSkipReason(array $extensionSetting, array $pageRow, ?string $expected): void
+    {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = $extensionSetting;
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['excludeDoktype'] = $excludeDoktype;
 
         self::assertSame($expected, $this->subject->getSkipReason($pageRow));
     }
@@ -106,7 +111,6 @@ class PageSkipReasonResolverTest extends UnitTestCase
                 'doktype' => 1,
                 'hidden' => 0,
             ],
-            'excludeDoktype' => [],
             'expected' => null,
         ];
 
@@ -116,7 +120,6 @@ class PageSkipReasonResolverTest extends UnitTestCase
                 'doktype' => 1,
                 'hidden' => 1,
             ],
-            'excludeDoktype' => [],
             'expected' => 'Because page is hidden',
         ];
 
@@ -128,7 +131,6 @@ class PageSkipReasonResolverTest extends UnitTestCase
                 'doktype' => 1,
                 'hidden' => 1,
             ],
-            'excludeDoktype' => [],
             'expected' => null,
         ];
 
@@ -140,7 +142,6 @@ class PageSkipReasonResolverTest extends UnitTestCase
                 'doktype' => 1,
                 'hidden' => 1,
             ],
-            'excludeDoktype' => [],
             'expected' => 'Because page is hidden',
         ];
 
@@ -149,7 +150,6 @@ class PageSkipReasonResolverTest extends UnitTestCase
             'pageRow' => [
                 'doktype' => 1,
             ],
-            'excludeDoktype' => [],
             'expected' => null,
         ];
 
@@ -159,7 +159,6 @@ class PageSkipReasonResolverTest extends UnitTestCase
                 'doktype' => 3,
                 'hidden' => 0,
             ],
-            'excludeDoktype' => [],
             'expected' => 'Because doktype "3" is not allowed',
         ];
 
@@ -169,20 +168,7 @@ class PageSkipReasonResolverTest extends UnitTestCase
                 'doktype' => 4,
                 'hidden' => 0,
             ],
-            'excludeDoktype' => [],
             'expected' => 'Because doktype "4" is not allowed',
-        ];
-
-        yield 'Page of doktype 155 - Custom' => [
-            'extensionSetting' => [],
-            'pageRow' => [
-                'doktype' => 155,
-                'hidden' => 0,
-            ],
-            'excludeDoktype' => [
-                'custom' => 155,
-            ],
-            'expected' => 'Doktype "155" was excluded by excludeDoktype configuration key "custom"',
         ];
 
         yield 'Page of doktype 199 - Spacer' => [
@@ -191,7 +177,6 @@ class PageSkipReasonResolverTest extends UnitTestCase
                 'doktype' => 199,
                 'hidden' => 0,
             ],
-            'excludeDoktype' => [],
             'expected' => 'Because doktype "199" is not allowed',
         ];
 
@@ -201,8 +186,73 @@ class PageSkipReasonResolverTest extends UnitTestCase
                 'doktype' => 254,
                 'hidden' => 0,
             ],
-            'excludeDoktype' => [],
             'expected' => 'Because doktype "254" is not allowed',
+        ];
+    }
+
+    #[DataProvider('deprecatedExcludeDoktypeDataProvider')]
+    #[Test]
+    #[WithoutErrorHandler]
+    public function getSkipReasonWithDeprecatedExcludeDoktype(array $excludeDoktype, ?string $expected): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['excludeDoktype'] = $excludeDoktype;
+
+        $result = '';
+        $deprecations = $this->collectDeprecations(function () use (&$result): void {
+            $result = $this->subject->getSkipReason([
+                'doktype' => 155,
+                'hidden' => 0,
+            ]);
+        });
+
+        self::assertSame([
+            'The setting $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'crawler\'][\'excludeDoktype\'] '
+            . 'is deprecated since crawler 14.0 and will be removed in crawler 15.0. '
+            . 'Skip the pages with a listener of the PSR-14 event AOE\Crawler\Event\ModifySkipPageEvent instead.',
+        ], $deprecations);
+        self::assertSame($expected, $result);
+    }
+
+    #[Test]
+    #[WithoutErrorHandler]
+    public function getSkipReasonTriggersNoDeprecationForAnEmptyExcludeDoktypeList(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['excludeDoktype'] = [];
+
+        $result = '';
+        $deprecations = $this->collectDeprecations(function () use (&$result): void {
+            $result = $this->subject->getSkipReason([
+                'doktype' => 1,
+                'hidden' => 0,
+            ]);
+        });
+
+        self::assertSame([], $deprecations);
+        self::assertNull($result);
+    }
+
+    public static function deprecatedExcludeDoktypeDataProvider(): iterable
+    {
+        yield 'Doktype is excluded' => [
+            'excludeDoktype' => [
+                'custom' => '155',
+            ],
+            'expected' => 'Doktype "155" was excluded by excludeDoktype configuration key "custom"',
+        ];
+        yield 'Doktype is in a list of excluded doktypes' => [
+            'excludeDoktype' => [
+                'other' => '150',
+                'custom' => '154,155',
+            ],
+            'expected' => 'Doktype "155" was excluded by excludeDoktype configuration key "custom"',
+        ];
+        yield 'Doktype is not excluded' => [
+            'excludeDoktype' => [
+                'other' => '150',
+            ],
+            'expected' => null,
         ];
     }
 

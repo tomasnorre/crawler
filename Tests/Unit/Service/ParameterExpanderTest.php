@@ -19,12 +19,15 @@ namespace AOE\Crawler\Tests\Unit\Service;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Event\ModifyParameterValuesEvent;
 use AOE\Crawler\Service\ParameterExpander;
+use AOE\Crawler\Tests\Unit\DeprecationCollectorTrait;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Result;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\WithoutErrorHandler;
 use PHPUnit\Framework\MockObject\MockObject;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
@@ -32,12 +35,16 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\QueryRestrictionContainerInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(ParameterExpander::class)]
+#[CoversClass(ModifyParameterValuesEvent::class)]
 class ParameterExpanderTest extends UnitTestCase
 {
+    use DeprecationCollectorTrait;
+
     private ParameterExpander $subject;
 
     protected function setUp(): void
@@ -308,7 +315,77 @@ class ParameterExpanderTest extends UnitTestCase
     }
 
     #[Test]
-    public function expandCallsExpandParametersHookForEachPart(): void
+    public function expandDispatchesModifyParameterValuesEventForEachPart(): void
+    {
+        $events = [];
+        $eventDispatcher = $this->createMock(EventDispatcher::class);
+        $eventDispatcher->expects(self::exactly(3))->method('dispatch')->willReturnCallback(
+            static function (ModifyParameterValuesEvent $event) use (&$events): ModifyParameterValuesEvent {
+                $events[] = [$event->getParameterName(), $event->getPart(), $event->getPageUid(), $event->getValues()];
+                return $event;
+            }
+        );
+
+        $this->createSubject(eventDispatcher: $eventDispatcher)->expand([
+            'L' => '1',
+            'tx' => '[ _CUSTOM |1-2]',
+            '7' => '[x]',
+        ], 5);
+
+        self::assertSame([
+            ['tx', '_CUSTOM', 5, [' _CUSTOM ']],
+            ['tx', '1-2', 5, ['1', 2]],
+            ['7', 'x', 5, ['x']],
+        ], $events);
+    }
+
+    #[Test]
+    public function expandUsesTheValuesOfModifyParameterValuesEvent(): void
+    {
+        $eventDispatcher = $this->createStub(EventDispatcher::class);
+        $eventDispatcher->method('dispatch')->willReturnCallback(
+            static function (ModifyParameterValuesEvent $event): ModifyParameterValuesEvent {
+                if ($event->getPart() === '_CUSTOM') {
+                    $event->setValues(['custom', 'custom', 7]);
+                }
+                return $event;
+            }
+        );
+
+        self::assertSame([
+            'tx' => [
+                0 => 'custom',
+                2 => 7,
+                3 => '1',
+                4 => 2,
+            ],
+        ], $this->createSubject(eventDispatcher: $eventDispatcher)->expand([
+            'tx' => '[_CUSTOM|1-2]',
+        ], 5));
+    }
+
+    #[Test]
+    #[WithoutErrorHandler]
+    public function expandTriggersNoDeprecationForAnEmptyExpandParametersHookList(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['crawler/class.tx_crawler_lib.php']['expandParameters'] = [];
+
+        $result = [];
+        $deprecations = $this->collectDeprecations(function () use (&$result): void {
+            $result = $this->subject->expand([
+                'tx' => '[a]',
+            ], 5);
+        });
+
+        self::assertSame([], $deprecations);
+        self::assertSame([
+            'tx' => ['a'],
+        ], $result);
+    }
+
+    #[Test]
+    #[WithoutErrorHandler]
+    public function expandCallsDeprecatedExpandParametersHookForEachPart(): void
     {
         $calls = [];
         $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['crawler/class.tx_crawler_lib.php']['expandParameters'][] =
@@ -320,10 +397,18 @@ class ParameterExpanderTest extends UnitTestCase
                 }
             };
 
-        $result = $this->subject->expand([
-            'L' => '1',
-            'tx' => '[_CUSTOM|1-2]',
-        ], 5);
+        $result = [];
+        $deprecations = $this->collectDeprecations(function () use (&$result): void {
+            $result = $this->subject->expand([
+                'L' => '1',
+                'tx' => '[_CUSTOM|1-2]',
+            ], 5);
+        });
+
+        $deprecation = 'The hook $GLOBALS[\'TYPO3_CONF_VARS\'][\'SC_OPTIONS\'][\'crawler/class.tx_crawler_lib.php\'][\'expandParameters\'] '
+            . 'is deprecated since crawler 14.0 and will be removed in crawler 15.0. '
+            . 'Use the PSR-14 event AOE\Crawler\Event\ModifyParameterValuesEvent instead.';
+        self::assertSame([$deprecation, $deprecation], $deprecations, 'One deprecation for each part');
 
         self::assertSame([['tx', '_CUSTOM', 5], ['tx', '1-2', 5]], $calls);
         self::assertSame([
@@ -398,11 +483,17 @@ class ParameterExpanderTest extends UnitTestCase
 
     private function createSubject(
         ?ConnectionPool $connectionPool = null,
-        ?PageRepository $pageRepository = null
+        ?PageRepository $pageRepository = null,
+        ?EventDispatcher $eventDispatcher = null,
     ): ParameterExpander {
+        if (!$eventDispatcher instanceof EventDispatcher) {
+            $eventDispatcher = $this->createStub(EventDispatcher::class);
+            $eventDispatcher->method('dispatch')->willReturnArgument(0);
+        }
         return new ParameterExpander(
             $connectionPool ?? $this->createStub(ConnectionPool::class),
-            $pageRepository ?? $this->createStub(PageRepository::class)
+            $pageRepository ?? $this->createStub(PageRepository::class),
+            $eventDispatcher,
         );
     }
 }
