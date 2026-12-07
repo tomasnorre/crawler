@@ -145,6 +145,7 @@
 * `DataHandlerHook->getQueueRepository()`
 * `DataHandlerHook->getQueueService()`
 * `DataHandlerHook->getPageRepository()`
+* `ConfigurationService->expandExcludeString()`, use `ExcludeStringExpander->expand()`
 * Table `tx_crawler_process` and columns `process_id`, `process_id_completed`, `process_scheduled` of `tx_crawler_queue`
 * Extension settings `sleepTime`, `sleepAfterFinish`, `countInARun`, `processLimit`, `processMaxRunTime`, `purgeQueueDays`, `processDebug`, `processVerbose`
 * Hooks `cli_hooks` and `refresh_hooks`

@@ -742,12 +742,6 @@ class ConfigurationServiceTest extends UnitTestCase
         self::assertSame([], $result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function expandExcludeStringReturnsPageIdsWithoutSubpages(): void
-    {
-        self::assertSame([3, 5], $this->getConfigurationService()->expandExcludeString('3, 5,3'));
-    }
-
     private function getConfigurationRepository(int $pageId, array $records): ConfigurationRepository
     {
         $configurationRepository = $this->createMock(ConfigurationRepository::class);

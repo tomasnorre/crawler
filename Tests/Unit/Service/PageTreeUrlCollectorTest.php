@@ -25,7 +25,7 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\QueueEntryWriter;
-use AOE\Crawler\Service\ConfigurationService;
+use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Service\PageUrlBuilder;
@@ -37,7 +37,6 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Utility\DebugUtility;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(PageTreeUrlCollector::class)]
@@ -216,7 +215,7 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
         $pageTreeUrlCollector = new PageTreeUrlCollector(
             $this->createStub(PageRepository::class),
             $this->createStub(IconFactory::class),
-            $this->createStub(ConfigurationService::class),
+            new ExcludeStringExpander(),
             $pageConfigurationResolver,
             $this->createQueueEntryWriter(),
         );
@@ -234,18 +233,10 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
         $pageConfigurationResolver->method('getSkipReason')->willReturn($skipReason);
         $pageConfigurationResolver->method('getConfigurationsForPage')->willReturn($configurations);
 
-        $configurationService = $this->createStub(ConfigurationService::class);
-        $configurationService->method('expandExcludeString')->willReturnCallback(
-            static fn (string $exclude): array => array_map(
-                intval(...),
-                GeneralUtility::intExplode(',', $exclude, true)
-            )
-        );
-
         return new PageTreeUrlCollector(
             $this->createStub(PageRepository::class),
             $this->createStub(IconFactory::class),
-            $configurationService,
+            new ExcludeStringExpander(),
             $pageConfigurationResolver,
             $this->createQueueEntryWriter(),
         );
