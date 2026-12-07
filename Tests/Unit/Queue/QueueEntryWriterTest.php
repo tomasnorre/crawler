@@ -27,7 +27,7 @@ use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Queue\QueueEntryWriter;
-use AOE\Crawler\Service\UrlService;
+use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -229,9 +229,9 @@ class QueueEntryWriterTest extends UnitTestCase
     #[Test]
     public function compileUrlListBuildsUrlsWithBaseUrlAndForceSsl(): void
     {
-        $urlService = $this->createMock(UrlService::class);
-        $urlService->expects(self::exactly(2))
-            ->method('getUrlFromPageAndQueryParameters')
+        $pageUrlBuilder = $this->createMock(PageUrlBuilder::class);
+        $pageUrlBuilder->expects(self::exactly(2))
+            ->method('buildUrl')
             ->willReturnCallback(static function (
                 int $pageId,
                 string $query,
@@ -242,7 +242,7 @@ class QueueEntryWriterTest extends UnitTestCase
                 self::assertSame('L=0', $query);
                 return new Uri(($baseUrl ?? 'https://example.com/') . '?force_ssl=' . $forceSsl);
             });
-        $subject = $this->createSubjectForCompileUrlList($urlService);
+        $subject = $this->createSubjectForCompileUrlList($pageUrlBuilder);
         $run = new CrawlRun(1_000_000, 30, collectDownloadUrls: true);
 
         $subject->compileUrlList($this->getConfiguration(['L=0']), [
@@ -563,7 +563,7 @@ class QueueEntryWriterTest extends UnitTestCase
     }
 
     private function createSubjectForCompileUrlList(
-        ?UrlService $urlService = null,
+        ?PageUrlBuilder $pageUrlBuilder = null,
         ?QueueRepository $queueRepository = null,
         ?EventDispatcherInterface $eventDispatcher = null,
         ?CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher = null,
@@ -572,9 +572,9 @@ class QueueEntryWriterTest extends UnitTestCase
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['ddmmyy'] = 'Y-m-d';
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['hhmm'] = 'H:i';
 
-        if (!$urlService instanceof \AOE\Crawler\Service\UrlService) {
-            $urlService = $this->createStub(UrlService::class);
-            $urlService->method('getUrlFromPageAndQueryParameters')->willReturnCallback(
+        if (!$pageUrlBuilder instanceof PageUrlBuilder) {
+            $pageUrlBuilder = $this->createStub(PageUrlBuilder::class);
+            $pageUrlBuilder->method('buildUrl')->willReturnCallback(
                 static fn (int $pageId, string $query): ?UriInterface => $query === 'none'
                     ? null
                     : new Uri('https://example.com/?' . $query)
@@ -589,7 +589,7 @@ class QueueEntryWriterTest extends UnitTestCase
         return new QueueEntryWriter(
             $queueRepository ?? $this->createStub(QueueRepository::class),
             $eventDispatcher ?? $this->createStub(EventDispatcherInterface::class),
-            $urlService,
+            $pageUrlBuilder,
             $crawlUrlMessageDispatcher ?? $this->createStub(CrawlUrlMessageDispatcher::class),
             $extensionConfigurationProvider,
             new FrozenClock(1_000_000),

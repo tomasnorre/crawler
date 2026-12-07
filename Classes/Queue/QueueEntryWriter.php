@@ -25,7 +25,7 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Event\AfterUrlAddedToQueueEvent;
 use AOE\Crawler\Queue\Interface\QueueCallbackInterface;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
-use AOE\Crawler\Service\UrlService;
+use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueParameters;
 use Psr\Clock\ClockInterface;
@@ -52,7 +52,7 @@ final class QueueEntryWriter
     public function __construct(
         private readonly QueueRepository $queueRepository,
         private readonly EventDispatcherInterface $eventDispatcher,
-        private readonly UrlService $urlService,
+        private readonly PageUrlBuilder $pageUrlBuilder,
         private readonly CrawlUrlMessageDispatcher $crawlUrlMessageDispatcher,
         ExtensionConfigurationProvider $extensionConfigurationProvider,
         private readonly ClockInterface $clock,
@@ -84,7 +84,7 @@ final class QueueEntryWriter
         $processingInstructionFilter = $configuration['subCfg']['procInstrFilter'] ?? '';
 
         foreach ($configuration['URLs'] as $urlQuery) {
-            $url = $this->urlService->getUrlFromPageAndQueryParameters(
+            $url = $this->pageUrlBuilder->buildUrl(
                 $pageId,
                 $urlQuery,
                 $configuration['subCfg']['baseUrl'] ?? null,

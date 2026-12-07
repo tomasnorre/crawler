@@ -28,7 +28,7 @@ use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageTreeUrlCollector;
-use AOE\Crawler\Service\UrlService;
+use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\QueueRow;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -259,8 +259,8 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['ddmmyy'] = 'Y-m-d';
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['hhmm'] = 'H:i';
 
-        $urlService = $this->createStub(UrlService::class);
-        $urlService->method('getUrlFromPageAndQueryParameters')->willReturnCallback(
+        $pageUrlBuilder = $this->createStub(PageUrlBuilder::class);
+        $pageUrlBuilder->method('buildUrl')->willReturnCallback(
             static fn (int $pageId, string $query): UriInterface => new Uri('https://example.com/?' . $query)
         );
 
@@ -270,7 +270,7 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
         return new QueueEntryWriter(
             $this->createStub(QueueRepository::class),
             $this->createStub(EventDispatcherInterface::class),
-            $urlService,
+            $pageUrlBuilder,
             $this->createStub(CrawlUrlMessageDispatcher::class),
             $extensionConfigurationProvider,
             new FrozenClock(0),

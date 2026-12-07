@@ -28,9 +28,13 @@ use TYPO3\CMS\Core\Routing\SiteMatcher;
 use TYPO3\CMS\Core\Site\Entity\Site;
 
 /**
+ * Builds the frontend URL of a page, which the crawler requests.
+ *
+ * Not final, so tests of its users can replace it, as it reads the pages from the database.
+ *
  * @internal since v9.2.5
  */
-class UrlService
+class PageUrlBuilder
 {
     public function __construct(
         private readonly ConnectionPool $connectionPool,
@@ -39,24 +43,24 @@ class UrlService
     }
 
     /**
-     * Build a URL from a Page and the Query String. If the page has a Site configuration, it can be built by using
-     * the Site instance.
+     * Builds the URL of the page with the query string, by the router of the site if the page has one. Returns null
+     * if the query string asks for a language the page doesn't exist in.
      *
      * @param int $httpsOrHttp see tx_crawler_configuration.force_ssl
      * @throws SiteNotFoundException
      * @throws InvalidRouteArgumentsException
      * @throws Exception
      */
-    public function getUrlFromPageAndQueryParameters(
-        int $pageId,
+    public function buildUrl(
+        int $pageUid,
         string $queryString,
         ?string $alternativeBaseUrl,
         int $httpsOrHttp
     ): ?UriInterface {
         $url = new Uri();
-        $site = $this->siteMatcher->matchByPageId($pageId);
+        $site = $this->siteMatcher->matchByPageId($pageUid);
         if ($site instanceof Site) {
-            $url = $this->getUrlFromSite($site, $pageId, $queryString, $alternativeBaseUrl);
+            $url = $this->getUrlFromSite($site, $pageUid, $queryString, $alternativeBaseUrl);
             if (!$url instanceof UriInterface) {
                 return null;
             }
@@ -71,7 +75,7 @@ class UrlService
      */
     private function getUrlFromSite(
         Site $site,
-        int $pageId,
+        int $pageUid,
         string $queryString,
         ?string $alternativeBaseUrl
     ): ?UriInterface {
@@ -80,7 +84,7 @@ class UrlService
         parse_str($queryString, $queryParts);
         unset($queryParts['id']);
 
-        if (!empty($queryParts['L']) && !$this->pageExistsInLanguage($site, $pageId, (int) $queryParts['L'])) {
+        if (!empty($queryParts['L']) && !$this->pageExistsInLanguage($site, $pageUid, (int) $queryParts['L'])) {
             return null;
         }
 
@@ -91,7 +95,7 @@ class UrlService
             // Throws an exception if the site has no such language
             $site->getLanguageById((int) $queryParts['_language']);
         }
-        $url = $site->getRouter()->generateUri($pageId, $queryParts);
+        $url = $site->getRouter()->generateUri($pageUid, $queryParts);
         if (!empty($alternativeBaseUrl)) {
             $url = $this->applyAlternativeBaseUrl($url, new Uri($alternativeBaseUrl));
         }
@@ -103,7 +107,7 @@ class UrlService
      *
      * @throws Exception
      */
-    private function pageExistsInLanguage(Site $site, int $pageId, int $languageId): bool
+    private function pageExistsInLanguage(Site $site, int $pageUid, int $languageId): bool
     {
         $requestedLanguage = $site->getLanguageById($languageId);
         $languages = array_merge([$languageId], $requestedLanguage->getFallbackLanguageIds());
@@ -112,8 +116,8 @@ class UrlService
         $query = $queryBuilder->select('*')
             ->from('pages')
             ->orWhere(
-                $queryBuilder->expr()->eq('uid', $pageId),
-                $queryBuilder->expr()->eq('l10n_parent', $pageId)
+                $queryBuilder->expr()->eq('uid', $pageUid),
+                $queryBuilder->expr()->eq('l10n_parent', $pageUid)
             )->andWhere($queryBuilder->expr()->in('sys_language_uid', $languages))->executeQuery();
         $rows = $query->fetchAssociative();
 
@@ -143,44 +147,5 @@ class UrlService
             return $url->withScheme('https');
         }
         return $url;
-    }
-
-    /**
-     * Compiling URLs from parameter array (output of expandParameters())
-     * The number of URLs will be the multiplication of the number of parameter values for each key
-     *
-     * @param array<array-key, array<array-key, mixed>> $paramArray Output of expandParameters(): Array with keys (GET var names) and for each an array of values
-     * @param list<string> $urls URLs accumulated in this array (for recursion)
-     * @return list<string>
-     */
-    public function compileUrls(array $paramArray, array $urls, int $maxUrlToCompile = 10): array
-    {
-        if ($paramArray === []) {
-            return $urls;
-        }
-        $varName = key($paramArray);
-        $valueSet = array_shift($paramArray);
-
-        // Traverse value set:
-        $newUrls = [];
-        foreach ($urls as $url) {
-            foreach ($valueSet as $val) {
-                if (count($newUrls) < $maxUrlToCompile) {
-                    $newUrls[] = $url . $this->buildQueryParameter((string) $varName, (string) $val);
-                }
-            }
-        }
-        return $this->compileUrls($paramArray, $newUrls, $maxUrlToCompile);
-    }
-
-    /**
-     * Returns the query parameter to append to a URL, or an empty string for an empty value
-     */
-    private function buildQueryParameter(string $name, string $value): string
-    {
-        if ($value === '') {
-            return '';
-        }
-        return '&' . rawurlencode($name) . '=' . rawurlencode($value);
     }
 }

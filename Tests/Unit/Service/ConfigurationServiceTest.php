@@ -24,7 +24,7 @@ use AOE\Crawler\Domain\Repository\ConfigurationRepository;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Service\ParameterExpander;
-use AOE\Crawler\Service\UrlService;
+use AOE\Crawler\Service\QueryStringCombiner;
 use Psr\Container\ContainerInterface;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Authentication\GroupResolver;
@@ -38,7 +38,6 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Service\ConfigurationService::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Service\ParameterExpander::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Service\UrlService::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Configuration\ExtensionConfigurationProvider::class)]
 class ConfigurationServiceTest extends UnitTestCase
 {
@@ -86,11 +85,11 @@ class ConfigurationServiceTest extends UnitTestCase
                 'fegroups' => '',
             ],
         ]);
-        $urlService = $this->createStub(UrlService::class);
-        $urlService->method('compileUrls')->willReturn([]);
+        $queryStringCombiner = $this->createStub(QueryStringCombiner::class);
+        $queryStringCombiner->method('combine')->willReturn([]);
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
         $subject = new ConfigurationService(
-            $urlService,
+            $queryStringCombiner,
             $configurationRepository,
             $groupResolver,
             $this->createParameterExpander(),
@@ -122,11 +121,11 @@ class ConfigurationServiceTest extends UnitTestCase
     ): void {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = [];
 
-        $urlService = $this->createStub(UrlService::class);
-        $urlService->method('compileUrls')->willReturn($compiledUrls);
+        $queryStringCombiner = $this->createStub(QueryStringCombiner::class);
+        $queryStringCombiner->method('combine')->willReturn($compiledUrls);
         $configurationService = GeneralUtility::makeInstance(
             ConfigurationService::class,
-            $urlService,
+            $queryStringCombiner,
             $this->createStub(ConfigurationRepository::class),
             $this->createStub(GroupResolver::class),
             $this->createParameterExpander(),
@@ -373,22 +372,22 @@ class ConfigurationServiceTest extends UnitTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('compileUrlsArgumentsDataProvider')]
+    #[\PHPUnit\Framework\Attributes\DataProvider('combineArgumentsDataProvider')]
     #[\PHPUnit\Framework\Attributes\Test]
-    public function getConfigurationsFromPageTSCompilesUrlsOfPage(
+    public function getConfigurationsFromPageTSCombinesQueryStringsOfPage(
         array $extensionSettings,
         string $mountPoint,
         string $expectedUrl,
         int $expectedMaxUrls
     ): void {
-        $urlService = $this->createMock(UrlService::class);
-        $urlService->expects(self::once())->method('compileUrls')
-            ->with([
+        $queryStringCombiner = $this->createMock(QueryStringCombiner::class);
+        $queryStringCombiner->expects(self::once())->method('combine')
+            ->with($expectedUrl, [
                 'L' => ['1'],
-            ], [$expectedUrl], $expectedMaxUrls)
+            ], $expectedMaxUrls)
             ->willReturn(['compiled']);
 
-        $result = $this->getConfigurationService($urlService, $extensionSettings)->getConfigurationsFromPageTS(
+        $result = $this->getConfigurationService($queryStringCombiner, $extensionSettings)->getConfigurationsFromPageTS(
             $this->getPageTsConfig([
                 'default' => '&L=1',
             ]),
@@ -399,7 +398,7 @@ class ConfigurationServiceTest extends UnitTestCase
         self::assertSame(['compiled'], $result['default']['URLs']);
     }
 
-    public static function compileUrlsArgumentsDataProvider(): iterable
+    public static function combineArgumentsDataProvider(): iterable
     {
         yield 'Default maximum of URLs' => [[], '', '?id=5', 10_000];
         yield 'Mount point' => [[], '3-4', '?id=5&MP=3-4', 10_000];
@@ -582,15 +581,15 @@ class ConfigurationServiceTest extends UnitTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function addConfigurationsFromDatabaseBuildsConfigurationFromRecord(): void
     {
-        $urlService = $this->createMock(UrlService::class);
-        $urlService->expects(self::once())->method('compileUrls')
-            ->with([
+        $queryStringCombiner = $this->createMock(QueryStringCombiner::class);
+        $queryStringCombiner->expects(self::once())->method('combine')
+            ->with('?id=5', [
                 'L' => ['1'],
                 'tx_news' => ['2', 3],
-            ], ['?id=5'], 10_000)
+            ], 10_000)
             ->willReturn(['?id=5&L=1']);
         $result = $this->getConfigurationService(
-            $urlService,
+            $queryStringCombiner,
             configurationRepository: $this->getConfigurationRepository(5, [
                 $this->getConfigurationRecord([
                     'processing_instruction_parameters_ts' => "foo = bar\nbaz.qux = 1",
@@ -777,19 +776,19 @@ class ConfigurationServiceTest extends UnitTestCase
     }
 
     private function getConfigurationService(
-        ?UrlService $urlService = null,
+        ?QueryStringCombiner $queryStringCombiner = null,
         array $extensionSettings = [],
         ?ConfigurationRepository $configurationRepository = null,
         ?GroupResolver $groupResolver = null,
     ): ConfigurationService {
         $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['crawler'] = $extensionSettings;
-        if (!$urlService instanceof \AOE\Crawler\Service\UrlService) {
-            $urlService = $this->createStub(UrlService::class);
-            $urlService->method('compileUrls')->willReturn([]);
+        if (!$queryStringCombiner instanceof QueryStringCombiner) {
+            $queryStringCombiner = $this->createStub(QueryStringCombiner::class);
+            $queryStringCombiner->method('combine')->willReturn([]);
         }
 
         return new ConfigurationService(
-            $urlService,
+            $queryStringCombiner,
             $configurationRepository ?? $this->createStub(ConfigurationRepository::class),
             $groupResolver ?? $this->createStub(GroupResolver::class),
             $this->createParameterExpander(),

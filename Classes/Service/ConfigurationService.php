@@ -38,7 +38,7 @@ class ConfigurationService
     private readonly ExtensionSettings $extensionSettings;
 
     public function __construct(
-        private readonly UrlService $urlService,
+        private readonly QueryStringCombiner $queryStringCombiner,
         private readonly ConfigurationRepository $configurationRepository,
         private readonly GroupResolver $groupResolver,
         private readonly ParameterExpander $parameterExpander,
@@ -193,9 +193,9 @@ class ConfigurationService
         $configuration['paramParsed'] = GeneralUtility::explodeUrl2Array($parameters);
         $configuration['paramExpanded'] = $this->parameterExpander->expand($configuration['paramParsed'], $pageId);
         $configuration['origin'] = $origin;
-        $configuration['URLs'] = $this->urlService->compileUrls(
+        $configuration['URLs'] = $this->queryStringCombiner->combine(
+            $baseUrl,
             $configuration['paramExpanded'],
-            [$baseUrl],
             $this->extensionSettings->maxCompileUrls
         );
         return $configuration;

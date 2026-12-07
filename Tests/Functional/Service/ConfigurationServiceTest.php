@@ -24,7 +24,7 @@ use AOE\Crawler\Domain\Repository\ConfigurationRepository;
 use AOE\Crawler\Service\ConfigurationService;
 use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Service\ParameterExpander;
-use AOE\Crawler\Service\UrlService;
+use AOE\Crawler\Service\QueryStringCombiner;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -45,7 +45,7 @@ class ConfigurationServiceTest extends FunctionalTestCase
     {
         parent::setUp();
         $this->subject = new ConfigurationService(
-            $this->createStub(UrlService::class),
+            new QueryStringCombiner(),
             $this->createStub(ConfigurationRepository::class),
             $this->createStub(GroupResolver::class),
             $this->get(ParameterExpander::class),
@@ -120,13 +120,13 @@ class ConfigurationServiceTest extends FunctionalTestCase
             'maxCompileUrls' => 100,
         ];
 
-        $urlService = $this->get(UrlService::class);
+        $queryStringCombiner = new QueryStringCombiner();
         $configurationRepository = new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class));
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_crawler_configuration.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
 
         $configurationService = new ConfigurationService(
-            $urlService,
+            $queryStringCombiner,
             $configurationRepository,
             GeneralUtility::makeInstance(GroupResolver::class),
             $this->get(ParameterExpander::class),
