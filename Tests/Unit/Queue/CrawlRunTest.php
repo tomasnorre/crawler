@@ -20,6 +20,7 @@ namespace AOE\Crawler\Tests\Unit\Queue;
  */
 
 use AOE\Crawler\Queue\CrawlRun;
+use AOE\Crawler\Queue\CrawlRunMode;
 use AOE\Crawler\Value\QueueEntry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -46,9 +47,7 @@ final class CrawlRunTest extends UnitTestCase
     {
         $subject = new CrawlRun(0, 30);
 
-        self::assertFalse($subject->submitUrls);
-        self::assertFalse($subject->collectDownloadUrls);
-        self::assertFalse($subject->collectQueueEntriesOnly);
+        self::assertSame(CrawlRunMode::ListUrls, $subject->mode);
         self::assertSame([], $subject->processingInstructions);
         self::assertSame([], $subject->configurationSelection);
     }
@@ -263,15 +262,13 @@ final class CrawlRunTest extends UnitTestCase
     }
 
     #[Test]
-    public function collectsUrlListAndQueueEntries(): void
+    public function collectsQueueEntries(): void
     {
         $subject = new CrawlRun(0, 30);
 
-        $subject->addUrlListEntry('[14-11-26 12:00] https://example.com/');
         $queueEntry = new QueueEntry(pageId: 1);
         $subject->addQueueEntry($queueEntry);
 
-        self::assertSame(['[14-11-26 12:00] https://example.com/'], $subject->getUrlList());
         self::assertSame([$queueEntry], $subject->getQueueEntries());
     }
 }

@@ -22,6 +22,7 @@ namespace AOE\Crawler\Tests\Functional\Queue;
 use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlRun;
+use AOE\Crawler\Queue\CrawlRunMode;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
@@ -85,7 +86,11 @@ class QueueEntryWriterTest extends FunctionalTestCase
             ->willReturnCallback(static fn (object $message): Envelope => new Envelope($message));
 
         $subject = $this->createQueueEntryWriter($messageBus, $mockedQueueRepository);
-        $run = new CrawlRun(0, 30, collectQueueEntriesOnly: $registerQueueEntriesInternallyOnly);
+        $run = new CrawlRun(
+            0,
+            30,
+            mode: $registerQueueEntriesInternallyOnly ? CrawlRunMode::CollectQueueEntries : CrawlRunMode::AddToQueue
+        );
 
         self::assertEquals(
             $expected,

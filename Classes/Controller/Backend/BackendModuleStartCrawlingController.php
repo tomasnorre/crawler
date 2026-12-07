@@ -94,8 +94,7 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
         $run = new CrawlRun(
             $this->getScheduledTime($startCrawlingRequest->scheduledTime),
             $this->reqMinute,
-            submitUrls: $startCrawlingRequest->isCrawlRequested,
-            collectDownloadUrls: $startCrawlingRequest->isDownloadRequested,
+            mode: $startCrawlingRequest->getCrawlRunMode(),
             configurationSelection: $startCrawlingRequest->configurationSelection,
         );
 

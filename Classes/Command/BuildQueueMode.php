@@ -19,6 +19,8 @@ namespace AOE\Crawler\Command;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Queue\CrawlRunMode;
+
 /**
  * The output modes of crawler:buildQueue, given with --mode
  *
@@ -59,16 +61,17 @@ enum BuildQueueMode: string
         return $this === self::Queue || $this === self::Exec;
     }
 
-    public function isCollectingDownloadUrls(): bool
-    {
-        return $this === self::Url;
-    }
-
     /**
-     * The entries are crawled right away, instead of being added to the queue first
+     * What the crawl run of the mode does with the URLs.
+     * In the exec mode, the queue entries are crawled right away instead of being stored in the queue first.
      */
-    public function isCrawlingRightAway(): bool
+    public function getCrawlRunMode(): CrawlRunMode
     {
-        return $this === self::Exec;
+        return match ($this) {
+            self::Url => CrawlRunMode::CollectDownloadUrls,
+            self::Queue => CrawlRunMode::AddToQueue,
+            self::Exec => CrawlRunMode::CollectQueueEntries,
+            self::List => CrawlRunMode::ListUrls,
+        };
     }
 }

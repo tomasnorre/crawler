@@ -20,6 +20,7 @@ namespace AOE\Crawler\Tests\Unit\Command;
  */
 
 use AOE\Crawler\Command\BuildQueueMode;
+use AOE\Crawler\Queue\CrawlRunMode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -51,19 +52,17 @@ final class BuildQueueModeTest extends UnitTestCase
     public function modeDecidesWhatHappensWithTheUrls(
         BuildQueueMode $mode,
         bool $isAddingToQueue,
-        bool $isCollectingDownloadUrls,
-        bool $isCrawlingRightAway
+        CrawlRunMode $crawlRunMode
     ): void {
         self::assertSame($isAddingToQueue, $mode->isAddingToQueue());
-        self::assertSame($isCollectingDownloadUrls, $mode->isCollectingDownloadUrls());
-        self::assertSame($isCrawlingRightAway, $mode->isCrawlingRightAway());
+        self::assertSame($crawlRunMode, $mode->getCrawlRunMode());
     }
 
     public static function modeDataProvider(): iterable
     {
-        yield 'url' => [BuildQueueMode::Url, false, true, false];
-        yield 'queue' => [BuildQueueMode::Queue, true, false, false];
-        yield 'exec' => [BuildQueueMode::Exec, true, false, true];
-        yield 'list' => [BuildQueueMode::List, false, false, false];
+        yield 'url' => [BuildQueueMode::Url, false, CrawlRunMode::CollectDownloadUrls];
+        yield 'queue' => [BuildQueueMode::Queue, true, CrawlRunMode::AddToQueue];
+        yield 'exec' => [BuildQueueMode::Exec, true, CrawlRunMode::CollectQueueEntries];
+        yield 'list' => [BuildQueueMode::List, false, CrawlRunMode::ListUrls];
     }
 }

@@ -225,9 +225,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
     private function outputModeList(OutputInterface $output, array $queueRows, CrawlRun $run): void
     {
         $output->writeln(
-            '<info>' . count(
-                $run->getUrlList()
-            ) . ' entries found for processing. (Use "mode" to decide action):</info>' . PHP_EOL
+            '<info>' . $run->countHandledUrls() . ' entries found for processing. (Use "mode" to decide action):</info>' . PHP_EOL
         );
         $this->outputUrls($queueRows, $output);
     }
@@ -237,7 +235,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
      */
     private function outputModeQueue(OutputInterface $output, array $queueRows, CrawlRun $run): void
     {
-        $output->writeln('<info>Putting ' . count($run->getUrlList()) . ' entries in queue:</info>' . PHP_EOL);
+        $output->writeln('<info>Putting ' . $run->countHandledUrls() . ' entries in queue:</info>' . PHP_EOL);
         $this->outputUrls($queueRows, $output);
     }
 
@@ -246,7 +244,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
      */
     private function outputModeExec(OutputInterface $output, array $queueRows, CrawlRun $run): void
     {
-        $output->writeln('<info>Executing ' . count($run->getUrlList()) . ' requests right away:</info>');
+        $output->writeln('<info>Executing ' . $run->countHandledUrls() . ' requests right away:</info>');
         $this->outputUrls($queueRows, $output);
         $output->writeln('<info>Processing</info>' . PHP_EOL);
 
@@ -261,10 +259,7 @@ re-indexing or static publishing from command line.' . chr(10) . chr(10) .
         return new CrawlRun(
             $this->clock->now()->getTimestamp(),
             MathUtility::forceIntegerInRange($input->getIntOption('number') ?: 30, 1, 1000),
-            submitUrls: $mode->isAddingToQueue(),
-            collectDownloadUrls: $mode->isCollectingDownloadUrls(),
-            // The entries are crawled right away, instead of being stored in the queue first
-            collectQueueEntriesOnly: $mode->isCrawlingRightAway(),
+            mode: $mode->getCrawlRunMode(),
             configurationSelection: $configurationKeys,
         );
     }
