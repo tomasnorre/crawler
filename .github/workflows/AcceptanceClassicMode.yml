@@ -64,6 +64,10 @@ jobs:
           extensions: intl, mysqli, pdo_mysql, gd, zip, mbstring, xml
           coverage: none
 
+      # The crawler does not read sitemaps on IP addresses or localhost
+      - name: Add the host name of the installation
+        run: echo "127.0.0.1 crawler-classic.test" | sudo tee -a /etc/hosts
+
       - name: Install TYPO3 in classic mode with the devbox
         run: Build/Scripts/classicModeSetup.sh "${{ matrix.typo3 }}" "${{ runner.temp }}/typo3-classic"
 
@@ -79,7 +83,7 @@ jobs:
 
       - name: Run Playwright tests
         env:
-          ACCEPTANCE_BASE_URL: http://127.0.0.1:8080/
+          ACCEPTANCE_BASE_URL: http://crawler-classic.test:8080/
           ACCEPTANCE_TYPO3_COMMAND: php ${{ runner.temp }}/typo3-classic/public/typo3/sysext/core/bin/typo3
           ACCEPTANCE_SQL_COMMAND: php ${{ github.workspace }}/Build/Scripts/classicModeSql.php ${{ runner.temp }}/typo3-classic/public
         run: cd Tests/Acceptance && npx playwright test --grep @v14

@@ -19,6 +19,7 @@ namespace AOE\Crawler\Tests\Unit\Sitemap;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Sitemap\InstanceHostChecker;
 use AOE\Crawler\Sitemap\SitemapEntry;
 use AOE\Crawler\Sitemap\SitemapFetcher;
 use AOE\Crawler\Sitemap\SitemapParser;
@@ -35,9 +36,12 @@ use TYPO3\CMS\Core\Http\Stream;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[CoversClass(SitemapReader::class)]
+#[CoversClass(InstanceHostChecker::class)]
 #[CoversClass(SitemapReadResult::class)]
 final class SitemapReaderTest extends UnitTestCase
 {
+    use CreatesInstanceHostChecker;
+
     #[Test]
     public function readReturnsUrlsOfSitemap(): void
     {
@@ -52,8 +56,7 @@ final class SitemapReaderTest extends UnitTestCase
             ])
             ->willReturn(self::xmlResponse($this->urlset(['/', '/about'], '0.7')));
 
-        $result = (new SitemapReader(new SitemapFetcher($requestFactory), new SitemapParser()))
-            ->read('https://example.com/sitemap.xml');
+        $result = $this->createReaderWithRequestFactory($requestFactory)->read('https://example.com/sitemap.xml');
 
         self::assertEquals([
             new SitemapEntry('https://example.com/', 0.7),
@@ -249,7 +252,7 @@ final class SitemapReaderTest extends UnitTestCase
         $requestFactory = $this->createMock(RequestFactory::class);
         $requestFactory->expects(self::never())->method('request');
 
-        $result = (new SitemapReader(new SitemapFetcher($requestFactory), new SitemapParser()))->read($sitemapUrl);
+        $result = $this->createReaderWithRequestFactory($requestFactory)->read($sitemapUrl);
 
         self::assertSame([], $result->getEntries());
         self::assertSame([$error], $result->getErrors());
@@ -265,6 +268,18 @@ final class SitemapReaderTest extends UnitTestCase
         yield 'Control character' => [
             "https://example.com/\nsitemap.xml",
             'https://example.com/\\nsitemap.xml: Not read, it is no valid HTTP(S) URL',
+        ];
+        yield 'Host of no site' => [
+            'https://other.example.org/sitemap.xml',
+            'https://other.example.org/sitemap.xml: Not read, only hosts of the sites of this TYPO3 instance are allowed, no IP addresses or localhost',
+        ];
+        yield 'IP address' => [
+            'http://127.0.0.1:8080/sitemap.xml',
+            'http://127.0.0.1:8080/sitemap.xml: Not read, only hosts of the sites of this TYPO3 instance are allowed, no IP addresses or localhost',
+        ];
+        yield 'localhost' => [
+            'http://localhost/sitemap.xml',
+            'http://localhost/sitemap.xml: Not read, only hosts of the sites of this TYPO3 instance are allowed, no IP addresses or localhost',
         ];
     }
 
@@ -298,7 +313,19 @@ final class SitemapReaderTest extends UnitTestCase
                 return is_string($response) ? self::xmlResponse($response) : $response;
             }
         );
-        return new SitemapReader(new SitemapFetcher($requestFactory), new SitemapParser());
+        return $this->createReaderWithRequestFactory($requestFactory);
+    }
+
+    /**
+     * A reader for sitemaps on example.com
+     */
+    private function createReaderWithRequestFactory(RequestFactory $requestFactory): SitemapReader
+    {
+        return new SitemapReader(
+            new SitemapFetcher($requestFactory),
+            new SitemapParser(),
+            $this->createInstanceHostChecker()
+        );
     }
 
     private static function xmlResponse(string $xml): ResponseInterface

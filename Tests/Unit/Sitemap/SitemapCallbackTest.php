@@ -54,6 +54,8 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 #[CoversClass(SitemapCallback::class)]
 final class SitemapCallbackTest extends UnitTestCase
 {
+    use CreatesInstanceHostChecker;
+
     private const SITEMAP = <<<'XML'
         <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
             <url><loc>/</loc><priority>0.9</priority></url>
@@ -180,7 +182,11 @@ final class SitemapCallbackTest extends UnitTestCase
         );
 
         return new SitemapCallback(
-            new SitemapReader(new SitemapFetcher($requestFactory), new SitemapParser()),
+            new SitemapReader(
+                new SitemapFetcher($requestFactory),
+                new SitemapParser(),
+                $this->createInstanceHostChecker()
+            ),
             new SitemapPageResolver($this->createSiteMatcher()),
             $queueEntryWriter,
             $clock,

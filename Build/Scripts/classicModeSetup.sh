@@ -17,6 +17,8 @@
 # DB_PASSWORD, default 127.0.0.1, 3306 and "db" for the rest.
 #
 # Needs PHP with mysqli and pdo_mysql, curl, tar and git. TYPO3 is served by the PHP built-in web server on port 8080.
+# It is crawled by the host name crawler-classic.test, as the crawler does not read sitemaps on IP addresses or
+# localhost. Add it to /etc/hosts first: echo "127.0.0.1 crawler-classic.test" | sudo tee -a /etc/hosts
 # Run the acceptance tests against it with Build/Scripts/classicModeSql.php, see Tests/Acceptance/Tests/helpers.js.
 #
 
@@ -25,7 +27,8 @@ set -euo pipefail
 TYPO3_VERSION="${1:-14}"
 WORK_DIR="${2:-$(mktemp -d)}"
 EXTENSION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-HOST="127.0.0.1:8080"
+SERVER_ADDRESS="127.0.0.1:8080"
+HOST="crawler-classic.test:8080"
 BASE_URL="http://${HOST}/"
 
 # Extensions of the devbox which are not part of TYPO3, the versions installed by .devbox/composer.json
@@ -46,6 +49,8 @@ fail() {
     echo "::error::$*"
     exit 1
 }
+
+getent hosts "${HOST%:*}" > /dev/null || fail "${HOST%:*} does not resolve, add it to /etc/hosts"
 
 mkdir -p "${WORK_DIR}"
 cd "${WORK_DIR}"
@@ -162,7 +167,8 @@ grep -q '^crawler:flushQueue ' <<< "${COMMANDS}" || fail "crawler:flushQueue is 
 step "Start the web server on ${BASE_URL}"
 # The PHP built-in web server sets SCRIPT_NAME to the requested path for directories like /typo3/, and TYPO3
 # derives its paths from it. The router serves existing files and passes everything else to index.php,
-# with the server variables a web server like Apache or nginx sets.
+# with the server variables a web server like Apache or nginx sets. SERVER_NAME is the requested host, not the
+# address the server listens on, so TYPO3 trusts the host name.
 cat > "${WORK_DIR}/router.php" <<'PHP'
 <?php
 $publicDir = __DIR__ . '/public';
@@ -172,6 +178,7 @@ if ($path !== '/' && is_file($publicDir . $path)) {
 }
 $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/index.php';
 $_SERVER['SCRIPT_FILENAME'] = $publicDir . '/index.php';
+$_SERVER['SERVER_NAME'] = (string)parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST);
 chdir($publicDir);
 require $publicDir . '/index.php';
 PHP
@@ -179,7 +186,7 @@ PHP
 # load its frames and the crawler request pages while a request is running.
 # The server keeps running after this script, for the acceptance tests.
 (cd "${PUBLIC_DIR}" && TYPO3_CONTEXT=Development PHP_CLI_SERVER_WORKERS=4 \
-    php -S "${HOST}" -t "${PUBLIC_DIR}" "${WORK_DIR}/router.php" > "${WORK_DIR}/php-server.log" 2>&1) &
+    php -S "${SERVER_ADDRESS}" -t "${PUBLIC_DIR}" "${WORK_DIR}/router.php" > "${WORK_DIR}/php-server.log" 2>&1) &
 SERVER_PID=$!
 for _ in $(seq 1 30); do
     curl --silent --output /dev/null "${BASE_URL}" && break

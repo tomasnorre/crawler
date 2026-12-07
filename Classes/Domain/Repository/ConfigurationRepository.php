@@ -77,6 +77,24 @@ class ConfigurationRepository
             ->fetchAllAssociative();
     }
 
+    /**
+     * The base URLs of all configurations that have one, fx. "https://example.com"
+     *
+     * @return list<string>
+     */
+    public function findBaseUrls(): array
+    {
+        $queryBuilder = $this->createQueryBuilder();
+        $baseUrls = $queryBuilder
+            ->select('base_url')
+            ->distinct()
+            ->from(self::TABLE_NAME)
+            ->where($queryBuilder->expr()->neq('base_url', $queryBuilder->createNamedParameter('')))
+            ->executeQuery()
+            ->fetchFirstColumn();
+        return array_map(strval(...), $baseUrls);
+    }
+
     protected function createQueryBuilder(): QueryBuilder
     {
         return $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);

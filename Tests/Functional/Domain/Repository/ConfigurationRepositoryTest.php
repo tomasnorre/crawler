@@ -75,4 +75,42 @@ class ConfigurationRepositoryTest extends FunctionalTestCase
 
         self::assertEqualsCanonicalizing([5, 6], array_map(intval(...), array_column($configurations, 'uid')));
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function findBaseUrlsReturnsEachBaseUrlOfVisibleConfigurationsOnce(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable(ConfigurationRepository::TABLE_NAME);
+        $records = [
+            [
+                'name' => 'same base URL',
+                'base_url' => 'https://www.example.com',
+            ],
+            [
+                'name' => 'other base URL',
+                'base_url' => 'https://example.org',
+            ],
+            [
+                'name' => 'hidden',
+                'base_url' => 'https://hidden.example.com',
+                'hidden' => 1,
+            ],
+            [
+                'name' => 'deleted',
+                'base_url' => 'https://deleted.example.com',
+                'deleted' => 1,
+            ],
+        ];
+        foreach ($records as $record) {
+            $connection->insert(ConfigurationRepository::TABLE_NAME, $record + [
+                'pid' => 1,
+                'configuration' => '',
+                'exclude' => '',
+            ]);
+        }
+
+        self::assertEqualsCanonicalizing(
+            ['https://www.example.com', 'https://example.org'],
+            $this->subject->findBaseUrls()
+        );
+    }
 }

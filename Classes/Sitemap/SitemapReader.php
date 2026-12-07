@@ -25,6 +25,7 @@ use Psr\Http\Message\UriInterface;
 /**
  * Reads the URLs of an XML sitemap. The sitemaps of a sitemap index, like the one of EXT:seo, are read as well.
  *
+ * The sitemap must be on a host of this TYPO3 instance, see InstanceHostChecker.
  * Every location is resolved against the sitemap it is found in and checked with the SitemapLocationPolicy:
  * sitemaps that are not allowed are not requested and reported as error, URLs that are not allowed are skipped.
  *
@@ -40,6 +41,7 @@ final readonly class SitemapReader
     public function __construct(
         private SitemapFetcher $sitemapFetcher,
         private SitemapParser $sitemapParser,
+        private InstanceHostChecker $instanceHostChecker,
     ) {
     }
 
@@ -49,6 +51,13 @@ final readonly class SitemapReader
         $policy = SitemapLocationPolicy::forSitemapUrl($sitemapUrl);
         if (!$policy instanceof SitemapLocationPolicy) {
             $result->addError(sprintf('%s: Not read, it is no valid HTTP(S) URL', $this->escape($sitemapUrl)));
+            return $result;
+        }
+        if (!$this->instanceHostChecker->isInstanceHost($policy->sitemapUrl->getHost())) {
+            $result->addError(sprintf(
+                '%s: Not read, only hosts of the sites of this TYPO3 instance are allowed, no IP addresses or localhost',
+                $policy->sitemapUrl
+            ));
             return $result;
         }
         $this->readSitemap($policy->sitemapUrl, 0, $result, $policy);
