@@ -21,7 +21,7 @@ namespace AOE\Crawler\Tests\Unit\Hooks;
 
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Hooks\DataHandlerHook;
-use AOE\Crawler\Service\QueueService;
+use AOE\Crawler\Queue\PageEnqueuer;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -158,8 +158,8 @@ class DataHandlerHookTest extends UnitTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function ensureEarlyReturnIfPageIdsToBeFlushedFromCacheEmpty(): void
     {
-        $queueService = $this->createMock(QueueService::class);
-        $queueService->expects(self::never())->method('addPageToQueue');
+        $pageEnqueuer = $this->createMock(PageEnqueuer::class);
+        $pageEnqueuer->expects(self::never())->method('enqueue');
 
         $queueRepository = $this->createMock(QueueRepository::class);
         $queueRepository->expects(self::never())->method('isPageInQueue');
@@ -167,7 +167,7 @@ class DataHandlerHookTest extends UnitTestCase
         $pageRepository = $this->createMock(PageRepository::class);
         $pageRepository->expects(self::never())->method('getPage');
 
-        $dataHandlerHook = new DataHandlerHook($pageRepository, $queueRepository, $queueService);
+        $dataHandlerHook = new DataHandlerHook($pageRepository, $queueRepository, $pageEnqueuer);
 
         $dataHandlerHook->addFlushedPagesToCrawlerQueue(
             [
@@ -207,11 +207,11 @@ class DataHandlerHookTest extends UnitTestCase
             }
         );
 
-        $queueService = $this->createStub(QueueService::class);
-        $queueService->method('addPageToQueue')->willReturnCallback(function (int $pageId): void {
+        $pageEnqueuer = $this->createStub(PageEnqueuer::class);
+        $pageEnqueuer->method('enqueue')->willReturnCallback(function (int $pageId): void {
             $this->pagesAddedToQueue[] = $pageId;
         });
 
-        return new DataHandlerHook($pageRepository, $queueRepository, $queueService);
+        return new DataHandlerHook($pageRepository, $queueRepository, $pageEnqueuer);
     }
 }

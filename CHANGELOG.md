@@ -54,6 +54,9 @@
 * `BackendModuleStartCrawlingController` requires the `BackendModuleUrlBuilder` instead of the `UrlBuilder` in its constructor
 * `BackendModuleCrawlerLogController` requires the `BackendModuleUrlBuilder` instead of the `UrlBuilder` in its constructor
 * `CrawlerLogRowBuilder` requires the `BackendModuleUrlBuilder` instead of the `UrlBuilder` in its constructor
+* `AOE\Crawler\Service\QueueService` is now `AOE\Crawler\Queue\PageEnqueuer`
+* `QueueService->addPageToQueue()` is now `PageEnqueuer->enqueue()`, its parameter `$time` is now `$scheduledTime`
+* `DataHandlerHook` requires the `PageEnqueuer` instead of the `QueueService` in its constructor
 * `QueueEntryWriter` requires the `PageUrlBuilder` instead of the `UrlService` in its constructor
 * Integer arguments and options of `crawler:buildQueue` and `crawler:flushQueue`, and integer values of backend module requests, must be numeric, otherwise their default is used, fx. `12abc` is no longer read as `12`
 * `BackendModuleScriptUrlService->buildScriptUrl()` throws a `RuntimeException` if the request has no backend route, instead of failing with an error

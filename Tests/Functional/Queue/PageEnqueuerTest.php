@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AOE\Crawler\Tests\Functional\Service;
+namespace AOE\Crawler\Tests\Functional\Queue;
 
 /*
  * (c) 2020 AOE GmbH <dev@aoe.com>
@@ -21,7 +21,7 @@ namespace AOE\Crawler\Tests\Functional\Service;
 
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
-use AOE\Crawler\Service\QueueService;
+use AOE\Crawler\Queue\PageEnqueuer;
 use AOE\Crawler\Tests\Functional\QueueEntryWriterTestTrait;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use Symfony\Component\Messenger\Envelope;
@@ -31,7 +31,7 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
-class QueueServiceTest extends FunctionalTestCase
+class PageEnqueuerTest extends FunctionalTestCase
 {
     use QueueEntryWriterTestTrait;
 
@@ -40,7 +40,7 @@ class QueueServiceTest extends FunctionalTestCase
     protected array $testExtensionsToLoad = ['typo3conf/ext/crawler'];
 
     /**
-     * @var QueueService
+     * @var PageEnqueuer
      */
     protected $subject;
 
@@ -63,7 +63,7 @@ class QueueServiceTest extends FunctionalTestCase
 
         $queueEntryWriter = $this->createQueueEntryWriter($messageBus, clock: new FrozenClock(100000));
 
-        $this->subject = new QueueService(
+        $this->subject = new PageEnqueuer(
             $queueEntryWriter,
             $this->createPageConfigurationResolver(),
             $this->get(PageRepository::class)
@@ -80,8 +80,8 @@ class QueueServiceTest extends FunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__ . '/../data/canNotAddDuplicatePagesToQueue.csv');
 
-        $this->subject->addPageToQueue(5, 9998);
-        $this->subject->addPageToQueue(5, 3422);
+        $this->subject->enqueue(5, 9998);
+        $this->subject->enqueue(5, 3422);
 
         self::assertSame(1, $this->countUnprocessedQueueEntries());
         self::assertCount(1, $this->dispatchedMessages);
@@ -97,8 +97,8 @@ class QueueServiceTest extends FunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__ . '/../data/canNotAddDuplicatePagesToQueue.csv');
 
-        $this->subject->addPageToQueue(5, 100001);
-        $this->subject->addPageToQueue(5, 100001);
+        $this->subject->enqueue(5, 100001);
+        $this->subject->enqueue(5, 100001);
 
         self::assertSame(1, $this->countUnprocessedQueueEntries());
         self::assertCount(1, $this->dispatchedMessages);
@@ -114,8 +114,8 @@ class QueueServiceTest extends FunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__ . '/../data/canNotAddDuplicatePagesToQueue.csv');
 
-        $this->subject->addPageToQueue(5, 100011);
-        $this->subject->addPageToQueue(5, 200014);
+        $this->subject->enqueue(5, 100011);
+        $this->subject->enqueue(5, 200014);
 
         self::assertSame(2, $this->countUnprocessedQueueEntries());
         self::assertCount(2, $this->dispatchedMessages);
