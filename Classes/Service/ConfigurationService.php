@@ -107,7 +107,7 @@ class ConfigurationService
             if (isset($configurations[$key])
                 || !$this->hasAccess($configurationRecord)
                 || !$this->appliesToPage((string) $configurationRecord['pidsonly'], $pageId)
-                || $this->isExcluded((string) $configurationRecord['exclude'], $pageId)
+                || $this->excludeStringExpander->isPageExcluded((string) $configurationRecord['exclude'], $pageId)
             ) {
                 continue;
             }
@@ -121,14 +121,6 @@ class ConfigurationService
             );
         }
         return $configurations;
-    }
-
-    /**
-     * Whether the "exclude" of a configuration, fx. "5,7+2", excludes the page
-     */
-    private function isExcluded(string $excludeString, int $pageId): bool
-    {
-        return in_array($pageId, $this->excludeStringExpander->expand($excludeString), true);
     }
 
     /**

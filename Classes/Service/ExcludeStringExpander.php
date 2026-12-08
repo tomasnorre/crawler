@@ -43,6 +43,14 @@ class ExcludeStringExpander
     private array $pageTreeCache = [];
 
     /**
+     * Whether the "exclude" setting of a configuration, fx. "5,7+2", covers the page
+     */
+    public function isPageExcluded(string $excludeString, int $pageUid): bool
+    {
+        return in_array($pageUid, $this->expand($excludeString), true);
+    }
+
+    /**
      * Each comma separated part is a page id, optionally followed by "+" and the depth of subpages
      * to include. "5" is page 5 only, "5+2" adds two levels of subpages, "5+" adds all subpages.
      *

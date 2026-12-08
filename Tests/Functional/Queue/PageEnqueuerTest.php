@@ -22,6 +22,7 @@ namespace AOE\Crawler\Tests\Functional\Queue;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Queue\PageEnqueuer;
+use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Tests\Functional\QueueEntryWriterTestTrait;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use Symfony\Component\Messenger\Envelope;
@@ -66,7 +67,8 @@ class PageEnqueuerTest extends FunctionalTestCase
         $this->subject = new PageEnqueuer(
             $queueEntryWriter,
             $this->createPageConfigurationResolver(),
-            $this->get(PageRepository::class)
+            $this->get(PageRepository::class),
+            new ExcludeStringExpander(),
         );
     }
 

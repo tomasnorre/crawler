@@ -246,8 +246,7 @@ final class PageTreeUrlCollector
         CrawlerConfiguration $configuration,
         CrawlRun $run
     ): QueueRow {
-        $excludedPages = $this->excludeStringExpander->expand($configuration->getExclude());
-        if (in_array($pageRow['uid'], $excludedPages, true)) {
+        if ($this->excludeStringExpander->isPageExcluded($configuration->getExclude(), (int) $pageRow['uid'])) {
             return new QueueRow(
                 pageTitle: $pageTitle,
                 pageTitleHTML: $pageTitleHTML,
