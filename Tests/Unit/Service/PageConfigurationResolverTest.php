@@ -21,6 +21,7 @@ namespace AOE\Crawler\Tests\Unit\Service;
 
 use AOE\Crawler\Domain\Repository\ConfigurationRepository;
 use AOE\Crawler\Service\ConfigurationService;
+use AOE\Crawler\Service\CrawlerConfigurationModifier;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Service\PageTSconfigModifier;
@@ -132,6 +133,7 @@ class PageConfigurationResolverTest extends UnitTestCase
                 $this->createStub(ConfigurationService::class),
                 $this->createStub(ConfigurationRepository::class),
                 new PageTSconfigModifier($this->createStub(EventDispatcher::class)),
+                new CrawlerConfigurationModifier($this->createStub(EventDispatcher::class)),
             ])
             ->onlyMethods(['getConfigurationsForPage'])
             ->getMock();

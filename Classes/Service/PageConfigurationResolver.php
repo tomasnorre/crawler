@@ -42,6 +42,7 @@ class PageConfigurationResolver
         private readonly ConfigurationService $configurationService,
         private readonly ConfigurationRepository $configurationRepository,
         private readonly PageTSconfigModifier $pageTSconfigModifier,
+        private readonly CrawlerConfigurationModifier $crawlerConfigurationModifier,
     ) {
     }
 
@@ -93,27 +94,7 @@ class PageConfigurationResolver
         $configurations = $this->configurationService->getConfigurationsFromPageTS($pageTSconfig, $pageId, $mountPoint);
         $configurations = $this->configurationService->addConfigurationsFromDatabase($pageId, $configurations);
 
-        return $this->runProcessUrlsHooks($configurations);
-    }
-
-    /**
-     * The processUrls hooks can change the configurations. They get and return them as arrays.
-     *
-     * @param array<array-key, CrawlerConfiguration> $configurations
-     * @return array<array-key, CrawlerConfiguration>
-     */
-    private function runProcessUrlsHooks(array $configurations): array
-    {
-        $params = [
-            'res' => array_map(
-                static fn (CrawlerConfiguration $configuration): array => $configuration->toArray(),
-                $configurations
-            ),
-        ];
-        foreach ($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls'] ?? [] as $func) {
-            GeneralUtility::callUserFunction($func, $params, $this);
-        }
-        return array_map(CrawlerConfiguration::fromArray(...), array_filter($params['res'], is_array(...)));
+        return $this->crawlerConfigurationModifier->modify($pageId, $configurations);
     }
 
     /**

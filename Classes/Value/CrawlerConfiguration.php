@@ -23,7 +23,9 @@ namespace AOE\Crawler\Value;
  * A crawler configuration of a page, from the "tx_crawler.crawlerCfg.paramSets" of its page TSconfig
  * or from a crawler configuration record
  *
- * @internal
+ * Listeners of the ModifyCrawlerConfigurationsEvent get and set it.
+ *
+ * @psalm-api Part of the ModifyCrawlerConfigurationsEvent
  */
 final readonly class CrawlerConfiguration
 {
@@ -36,7 +38,7 @@ final readonly class CrawlerConfiguration
      * @param string $origin Where the configuration comes from: "pagets" or "tx_crawler_configuration_<uid>"
      */
     public function __construct(
-        private array $settings,
+        public array $settings,
         public array $parameters = [],
         public array $expandedParameters = [],
         public array $queryStrings = [],
@@ -45,7 +47,7 @@ final readonly class CrawlerConfiguration
     }
 
     /**
-     * Creates the configuration from the array the processUrls hook works with
+     * Creates the configuration from the array the deprecated processUrls hook works with
      *
      * @param array<array-key, mixed> $configuration
      */
@@ -63,7 +65,7 @@ final readonly class CrawlerConfiguration
     }
 
     /**
-     * The array the processUrls hook works with
+     * The array the deprecated processUrls hook works with
      *
      * @return array{subCfg: array<array-key, mixed>, paramParsed: array<array-key, mixed>, paramExpanded: array<array-key, array<array-key, mixed>>, origin: string, URLs: list<string>}
      */
