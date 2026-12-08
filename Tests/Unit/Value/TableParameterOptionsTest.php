@@ -146,15 +146,23 @@ final class TableParameterOptionsTest extends UnitTestCase
     }
 
     /**
-     * Only the text up to the next colon is read
+     * Only the first colon separates the option from its value, later colons belong to the value
      */
     #[Test]
-    public function fromStringReadsTheValueUpToTheNextColon(): void
+    #[DataProvider('valuesWithColonsDataProvider')]
+    public function fromStringKeepsTheColonsInTheValue(string $part, string $expectedWhere): void
     {
-        self::assertSame(
-            "title = 'a",
-            TableParameterOptions::fromString("_TABLE:tt_content; _WHERE:title = 'a:b'")->where
-        );
+        self::assertSame($expectedWhere, TableParameterOptions::fromString($part)->where);
+    }
+
+    public static function valuesWithColonsDataProvider(): iterable
+    {
+        yield 'One colon' => ["_TABLE:tt_content; _WHERE:title = 'a:b'", "title = 'a:b'"];
+        yield 'More than one colon' => [
+            "_TABLE:tt_content; _WHERE:title = 'a:b:c' AND header = 'd:e'",
+            "title = 'a:b:c' AND header = 'd:e'",
+        ];
+        yield 'Colon at the end' => ["_TABLE:tt_content; _WHERE:title = 'a:'", "title = 'a:'"];
     }
 
     #[DataProvider('onlyDefaultLanguageRecordsDataProvider')]

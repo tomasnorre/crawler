@@ -82,6 +82,7 @@ final readonly class TableParameterOptions
      *
      * An option without a colon has no value, so it is skipped: its default is used, or the value
      * given before. Otherwise a repeated bare "_WHERE" would remove the filter given before.
+     * Only the first colon separates the option from its value, so a value like "_WHERE:title = 'a:b'" is kept whole.
      *
      * @return array<string, string>
      */
@@ -89,7 +90,7 @@ final readonly class TableParameterOptions
     {
         $options = [];
         foreach (GeneralUtility::trimExplode(';', $part) as $option) {
-            $keyAndValue = GeneralUtility::trimExplode(':', $option);
+            $keyAndValue = GeneralUtility::trimExplode(':', $option, false, 2);
             if (!isset($keyAndValue[1])) {
                 continue;
             }
