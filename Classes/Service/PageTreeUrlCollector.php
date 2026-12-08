@@ -56,77 +56,91 @@ final class PageTreeUrlCollector
      * Returns the rows of the page tree with their URLs, fx. for the backend module.
      * The URLs are handled according to the options of the run, which also collects them.
      *
-     * @param int $id Root page id to start from
+     * @param int $pageUid Root page uid to start from
      * @param int $depth Depth of tree, 0 = only the root page, 1 = one sublevel, 99 = infinite
      * @return list<QueueRow>
      */
-    public function collect(int $id, int $depth, CrawlRun $run): array
+    public function collect(int $pageUid, int $depth, CrawlRun $run): array
     {
-        $perms_clause = $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW);
-        $tree = $this->buildPageTree($id, $depth, $perms_clause);
+        $permissionClause = $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW);
+        $pageTree = $this->buildPageTree($pageUid, $depth, $permissionClause);
 
         $queueRows = [];
+        foreach ($pageTree->tree as $treeItem) {
+            $pageRow = $treeItem['row'];
+            $pageTitleHTML = (string) $treeItem['HTML'];
 
-        // Traverse page tree:
-        foreach ($tree->tree as $data) {
-            $mountPoint = '';
-
-            // recognize mount points
-            if ($data['row']['doktype'] === PageRepository::DOKTYPE_MOUNTPOINT) {
-                $mountpage = $this->pageRepository->getPage($data['row']['uid']);
-
-                // fetch mounted pages
-                $mountPoint = $mountpage['mount_pid'] . '-' . $data['row']['uid'];
-                $queueRows = array_merge($queueRows, $this->getQueueRowsForMountedPages(
-                    $run,
-                    (int) $mountpage['mount_pid'],
-                    $depth,
-                    $perms_clause,
-                    (string) $data['HTML'],
-                    $mountPoint
-                ));
-
-                // replace page when mount_pid_ol is enabled
-                if ($mountpage['mount_pid_ol']) {
-                    $data['row']['uid'] = $mountpage['mount_pid'];
-                } else {
-                    // if the mount_pid_ol is not set the mount point must not be used for the mountpoint page
-                    $mountPoint = '';
-                }
+            if ($pageRow['doktype'] === PageRepository::DOKTYPE_MOUNTPOINT) {
+                $queueRows = array_merge(
+                    $queueRows,
+                    $this->getQueueRowsForMountPoint($run, $pageRow, $pageTitleHTML, $depth, $permissionClause)
+                );
+                continue;
             }
 
-            $queueRows = array_merge($queueRows, $this->getQueueRowsForPage(
-                $run,
-                $data['row'],
-                BackendUtility::getRecordTitle('pages', $data['row'], true),
-                (string) $data['HTML'],
-                $mountPoint
-            ));
+            $queueRows = array_merge($queueRows, $this->getQueueRowsForTreePage($run, $pageRow, $pageTitleHTML));
         }
 
         return $queueRows;
     }
 
-    private function buildPageTree(int $id, int $depth, string $perms_clause): PageTreeView
+    private function buildPageTree(int $pageUid, int $depth, string $permissionClause): PageTreeView
     {
-        // Drawing tree:
-        $tree = $this->createPageTreeView($perms_clause);
+        $pageTree = $this->createPageTreeView($permissionClause);
 
-        $pageInfo = BackendUtility::readPageAccess($id, $perms_clause);
-        if (is_array($pageInfo)) {
-            // Set root row:
-            $tree->tree[] = [
-                'row' => $pageInfo,
-                'HTML' => $this->iconFactory->getIconForRecord('pages', $pageInfo, IconSize::SMALL),
+        $rootPageRow = BackendUtility::readPageAccess($pageUid, $permissionClause);
+        if (is_array($rootPageRow)) {
+            $pageTree->tree[] = [
+                'row' => $rootPageRow,
+                'HTML' => $this->iconFactory->getIconForRecord('pages', $rootPageRow, IconSize::SMALL),
             ];
         }
 
-        // Get branch beneath:
         if ($depth) {
-            $tree->getTree($id, $depth, '');
+            $pageTree->getTree($pageUid, $depth, '');
         }
 
-        return $tree;
+        return $pageTree;
+    }
+
+    /**
+     * Returns the rows of the mounted pages, followed by the row of the mount point page itself.
+     * With "mount_pid_ol" set, the mounted page is shown in place of the mount point page.
+     *
+     * @param array<string, mixed> $mountPointRow
+     * @return list<QueueRow>
+     */
+    private function getQueueRowsForMountPoint(
+        CrawlRun $run,
+        array $mountPointRow,
+        string $pageTitleHTML,
+        int $depth,
+        string $permissionClause
+    ): array {
+        $mountPointPage = $this->pageRepository->getPage($mountPointRow['uid']);
+        $mountPoint = $mountPointPage['mount_pid'] . '-' . $mountPointRow['uid'];
+
+        $queueRows = $this->getQueueRowsForMountedPages(
+            $run,
+            (int) $mountPointPage['mount_pid'],
+            $depth,
+            $permissionClause,
+            $pageTitleHTML,
+            $mountPoint
+        );
+
+        if (!$mountPointPage['mount_pid_ol']) {
+            // Without overlay, the mount point page is crawled as itself, outside of the mount point
+            return array_merge($queueRows, $this->getQueueRowsForTreePage($run, $mountPointRow, $pageTitleHTML));
+        }
+
+        // With overlay, the mounted page is crawled in place of the mount point page
+        $mountedPageRow = $mountPointRow;
+        $mountedPageRow['uid'] = $mountPointPage['mount_pid'];
+        return array_merge(
+            $queueRows,
+            $this->getQueueRowsForTreePage($run, $mountedPageRow, $pageTitleHTML, $mountPoint)
+        );
     }
 
     /**
@@ -134,33 +148,44 @@ final class PageTreeUrlCollector
      */
     private function getQueueRowsForMountedPages(
         CrawlRun $run,
-        int $mountPid,
+        int $mountedPageUid,
         int $depth,
-        string $perms_clause,
+        string $permissionClause,
         string $pageTitleHTML,
         string $mountPoint
     ): array {
-        $mountTree = $this->createPageTreeView($perms_clause);
-        $mountTree->getTree($mountPid, $depth);
+        $mountedPageTree = $this->createPageTreeView($permissionClause);
+        $mountedPageTree->getTree($mountedPageUid, $depth);
 
         $queueRows = [];
-        foreach ($mountTree->tree as $mountData) {
-            $queueRows = array_merge($queueRows, $this->getQueueRowsForPage(
-                $run,
-                $mountData['row'],
-                BackendUtility::getRecordTitle('pages', $mountData['row'], true),
-                $pageTitleHTML,
-                $mountPoint
-            ));
+        foreach ($mountedPageTree->tree as $treeItem) {
+            $queueRows = array_merge(
+                $queueRows,
+                $this->getQueueRowsForTreePage($run, $treeItem['row'], $pageTitleHTML, $mountPoint)
+            );
         }
         return $queueRows;
     }
 
-    private function createPageTreeView(string $perms_clause): PageTreeView
+    /**
+     * @param array<string, mixed> $pageRow
+     * @return list<QueueRow>
+     */
+    private function getQueueRowsForTreePage(
+        CrawlRun $run,
+        array $pageRow,
+        string $pageTitleHTML,
+        string $mountPoint = ''
+    ): array {
+        $pageTitle = BackendUtility::getRecordTitle('pages', $pageRow, true);
+        return $this->getQueueRowsForPage($run, $pageRow, $pageTitle, $pageTitleHTML, $mountPoint);
+    }
+
+    private function createPageTreeView(string $permissionClause): PageTreeView
     {
-        $tree = GeneralUtility::makeInstance(PageTreeView::class);
-        $tree->init(empty($perms_clause) ? '' : ('AND ' . $perms_clause));
-        return $tree;
+        $pageTree = GeneralUtility::makeInstance(PageTreeView::class);
+        $pageTree->init(empty($permissionClause) ? '' : ('AND ' . $permissionClause));
+        return $pageTree;
     }
 
     /**
