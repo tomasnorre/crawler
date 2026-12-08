@@ -153,6 +153,7 @@
 * `AfterQueueItemAddedEvent->setFieldArray()` is now `setCrawlResult()`, listeners can change the saved result, but no other fields of the queue entry
 
 ### Fixed
+* `_ADDTABLE` in a `_TABLE` parameter works with additional tables that have a `uid`, `pid` or language field too, the query failed with "ambiguous column name"
 * Clearing the page cache no longer queues the URLs of crawler configurations whose `exclude` setting covers the page, Start Crawling and `crawler:buildQueue` already skipped them
 * `RequestHelper::getIntFromRequest()` returns the default for array values in the request, instead of `1`
 * Clearing the page cache queues the URLs of all crawler configurations of the page again, configurations without a processing instruction were skipped once an extension registered processing instructions

@@ -52,4 +52,40 @@ final class ParameterExpanderTest extends FunctionalTestCase
         // The query has no ORDER BY, so the order of the rows depends on the database, fx. PostgreSQL 10
         self::assertEqualsCanonicalizing([2, 4], $values['page']);
     }
+
+    #[Test]
+    public function expandLooksUpRecordsJoinedWithAdditionalTableWithUidField(): void
+    {
+        $values = $this->subject->expand([
+            'page' => '[_TABLE:pages; _ADDTABLE:sys_category_record_mm, sys_category;'
+                . ' _WHERE:pages.uid = sys_category_record_mm.uid_foreign'
+                . ' AND sys_category.uid = sys_category_record_mm.uid_local AND sys_category.title = \'Category 2\']',
+        ], 1);
+
+        self::assertEqualsCanonicalizing([3, 4], $values['page']);
+    }
+
+    #[Test]
+    public function expandLooksUpRecordsJoinedWithAdditionalTableWithUidFieldAndQualifiedPidField(): void
+    {
+        $values = $this->subject->expand([
+            'page' => '[_TABLE:pages; _PIDFIELD:pages.pid; _ADDTABLE:sys_category_record_mm, sys_category;'
+                . ' _WHERE:pages.uid = sys_category_record_mm.uid_foreign'
+                . ' AND sys_category.uid = sys_category_record_mm.uid_local AND sys_category.title = \'Category 2\']',
+        ], 1);
+
+        self::assertEqualsCanonicalizing([3, 4], $values['page']);
+    }
+
+    #[Test]
+    public function expandLooksUpDefaultLanguageRecordsJoinedWithAdditionalTableWithLanguageFields(): void
+    {
+        $values = $this->subject->expand([
+            'page' => '[_TABLE:pages; _ENABLELANG:1; _ADDTABLE:sys_category_record_mm, sys_category;'
+                . ' _WHERE:pages.uid = sys_category_record_mm.uid_foreign'
+                . ' AND sys_category.uid = sys_category_record_mm.uid_local AND sys_category.title = \'Category 2\']',
+        ], 1);
+
+        self::assertEqualsCanonicalizing([3, 4], $values['page']);
+    }
 }
