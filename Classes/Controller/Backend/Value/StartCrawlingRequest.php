@@ -81,6 +81,14 @@ final readonly class StartCrawlingRequest
     }
 
     /**
+     * The rows of the page tree are only shown if neither crawling nor a download is requested
+     */
+    public function areQueueRowsRendered(): bool
+    {
+        return $this->getCrawlRunMode() === CrawlRunMode::ListUrls;
+    }
+
+    /**
      * @return list<string>
      */
     private static function getConfigurationSelection(TypedRequest $typedRequest): array

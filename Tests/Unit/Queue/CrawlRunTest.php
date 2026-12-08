@@ -50,6 +50,7 @@ final class CrawlRunTest extends UnitTestCase
         self::assertSame(CrawlRunMode::ListUrls, $subject->mode);
         self::assertSame([], $subject->processingInstructions);
         self::assertSame([], $subject->configurationSelection);
+        self::assertFalse($subject->areQueueRowsRendered);
     }
 
     #[Test]

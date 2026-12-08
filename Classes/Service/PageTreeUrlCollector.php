@@ -260,11 +260,23 @@ final class PageTreeUrlCollector
             pageTitleHTML: $pageTitleHTML,
             configurationKey: $configurationKey,
             configuredParameters: $this->getConfiguredParameters($configuration->parameters),
-            expandedParameters: new ExpandedParameters($configuration->expandedParameters),
+            expandedParameters: $this->getExpandedParameters($configuration, $run),
             urls: $this->queueEntryWriter->addUrlsOfConfiguration($configuration, $pageRow, $run),
             options: $this->getQueueRowOptions($configuration),
             processingInstructionParameters: $configuration->getProcessingInstructionParameters() ?? [],
         );
+    }
+
+    /**
+     * The expanded parameter values are only kept for rendered rows: kept for every row, they would stay in memory
+     * until the whole page tree is collected
+     */
+    private function getExpandedParameters(CrawlerConfiguration $configuration, CrawlRun $run): ExpandedParameters
+    {
+        if (!$run->areQueueRowsRendered) {
+            return new ExpandedParameters();
+        }
+        return new ExpandedParameters($configuration->expandedParameters);
     }
 
     /**

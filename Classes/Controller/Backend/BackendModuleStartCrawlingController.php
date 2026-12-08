@@ -96,6 +96,7 @@ class BackendModuleStartCrawlingController extends AbstractBackendModuleControll
             $this->reqMinute,
             mode: $startCrawlingRequest->getCrawlRunMode(),
             configurationSelection: $startCrawlingRequest->configurationSelection,
+            areQueueRowsRendered: $startCrawlingRequest->areQueueRowsRendered(),
         );
 
         $queueRows = '';

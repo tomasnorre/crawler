@@ -32,6 +32,7 @@ final readonly class QueueRow
     /**
      * @param string $pageTitleHTML The icon and tree lines of the page, as rendered by the PageTreeView of TYPO3
      * @param list<string> $configuredParameters The parameters as written in the configuration, fx. ['&L=[0|1]']
+     * @param ExpandedParameters $expandedParameters Empty if the rows are not rendered, see CrawlRun->areQueueRowsRendered
      * @param list<UrlListEntry> $urls
      * @param list<string> $options
      * @param array<array-key, mixed> $processingInstructionParameters
