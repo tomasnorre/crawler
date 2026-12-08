@@ -31,7 +31,6 @@ use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlerConfiguration;
-use AOE\Crawler\Value\ExpandedParameter;
 use AOE\Crawler\Value\ExpandedParameters;
 use AOE\Crawler\Value\QueueRow;
 use AOE\Crawler\Value\UrlListEntry;
@@ -168,8 +167,8 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
             configurationKey: 'default',
             configuredParameters: ['&L=[0|1]', '&S=x'],
             expandedParameters: new ExpandedParameters([
-                new ExpandedParameter('L', ['0', '1']),
-                new ExpandedParameter('tx_news[news]', ['<b>']),
+                'L' => ['0', '1'],
+                'tx_news[news]' => ['<b>'],
             ]),
             urls: $this->getUrls('default'),
             options: ['User Groups: 1,2', 'ProcInstr: tx_indexedsearch_reindex'],

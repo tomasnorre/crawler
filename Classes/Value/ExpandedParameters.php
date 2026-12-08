@@ -23,6 +23,9 @@ namespace AOE\Crawler\Value;
  * The parameters of a crawler configuration with the values they are expanded to,
  * every combination of these values is one URL
  *
+ * It keeps the array of the configuration as it is: PHP shares it instead of copying it, so the rows of a large
+ * page tree take no extra memory when nobody renders them, fx. in `crawler:buildQueue`
+ *
  * @internal
  *
  * @psalm-api Read by Resources/Private/Partials/Backend/ExpandedParameters.html
@@ -30,36 +33,23 @@ namespace AOE\Crawler\Value;
 final readonly class ExpandedParameters
 {
     /**
-     * @param list<ExpandedParameter> $parameters
+     * @param array<array-key, array<array-key, mixed>> $valuesByParameter The values of each parameter, fx. ['L' => [0, 1]]
      */
     public function __construct(
-        public array $parameters = [],
+        private array $valuesByParameter = [],
     ) {
     }
 
     /**
-     * @param array<array-key, array<array-key, mixed>> $expandedParameters The values of each parameter, fx. ['L' => [0, 1]]
+     * @return list<ExpandedParameter>
      */
-    public static function fromArray(array $expandedParameters): self
+    public function getParameters(): array
     {
         $parameters = [];
-        foreach ($expandedParameters as $name => $values) {
-            $parameters[] = new ExpandedParameter((string) $name, self::toStrings($values));
+        foreach ($this->valuesByParameter as $name => $values) {
+            $parameters[] = new ExpandedParameter((string) $name, $this->toStrings($values));
         }
-        return new self($parameters);
-    }
-
-    /**
-     * @param array<array-key, mixed> $values
-     * @return list<string>
-     */
-    private static function toStrings(array $values): array
-    {
-        $strings = [];
-        foreach ($values as $value) {
-            $strings[] = is_scalar($value) ? (string) $value : '';
-        }
-        return $strings;
+        return $parameters;
     }
 
     /**
@@ -70,10 +60,23 @@ final readonly class ExpandedParameters
     {
         // Not array_product(): on PHP 8.2 it returns a negative number when the product is too large for an integer
         $combinationCount = 1;
-        foreach ($this->parameters as $parameter) {
-            $combinationCount = $this->multiply($combinationCount, $parameter->getValueCount());
+        foreach ($this->valuesByParameter as $values) {
+            $combinationCount = $this->multiply($combinationCount, count($values));
         }
         return $combinationCount;
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     * @return list<string>
+     */
+    private function toStrings(array $values): array
+    {
+        $strings = [];
+        foreach ($values as $value) {
+            $strings[] = is_scalar($value) ? (string) $value : '';
+        }
+        return $strings;
     }
 
     /**

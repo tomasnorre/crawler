@@ -19,7 +19,6 @@ namespace AOE\Crawler\Tests\Unit\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
-use AOE\Crawler\Value\ExpandedParameter;
 use AOE\Crawler\Value\ExpandedParameters;
 use AOE\Crawler\Value\QueueRow;
 use AOE\Crawler\Value\UrlListEntry;
@@ -43,7 +42,9 @@ class QueueRowTest extends UnitTestCase
     #[\PHPUnit\Framework\Attributes\Test]
     public function constructorSetsAllValues(): void
     {
-        $expandedParameters = new ExpandedParameters([new ExpandedParameter('L', ['0', '1'])]);
+        $expandedParameters = new ExpandedParameters([
+            'L' => [0, 1],
+        ]);
         $queueRow = new QueueRow(
             pageTitle: 'Page Title',
             pageTitleHTML: '<h1>Title</h1>',

@@ -260,7 +260,7 @@ final class PageTreeUrlCollector
             pageTitleHTML: $pageTitleHTML,
             configurationKey: $configurationKey,
             configuredParameters: $this->getConfiguredParameters($configuration->parameters),
-            expandedParameters: ExpandedParameters::fromArray($configuration->expandedParameters),
+            expandedParameters: new ExpandedParameters($configuration->expandedParameters),
             urls: $this->queueEntryWriter->addUrlsOfConfiguration($configuration, $pageRow, $run),
             options: $this->getQueueRowOptions($configuration),
             processingInstructionParameters: $configuration->getProcessingInstructionParameters() ?? [],

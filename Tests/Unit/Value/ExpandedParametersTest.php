@@ -30,9 +30,9 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 final class ExpandedParametersTest extends UnitTestCase
 {
     #[Test]
-    public function fromArrayCreatesOneParameterPerName(): void
+    public function getParametersReturnsOneParameterPerName(): void
     {
-        $expandedParameters = ExpandedParameters::fromArray([
+        $expandedParameters = new ExpandedParameters([
             'L' => [0, 1],
             'tx_news[news]' => [
                 'first' => 'a',
@@ -48,26 +48,26 @@ final class ExpandedParametersTest extends UnitTestCase
                 new ExpandedParameter('tx_news[news]', ['a', 'b', 'c']),
                 new ExpandedParameter('7', []),
             ],
-            $expandedParameters->parameters
+            $expandedParameters->getParameters()
         );
     }
 
     #[Test]
-    public function fromArrayKeepsValuesAsStrings(): void
+    public function getParametersReturnsTheValuesAsStrings(): void
     {
-        $expandedParameters = ExpandedParameters::fromArray([
+        $expandedParameters = new ExpandedParameters([
             'L' => [1, 2.5, true, '<b>', ['nested']],
         ]);
 
-        self::assertSame(['1', '2.5', '1', '<b>', ''], $expandedParameters->parameters[0]->values);
+        self::assertSame(['1', '2.5', '1', '<b>', ''], $expandedParameters->getParameters()[0]->values);
     }
 
     #[Test]
     public function getCombinationCountMultipliesTheValueCounts(): void
     {
         $expandedParameters = new ExpandedParameters([
-            new ExpandedParameter('L', ['0', '1']),
-            new ExpandedParameter('S', ['a', 'b', 'c']),
+            'L' => [0, 1],
+            'S' => ['a', 'b', 'c'],
         ]);
 
         self::assertSame(6, $expandedParameters->getCombinationCount());
@@ -76,12 +76,12 @@ final class ExpandedParametersTest extends UnitTestCase
     #[Test]
     public function getCombinationCountIsAFloatIfItIsLargerThanTheIntegerRange(): void
     {
-        $parameters = [];
+        $valuesByParameter = [];
         for ($parameterNumber = 0; $parameterNumber < 64; $parameterNumber++) {
-            $parameters[] = new ExpandedParameter('p' . $parameterNumber, ['0', '1']);
+            $valuesByParameter['p' . $parameterNumber] = [0, 1];
         }
 
-        self::assertSame(2.0 ** 64, (new ExpandedParameters($parameters))->getCombinationCount());
+        self::assertSame(2.0 ** 64, (new ExpandedParameters($valuesByParameter))->getCombinationCount());
     }
 
     #[Test]
