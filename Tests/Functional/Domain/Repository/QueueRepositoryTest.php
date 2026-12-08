@@ -21,6 +21,7 @@ namespace AOE\Crawler\Tests\Functional\Domain\Repository;
 
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
+use AOE\Crawler\Tests\Functional\QueueTableTestTrait;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
@@ -33,6 +34,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 class QueueRepositoryTest extends FunctionalTestCase
 {
     use BackendRequestTestTrait;
+    use QueueTableTestTrait;
 
     protected array $coreExtensionsToLoad = ['info', 'seo'];
 
@@ -158,12 +160,12 @@ class QueueRepositoryTest extends FunctionalTestCase
         }
 
         // Check total entries before cleanup
-        self::assertCount($recordsFromFixture + $expectedRemainingRecords, $this->subject->findAll());
+        self::assertCount($recordsFromFixture + $expectedRemainingRecords, $this->findAllQueueEntries());
 
         $this->subject->cleanUpOldQueueEntries();
 
         // Check total entries after cleanup
-        self::assertCount($expectedRemainingRecords, $this->subject->findAll());
+        self::assertCount($expectedRemainingRecords, $this->findAllQueueEntries());
 
         // Called again to test the $del === 0 path of the cleanUpOldQueueEntries method.
         $this->subject->cleanUpOldQueueEntries();
@@ -194,10 +196,9 @@ class QueueRepositoryTest extends FunctionalTestCase
     #[Test]
     public function flushQueue(QueueFilter $queueFilter, int $expected): void
     {
-        $queryRepository = $this->get(QueueRepository::class);
         $this->subject->flushQueue($queueFilter);
 
-        self::assertCount($expected, $queryRepository->findAll());
+        self::assertCount($expected, $this->findAllQueueEntries());
     }
 
     public static function flushQueueDataProvider(): iterable
