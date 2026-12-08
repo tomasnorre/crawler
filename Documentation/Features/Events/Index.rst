@@ -232,6 +232,9 @@ configuration.
     crawled if their name is selected, fx. with
     `crawler:buildQueue <startPageUid> <name>`. To add a configuration that editors can
     select, use the :ref:`psr14-modify-page-tsconfig-event` instead.
+    "Start Crawling" only lists the configurations in the page TSconfig of the
+    page you start crawling from, so add the configuration for this page and
+    the pages below it, or use a crawler configuration record.
 
 A :php:`CrawlerConfiguration` can not be changed. To change one, create a new
 one with the changed values. Its properties are:
