@@ -54,9 +54,9 @@ class DataHandlerHookTest extends UnitTestCase
         );
 
         $dataHandlerHook->addFlushedPagesToCrawlerQueue([
-                'table' => 'pages',
-                'pageIdArray' => [0, 1, 2],
-            ]);
+            'table' => 'pages',
+            'pageIdArray' => [0, 1, 2],
+        ]);
 
         self::assertSame([1], $this->pagesAddedToQueue);
     }
@@ -139,9 +139,9 @@ class DataHandlerHookTest extends UnitTestCase
         );
 
         $dataHandlerHook->addFlushedPagesToCrawlerQueue([
-                'table' => 'pages',
-                'pageIdArray' => ['0', '1', '2'],
-            ]);
+            'table' => 'pages',
+            'pageIdArray' => ['0', '1', '2'],
+        ]);
 
         self::assertSame([1], $this->pagesAddedToQueue);
     }
@@ -161,9 +161,9 @@ class DataHandlerHookTest extends UnitTestCase
         $dataHandlerHook = new DataHandlerHook($pageRepository, $queueRepository, $pageEnqueuer);
 
         $dataHandlerHook->addFlushedPagesToCrawlerQueue([
-                'table' => 'pages',
-                'pageIdArray' => [],
-            ]);
+            'table' => 'pages',
+            'pageIdArray' => [],
+        ]);
     }
 
     /**
