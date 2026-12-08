@@ -50,7 +50,8 @@ final readonly class TableParameterOptions
 
     /**
      * Reads the options of a parameter part like "_TABLE:pages; _PID:123; _FIELD:title".
-     * Unknown options are ignored, when an option is given twice the last one wins.
+     * Unknown options and options without a value (no colon) are ignored,
+     * when an option is given twice with a value the last one wins.
      */
     public static function fromString(string $part): self
     {
@@ -77,18 +78,22 @@ final readonly class TableParameterOptions
     }
 
     /**
-     * Parses "_TABLE:pages; _PID:123; _ENABLELANG" into ['_TABLE' => 'pages', '_PID' => '123', '_ENABLELANG' => null]
+     * Parses "_TABLE:pages; _PID:123; _ENABLELANG" into ['_TABLE' => 'pages', '_PID' => '123']
      *
-     * An option without a colon has no value, so its default is used
+     * An option without a colon has no value, so it is skipped: its default is used, or the value
+     * given before. Otherwise a repeated bare "_WHERE" would remove the filter given before.
      *
-     * @return array<string, string|null>
+     * @return array<string, string>
      */
     private static function parseOptions(string $part): array
     {
         $options = [];
         foreach (GeneralUtility::trimExplode(';', $part) as $option) {
             $keyAndValue = GeneralUtility::trimExplode(':', $option);
-            $options[$keyAndValue[0]] = $keyAndValue[1] ?? null;
+            if (!isset($keyAndValue[1])) {
+                continue;
+            }
+            $options[$keyAndValue[0]] = $keyAndValue[1];
         }
         return $options;
     }

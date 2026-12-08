@@ -110,6 +110,41 @@ final class TableParameterOptionsTest extends UnitTestCase
         );
     }
 
+    #[Test]
+    public function fromStringReadsOptionsAfterAnOptionWithoutValue(): void
+    {
+        self::assertEquals(
+            new TableParameterOptions('tt_content', storagePageUid: 12),
+            TableParameterOptions::fromString('_TABLE:tt_content; _WHERE; _PID:12')
+        );
+    }
+
+    /**
+     * A repeated option without a colon must not remove the value given before,
+     * fx. a _WHERE filter that excludes records from the crawl
+     */
+    #[Test]
+    #[DataProvider('optionsGivenAgainWithoutValueDataProvider')]
+    public function fromStringKeepsTheValueOfAnOptionGivenAgainWithoutValue(
+        string $part,
+        TableParameterOptions $expected
+    ): void {
+        self::assertEquals($expected, TableParameterOptions::fromString($part));
+    }
+
+    public static function optionsGivenAgainWithoutValueDataProvider(): iterable
+    {
+        yield 'Where' => [
+            '_TABLE:tt_content; _WHERE:hidden = 0; _WHERE',
+            new TableParameterOptions('tt_content', where: 'hidden = 0'),
+        ];
+        yield 'Pid' => [
+            '_TABLE:tt_content; _PID:12; _PID',
+            new TableParameterOptions('tt_content', storagePageUid: 12),
+        ];
+        yield 'Table' => ['_TABLE:tt_content; _TABLE', new TableParameterOptions('tt_content')];
+    }
+
     /**
      * Only the text up to the next colon is read
      */
