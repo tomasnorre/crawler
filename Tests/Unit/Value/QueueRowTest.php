@@ -19,6 +19,7 @@ namespace AOE\Crawler\Tests\Unit\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Value\ExpandedParameters;
 use AOE\Crawler\Value\QueueRow;
 use AOE\Crawler\Value\UrlListEntry;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -33,31 +34,41 @@ class QueueRowTest extends UnitTestCase
     {
         $queueRow = new QueueRow();
         self::assertEmpty($queueRow->pageTitle);
+        self::assertSame([], $queueRow->configuredParameters);
+        self::assertEquals(new ExpandedParameters(), $queueRow->expandedParameters);
+        self::assertSame([], $queueRow->processingInstructionParameters);
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
     public function constructorSetsAllValues(): void
     {
+        $expandedParameters = new ExpandedParameters([
+            'L' => [0, 1],
+        ]);
         $queueRow = new QueueRow(
             pageTitle: 'Page Title',
             pageTitleHTML: '<h1>Title</h1>',
             message: 'This is a message',
             configurationKey: 'default',
-            parameterConfig: 'parameter config',
-            valuesExpanded: 'values expanded',
+            configuredParameters: ['&L=[0|1]'],
+            expandedParameters: $expandedParameters,
             urls: [UrlListEntry::alreadyInRun('https://www.example.com')],
             options: ['User Groups: 1'],
-            parameters: 'parameters',
+            processingInstructionParameters: [
+                'mode' => 'full',
+            ],
         );
 
         self::assertSame('Page Title', $queueRow->pageTitle);
         self::assertSame('<h1>Title</h1>', $queueRow->pageTitleHTML);
         self::assertSame('This is a message', $queueRow->message);
         self::assertSame('default', $queueRow->configurationKey);
-        self::assertSame('parameter config', $queueRow->parameterConfig);
-        self::assertSame('values expanded', $queueRow->valuesExpanded);
+        self::assertSame(['&L=[0|1]'], $queueRow->configuredParameters);
+        self::assertSame($expandedParameters, $queueRow->expandedParameters);
         self::assertEquals([UrlListEntry::alreadyInRun('https://www.example.com')], $queueRow->urls);
         self::assertSame(['User Groups: 1'], $queueRow->options);
-        self::assertSame('parameters', $queueRow->parameters);
+        self::assertSame([
+            'mode' => 'full',
+        ], $queueRow->processingInstructionParameters);
     }
 }

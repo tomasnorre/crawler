@@ -22,6 +22,7 @@ namespace AOE\Crawler\Service;
 use AOE\Crawler\Queue\CrawlRun;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Value\CrawlerConfiguration;
+use AOE\Crawler\Value\ExpandedParameters;
 use AOE\Crawler\Value\QueueRow;
 use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -31,7 +32,6 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
-use TYPO3\CMS\Core\Utility\DebugUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -259,35 +259,12 @@ final class PageTreeUrlCollector
             pageTitle: $pageTitle,
             pageTitleHTML: $pageTitleHTML,
             configurationKey: $configurationKey,
-            parameterConfig: $this->renderParameterConfig($configuration->parameters),
-            valuesExpanded: $this->renderExpandedParameters($configuration->expandedParameters),
+            configuredParameters: $this->getConfiguredParameters($configuration->parameters),
+            expandedParameters: new ExpandedParameters($configuration->expandedParameters),
             urls: $this->queueEntryWriter->addUrlsOfConfiguration($configuration, $pageRow, $run),
             options: $this->getQueueRowOptions($configuration),
-            parameters: DebugUtility::viewArray($configuration->getProcessingInstructionParameters() ?? []),
+            processingInstructionParameters: $configuration->getProcessingInstructionParameters() ?? [],
         );
-    }
-
-    /**
-     * A table with the values of each parameter, followed by the number of combinations, fx. "Comb: 2*3=6"
-     *
-     * @param array<array-key, array<array-key, mixed>> $paramExpanded
-     */
-    private function renderExpandedParameters(array $paramExpanded): string
-    {
-        $tableRows = '';
-        $valueCounts = [];
-        foreach ($paramExpanded as $parameter => $values) {
-            $tableRows .= '
-                            <tr>
-                                <td>' . htmlspecialchars('&' . $parameter . '=') . '<br/>(' . count($values) . ')</td>
-                                <td nowrap="nowrap">' . nl2br(htmlspecialchars(implode(chr(10), $values))) . '</td>
-                            </tr>
-                        ';
-            $valueCounts[] = count($values);
-        }
-
-        $table = $tableRows !== '' ? '<table>' . $tableRows . '</table>' : '';
-        return $table . 'Comb: ' . implode('*', $valueCounts) . '=' . array_product($valueCounts);
     }
 
     /**
@@ -310,14 +287,21 @@ final class PageTreeUrlCollector
     }
 
     /**
-     * The parsed parameters, one per line, fx. "&L=[0|1]"
+     * The parsed parameters, one per entry, fx. ['&L=[0|1]', '&S=x']
      *
-     * @param array<array-key, mixed> $paramParsed
+     * @param array<array-key, mixed> $parsedParameters
+     * @return list<string>
      */
-    private function renderParameterConfig(array $paramParsed): string
+    private function getConfiguredParameters(array $parsedParameters): array
     {
-        $parameters = GeneralUtility::implodeArrayForUrl('', $paramParsed);
-        return nl2br(htmlspecialchars(rawurldecode(trim(str_replace('&', chr(10) . '&', $parameters)))));
+        $queryString = GeneralUtility::implodeArrayForUrl('', $parsedParameters);
+        $configuredParameters = [];
+        foreach (explode('&', $queryString) as $parameter) {
+            if ($parameter !== '') {
+                $configuredParameters[] = '&' . rawurldecode($parameter);
+            }
+        }
+        return $configuredParameters;
     }
 
     private function getBackendUser(): BackendUserAuthentication

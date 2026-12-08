@@ -30,19 +30,22 @@ namespace AOE\Crawler\Value;
 final readonly class QueueRow
 {
     /**
+     * @param string $pageTitleHTML The icon and tree lines of the page, as rendered by the PageTreeView of TYPO3
+     * @param list<string> $configuredParameters The parameters as written in the configuration, fx. ['&L=[0|1]']
      * @param list<UrlListEntry> $urls
      * @param list<string> $options
+     * @param array<array-key, mixed> $processingInstructionParameters
      */
     public function __construct(
         public string $pageTitle = '',
         public string $pageTitleHTML = '',
         public string $message = '',
         public string $configurationKey = '',
-        public string $parameterConfig = '',
-        public string $valuesExpanded = '',
+        public array $configuredParameters = [],
+        public ExpandedParameters $expandedParameters = new ExpandedParameters(),
         public array $urls = [],
         public array $options = [],
-        public string $parameters = '',
+        public array $processingInstructionParameters = [],
     ) {
     }
 }
