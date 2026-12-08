@@ -1,0 +1,13 @@
+"pages"
+,"uid","pid","title","doktype","slug","deleted"
+,1,0,"Root",1,"/",0
+,2,1,"Page with category 1",1,"/page-with-category-1",0
+,3,1,"Page with category 2",1,"/page-with-category-2",0
+,4,1,"Page with both categories",1,"/page-with-both-categories",0
+,5,1,"Page without category",1,"/page-without-category",0
+"sys_category_record_mm"
+,"uid_local","uid_foreign","tablenames","fieldname"
+,1,2,"pages","categories"
+,2,3,"pages","categories"
+,1,4,"pages","categories"
+,2,4,"pages","categories"
