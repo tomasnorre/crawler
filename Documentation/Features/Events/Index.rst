@@ -206,3 +206,41 @@ products. It is registered by the :php:`#[AsEventListener]` attribute.
 
 ..  literalinclude:: _ModifyParameterValuesEventListener.php
     :caption: packages/my_extension/Classes/EventListener/ExpandProductPlaceholderListener.php
+
+..  _psr14-modify-crawler-configurations-event:
+
+ModifyCrawlerConfigurationsEvent
+================================
+
+..  versionadded:: 14.0.0
+    Replaces the deprecated hook :ref:`hooks-processUrls`.
+
+With this event you can change the crawler configurations of a page after the
+crawler found them in the page TSconfig and in the crawler configuration
+records. You can add, remove or replace configurations, or change the URLs of a
+configuration.
+
+*   `getPageUid()` returns the page the configurations are found for
+*   `getConfigurations()` returns the configurations as
+    :php:`AOE\Crawler\Value\CrawlerConfiguration` objects, keyed by their name
+*   `setConfigurations()` replaces the configurations
+
+A :php:`CrawlerConfiguration` can not be changed. To change one, create a new
+one with the changed values. Its properties are:
+
+*   `settings`: the settings of the configuration, fx. `key`,
+    `procInstrFilter` and `baseUrl`
+*   `parameters`: the parameters as written in the configuration, fx.
+    `['L' => '[0|1]']`
+*   `expandedParameters`: the values of each parameter, fx. `['L' => [0, 1]]`
+*   `queryStrings`: the query strings of the URLs the crawler adds to the queue,
+    fx. `['?id=5&L=0', '?id=5&L=1']`
+*   `origin`: where the configuration comes from, `pagets` or
+    `tx_crawler_configuration_<uid>`
+
+The listener below adds a URL with `&campaign=winter` for each URL of the
+configuration `default`. It is registered by the :php:`#[AsEventListener]`
+attribute.
+
+..  literalinclude:: _ModifyCrawlerConfigurationsEventListener.php
+    :caption: packages/my_extension/Classes/EventListener/AddCampaignUrlsListener.php

@@ -64,6 +64,24 @@ Expands your own placeholders in the parameters of a crawler configuration.
     $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['crawler/class.tx_crawler_lib.php']['expandParameters'][] =
         \MyVendor\MyExtension\Hooks\ExpandParametersHook::class . '->expand';
 
+..  _hooks-processUrls:
+
+processUrls Hook
+================
+
+..  deprecated:: 14.0.0
+    Will be removed in 15.0. Use the PSR-14 event
+    :ref:`psr14-modify-crawler-configurations-event` instead.
+
+Changes the crawler configurations of a page. The hook gets them as arrays in
+`$params['res']`.
+
+..  code-block:: php
+    :caption: packages/my_extension/ext_localconf.php
+
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls'][] =
+        \MyVendor\MyExtension\Hooks\ProcessUrlsHook::class . '->process';
+
 pageVeto Hook
 =============
 

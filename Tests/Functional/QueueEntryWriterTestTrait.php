@@ -25,6 +25,7 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\QueueEntryWriter;
 use AOE\Crawler\Service\ConfigurationService;
+use AOE\Crawler\Service\CrawlerConfigurationModifier;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageSkipReasonResolver;
 use AOE\Crawler\Service\PageTSconfigModifier;
@@ -63,6 +64,7 @@ trait QueueEntryWriterTestTrait
             $this->get(ConfigurationService::class),
             new ConfigurationRepository(GeneralUtility::makeInstance(ConnectionPool::class)),
             new PageTSconfigModifier(GeneralUtility::makeInstance(EventDispatcher::class)),
+            new CrawlerConfigurationModifier(GeneralUtility::makeInstance(EventDispatcher::class)),
         );
     }
 }
