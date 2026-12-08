@@ -43,15 +43,13 @@ final class ParameterExpanderTest extends FunctionalTestCase
     #[Test]
     public function expandLooksUpRecordsJoinedWithAdditionalTableWithoutUidField(): void
     {
-        self::assertSame(
-            [
-                'page' => [2, 4],
-            ],
-            $this->subject->expand([
-                'page' => '[_TABLE:pages; _ADDTABLE:sys_category_record_mm;'
-                    . ' _WHERE:pages.uid = sys_category_record_mm.uid_foreign'
-                    . ' AND sys_category_record_mm.tablenames = \'pages\' AND sys_category_record_mm.uid_local = 1]',
-            ], 1)
-        );
+        $values = $this->subject->expand([
+            'page' => '[_TABLE:pages; _ADDTABLE:sys_category_record_mm;'
+                . ' _WHERE:pages.uid = sys_category_record_mm.uid_foreign'
+                . ' AND sys_category_record_mm.tablenames = \'pages\' AND sys_category_record_mm.uid_local = 1]',
+        ], 1);
+
+        // The query has no ORDER BY, so the order of the rows depends on the database, fx. PostgreSQL 10
+        self::assertEqualsCanonicalizing([2, 4], $values['page']);
     }
 }
