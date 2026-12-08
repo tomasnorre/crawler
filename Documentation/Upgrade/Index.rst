@@ -98,6 +98,10 @@ Changed functionality
     field array: listeners replace the stored result with `setCrawlResult()`
     instead of `setFieldArray()`, other fields of the queue entry can no longer
     be changed.
+    Update your listeners before the workers process the queue again: a
+    listener that still calls `getFieldArray()` or `setFieldArray()` fails
+    after the entry is marked as crawled, and the result of that entry is not
+    saved. Crawl such entries again, fx. from the :guilabel:`Crawler log`.
 
 *   Re-crawling an entry from the :guilabel:`Crawler log` dispatches a message,
     the result is visible once the worker has processed it.
