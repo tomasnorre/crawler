@@ -93,8 +93,11 @@ Changed functionality
     consume them in that order: `messenger:consume crawler_high crawler crawler_low`.
 
 *   The result of a crawl is stored by the message handler, after the event
-    `AOE\Crawler\Event\AfterQueueItemAddedEvent` has been dispatched. Listeners
-    can still modify the stored fields with `setFieldArray()`.
+    `AOE\Crawler\Event\AfterQueueItemAddedEvent` has been dispatched. The
+    event carries the result as `AOE\Crawler\Value\CrawlResult` instead of a
+    field array: listeners replace the stored result with `setCrawlResult()`
+    instead of `setFieldArray()`, other fields of the queue entry can no longer
+    be changed.
 
 *   Re-crawling an entry from the :guilabel:`Crawler log` dispatches a message,
     the result is visible once the worker has processed it.

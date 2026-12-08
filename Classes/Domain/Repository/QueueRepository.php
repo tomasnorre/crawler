@@ -70,16 +70,13 @@ class QueueRepository implements LoggerAwareInterface
     }
 
     /**
-     * Changes any fields of the queue entry, fx. the fields of the AfterQueueItemAddedEvent
-     *
-     * @param array<string, mixed> $fieldArray
+     * Saves the result of crawling the queue entry
      */
-    public function update(int $queueId, array $fieldArray): void
+    public function saveCrawlResult(int $queueId, CrawlResult $result): void
     {
-        $this->connectionPool->getConnectionForTable(self::TABLE_NAME)
-            ->update(self::TABLE_NAME, $fieldArray, [
-                'qid' => $queueId,
-            ]);
+        $this->update($queueId, [
+            'result_data' => $result->toResultData(),
+        ]);
     }
 
     public function findQueueEntry(int $queueId): ?QueueEntry
@@ -269,5 +266,16 @@ class QueueRepository implements LoggerAwareInterface
         if ($restriction !== null) {
             $queryBuilder->andWhere($restriction);
         }
+    }
+
+    /**
+     * @param array<string, int|string> $fields
+     */
+    private function update(int $queueId, array $fields): void
+    {
+        $this->connectionPool->getConnectionForTable(self::TABLE_NAME)
+            ->update(self::TABLE_NAME, $fields, [
+                'qid' => $queueId,
+            ]);
     }
 }

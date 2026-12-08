@@ -13,6 +13,9 @@
 * PSR-14 event `AOE\Crawler\Event\ModifyPageTSconfigEvent` changes the page TSconfig the crawler reads its configurations from
 * PSR-14 event `AOE\Crawler\Event\ModifyParameterValuesEvent` changes the values of a parameter of a crawler configuration, fx. to expand your own placeholders
 * PSR-14 event `AOE\Crawler\Event\ModifyCrawlerConfigurationsEvent` changes the crawler configurations of a page as `AOE\Crawler\Value\CrawlerConfiguration` objects
+* `CrawlerConfiguration::fromRecord()` creates a crawler configuration from a `tx_crawler_configuration` record
+* `CrawlerConfiguration->withUrls()` returns a copy of the crawler configuration with the expanded parameters and query strings
+* `QueueRepository->saveCrawlResult()` saves the `AOE\Crawler\Value\CrawlResult` of a queue entry
 
 ### Changed
 * Priority crawling uses the transports `crawler_high`, `crawler` and `crawler_low` (based on `sitemap_priority`) instead of sorting the queue
@@ -144,6 +147,10 @@
 * `ConfigurationService->getConfigurationsFromPageTS()` returns `AOE\Crawler\Value\CrawlerConfiguration` objects instead of arrays
 * `ConfigurationService->addConfigurationsFromDatabase()` takes and returns `AOE\Crawler\Value\CrawlerConfiguration` objects instead of arrays
 * The hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['processUrls']` still works with arrays, but entries of `$params['res']` that are not arrays are removed
+* `AfterQueueItemAddedEvent` takes the queue id as integer and the `AOE\Crawler\Value\CrawlResult` in its constructor instead of a field array
+* `AfterQueueItemAddedEvent->getQueueId()` returns an integer
+* `AfterQueueItemAddedEvent->getFieldArray()` is now `getCrawlResult()` and returns the `CrawlResult`
+* `AfterQueueItemAddedEvent->setFieldArray()` is now `setCrawlResult()`, listeners can change the saved result, but no other fields of the queue entry
 
 ### Fixed
 * Clearing the page cache no longer queues the URLs of crawler configurations whose `exclude` setting covers the page, Start Crawling and `crawler:buildQueue` already skipped them
@@ -174,6 +181,7 @@
 * `AOE\Crawler\Utility\MessageUtility`, the backend modules use `ModuleTemplate->addFlashMessage()`
 * `AOE\Crawler\Utility\TcaUtility`, replaced by `AOE\Crawler\Tca\ProcessingInstructionItemsProcessor`
 * Service `queryBuilder.tx_crawler_queue`, use `ConnectionPool->getQueryBuilderForTable('tx_crawler_queue')`
+* `QueueRepository->update()`, use `saveCrawlResult()` or `markAsCrawled()`
 * `DataHandlerHook->getQueueRepository()`
 * `DataHandlerHook->getQueueService()`
 * `DataHandlerHook->getPageRepository()`

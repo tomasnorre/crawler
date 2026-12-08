@@ -20,41 +20,35 @@ namespace AOE\Crawler\Tests\Unit\Event;
  */
 
 use AOE\Crawler\Event\AfterQueueItemAddedEvent;
+use AOE\Crawler\Value\CrawlResult;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\AOE\Crawler\Event\AfterQueueItemAddedEvent::class)]
-class AfterQueueItemAddedEventTest extends UnitTestCase
+#[CoversClass(AfterQueueItemAddedEvent::class)]
+final class AfterQueueItemAddedEventTest extends UnitTestCase
 {
-    protected bool $resetSingletonInstances = true;
-    private AfterQueueItemAddedEvent $subject;
-
-    protected function setUp(): void
+    #[Test]
+    public function returnsTheQueueIdAndTheCrawlResult(): void
     {
-        parent::setUp();
-        $queueId = 'qwerty';
-        $fieldArray = [
-            'field' => 'array',
-        ];
-        $this->subject = new AfterQueueItemAddedEvent($queueId, $fieldArray);
+        $crawlResult = CrawlResult::fromContent([
+            'vars' => [],
+        ]);
+
+        $subject = new AfterQueueItemAddedEvent(12, $crawlResult);
+
+        self::assertSame(12, $subject->getQueueId());
+        self::assertSame($crawlResult, $subject->getCrawlResult());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function defaultValuesTest(): void
+    #[Test]
+    public function setCrawlResultReplacesTheCrawlResult(): void
     {
-        self::assertEquals('qwerty', $this->subject->getQueueId());
+        $changedCrawlResult = CrawlResult::error('Changed by a listener');
+        $subject = new AfterQueueItemAddedEvent(12, CrawlResult::fromContent([]));
 
-        self::assertEquals([
-            'field' => 'array',
-        ], $this->subject->getFieldArray());
-    }
+        $subject->setCrawlResult($changedCrawlResult);
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function setterTest(): void
-    {
-        $differentArray = [
-            'different' => 'array',
-        ];
-        $this->subject->setFieldArray($differentArray);
-        self::assertEquals($differentArray, $this->subject->getFieldArray());
+        self::assertSame($changedCrawlResult, $subject->getCrawlResult());
     }
 }

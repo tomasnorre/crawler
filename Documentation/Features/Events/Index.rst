@@ -138,9 +138,15 @@ say `Doktype` or SEO Priority.
 AfterQueueItemAddedEvent
 ========================
 
-The AfterQueueItemAddedEvent can be helpful if you want a given action after
-the item is added. Here you have the `queueId` and `fieldArray` information for you
-usages and checks.
+The AfterQueueItemAddedEvent is dispatched after a queue entry is crawled,
+before its result is saved. `getQueueId()` returns the uid of the queue entry
+and `getCrawlResult()` the result as `AOE\Crawler\Value\CrawlResult`. With
+`setCrawlResult()` you can replace the result that is saved.
+
+..  versionchanged:: 14.0.0
+    The event carries a `CrawlResult` instead of a field array.
+    `getFieldArray()` and `setFieldArray()` are replaced by `getCrawlResult()`
+    and `setCrawlResult()`.
 
 ..  rst-class:: bignums-xxl
 

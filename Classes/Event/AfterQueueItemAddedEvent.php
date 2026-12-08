@@ -19,40 +19,36 @@ namespace AOE\Crawler\Event;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Value\CrawlResult;
+
 /**
+ * Dispatched after a queue entry is crawled, before its result is saved.
+ * Listeners can replace the result that is saved with setCrawlResult().
+ *
  * @internal since v12.0.0
  *
  * @psalm-api PSR-14 event for integrators
  */
 final class AfterQueueItemAddedEvent
 {
-    /**
-     * @param array<string, mixed> $fieldArray
-     */
     public function __construct(
-        private readonly int|string $queueId,
-        private array $fieldArray
+        private readonly int $queueId,
+        private CrawlResult $crawlResult,
     ) {
     }
 
-    public function getQueueId(): int|string
+    public function getQueueId(): int
     {
         return $this->queueId;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function getFieldArray(): array
+    public function getCrawlResult(): CrawlResult
     {
-        return $this->fieldArray;
+        return $this->crawlResult;
     }
 
-    /**
-     * @param array<string, mixed> $fieldArray
-     */
-    public function setFieldArray(array $fieldArray): void
+    public function setCrawlResult(CrawlResult $crawlResult): void
     {
-        $this->fieldArray = $fieldArray;
+        $this->crawlResult = $crawlResult;
     }
 }

@@ -67,7 +67,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
         $this->queueRepository->method('findPendingQueueEntry')->with(12)->willReturn(null);
         $this->queueExecutor->expects(self::never())->method('executeQueueEntry');
         $this->queueRepository->expects(self::never())->method('markAsCrawled');
-        $this->queueRepository->expects(self::never())->method('update');
+        $this->queueRepository->expects(self::never())->method('saveCrawlResult');
         $this->eventDispatcher->expects(self::never())->method('dispatch');
         $this->pageSkipReasonResolver->expects(self::never())->method('getExclusionReason');
 
@@ -121,20 +121,22 @@ class CrawlUrlHandlerTest extends UnitTestCase
             ],
         ]);
 
+        $changedResult = CrawlResult::error('Changed by a listener');
+
         $this->queueRepository->method('findQueueEntry')->with(12)->willReturn($queueEntry);
         // The record has no page_id, fx. a callback
         $this->pageSkipReasonResolver->expects(self::once())->method('getExclusionReason')->with(0)->willReturn(null);
         $this->eventDispatcher->expects(self::exactly(2))->method('dispatch')->willReturnCallback(
-            static function (object $event) use ($queueEntry, $modifiedQueueEntry): object {
+            static function (object $event) use ($queueEntry, $modifiedQueueEntry, $result, $changedResult): object {
                 if ($event instanceof BeforeQueueItemAddedEvent) {
                     self::assertSame(12, $event->getQueueId());
                     self::assertSame($queueEntry->toRow(), $event->getQueueRecord());
                     $event->setQueueRecord($modifiedQueueEntry->toRow());
                 }
                 if ($event instanceof AfterQueueItemAddedEvent) {
-                    $event->setFieldArray($event->getFieldArray() + [
-                        'added_by_listener' => 1,
-                    ]);
+                    self::assertSame(12, $event->getQueueId());
+                    self::assertSame($result, $event->getCrawlResult());
+                    $event->setCrawlResult($changedResult);
                 }
                 return $event;
             }
@@ -149,9 +151,9 @@ class CrawlUrlHandlerTest extends UnitTestCase
                 $repositoryCalls[] = ['markAsCrawled', $queueId, $execTime, $result];
             }
         );
-        $this->queueRepository->expects(self::once())->method('update')->willReturnCallback(
-            static function (int $queueId, array $fieldArray) use (&$repositoryCalls): void {
-                $repositoryCalls[] = ['update', $queueId, $fieldArray];
+        $this->queueRepository->expects(self::once())->method('saveCrawlResult')->willReturnCallback(
+            static function (int $queueId, CrawlResult $result) use (&$repositoryCalls): void {
+                $repositoryCalls[] = ['saveCrawlResult', $queueId, $result];
             }
         );
 
@@ -160,10 +162,7 @@ class CrawlUrlHandlerTest extends UnitTestCase
         // First the record is locked by marking it as crawled, then the result is stored
         self::assertSame([
             ['markAsCrawled', 12, 1_000_000, null],
-            ['update', 12, [
-                'result_data' => '{"content":"{\\"vars\\":{\\"status\\":\\"200 OK\\"}}"}',
-                'added_by_listener' => 1,
-            ]],
+            ['saveCrawlResult', 12, $changedResult],
         ], $repositoryCalls);
     }
 }

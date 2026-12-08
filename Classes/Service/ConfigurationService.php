@@ -79,13 +79,12 @@ class ConfigurationService
 
             $url = '?id=' . $pageId;
             $url .= $mountPoint !== '' ? '&MP=' . $mountPoint : '';
-            $configurations[$key] = $this->buildConfiguration(
-                $subCfg,
-                (string) $paramSets[$key],
-                $pageId,
-                $url,
-                'pagets'
+            $configuration = new CrawlerConfiguration(
+                settings: $subCfg,
+                parameters: GeneralUtility::explodeUrl2Array((string) $paramSets[$key]),
+                origin: 'pagets',
             );
+            $configurations[$key] = $this->addUrls($configuration, $pageId, $url);
         }
         return $configurations;
     }
@@ -112,13 +111,13 @@ class ConfigurationService
                 continue;
             }
 
-            $configurations[$key] = $this->buildConfiguration(
-                $this->buildSubConfigurationFromRecord($configurationRecord),
-                (string) $configurationRecord['configuration'],
-                $pageId,
-                '?id=' . $pageId,
-                'tx_crawler_configuration_' . $configurationRecord['uid']
+            $configuration = CrawlerConfiguration::fromRecord(
+                $configurationRecord,
+                $this->parseProcessingInstructionParameters(
+                    (string) $configurationRecord['processing_instruction_parameters_ts']
+                )
             );
+            $configurations[$key] = $this->addUrls($configuration, $pageId, '?id=' . $pageId);
         }
         return $configurations;
     }
@@ -149,50 +148,32 @@ class ConfigurationService
     }
 
     /**
-     * @param array<string, mixed> $configurationRecord
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
-    private function buildSubConfigurationFromRecord(array $configurationRecord): array
+    private function parseProcessingInstructionParameters(string $typoScript): array
     {
-        $typoScriptTree = $this->typoScriptStringFactory->parseFromString(
-            $configurationRecord['processing_instruction_parameters_ts'],
-            new AstBuilder(new NoopEventDispatcher())
-        );
-
-        return [
-            'procInstrFilter' => $configurationRecord['processing_instruction_filter'],
-            'procInstrParams.' => $typoScriptTree->toArray(),
-            'baseUrl' => $configurationRecord['base_url'],
-            'force_ssl' => (int) $configurationRecord['force_ssl'],
-            'userGroups' => $configurationRecord['fegroups'],
-            'exclude' => $configurationRecord['exclude'],
-            'key' => $configurationRecord['name'],
-        ];
+        return $this->typoScriptStringFactory
+            ->parseFromString($typoScript, new AstBuilder(new NoopEventDispatcher()))
+            ->toArray();
     }
 
     /**
-     * @param array<array-key, mixed> $settings
+     * Adds the values of each parameter and the query strings of the URLs to the configuration
      */
-    private function buildConfiguration(
-        array $settings,
-        string $parameters,
+    private function addUrls(
+        CrawlerConfiguration $configuration,
         int $pageId,
-        string $baseQueryString,
-        string $origin
+        string $baseQueryString
     ): CrawlerConfiguration {
-        $parsedParameters = GeneralUtility::explodeUrl2Array($parameters);
-        $expandedParameters = $this->parameterExpander->expand($parsedParameters, $pageId);
+        $expandedParameters = $this->parameterExpander->expand($configuration->parameters, $pageId);
 
-        return new CrawlerConfiguration(
-            settings: $settings,
-            parameters: $parsedParameters,
-            expandedParameters: $expandedParameters,
-            queryStrings: $this->queryStringCombiner->combine(
+        return $configuration->withUrls(
+            $expandedParameters,
+            $this->queryStringCombiner->combine(
                 $baseQueryString,
                 $expandedParameters,
                 $this->extensionSettings->maxCompileUrls
-            ),
-            origin: $origin,
+            )
         );
     }
 
