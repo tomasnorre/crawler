@@ -11,3 +11,7 @@
 ,2,3,"pages","categories"
 ,1,4,"pages","categories"
 ,2,4,"pages","categories"
+"sys_category"
+,"uid","pid","title"
+,1,1,"Category 1"
+,2,1,"Category 2"

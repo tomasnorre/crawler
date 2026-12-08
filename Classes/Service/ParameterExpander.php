@@ -203,11 +203,11 @@ class ParameterExpander
             ->add(GeneralUtility::makeInstance(DeletedRestriction::class));
 
         $queryBuilder
-            ->select($fieldName)
+            ->select($this->prefixWithTableName($table, $fieldName))
             ->from($table)
             ->where(
                 $queryBuilder->expr()->in(
-                    $tableOptions->pageUidFieldName,
+                    $this->prefixWithTableName($table, $tableOptions->pageUidFieldName),
                     $queryBuilder->createNamedParameter(
                         $this->getPidArray($tableOptions->recursiveDepth, $tableOptions->getStoragePageUid($pid)),
                         ArrayParameterType::INTEGER
@@ -216,24 +216,36 @@ class ParameterExpander
                 $tableOptions->where
             );
 
-        // TODO: Fails with "ambiguous column name" when an additional table has a uid field too,
-        // because the selected field is not prefixed with the table name
         foreach ($tableOptions->additionalTables as $additionalTable) {
             $queryBuilder->from($additionalTable);
         }
 
         $transOrigPointerField = $GLOBALS['TCA'][$table]['ctrl']['transOrigPointerField'] ?? false;
         if ($tableOptions->onlyDefaultLanguageRecords && $transOrigPointerField) {
-            $queryBuilder->andWhere($queryBuilder->expr()->lte($transOrigPointerField, 0));
+            $queryBuilder->andWhere(
+                $queryBuilder->expr()->lte($this->prefixWithTableName($table, $transOrigPointerField), 0)
+            );
         }
 
         $statement = $queryBuilder->executeQuery();
 
         $rows = [];
         while ($row = $statement->fetchAssociative()) {
+            // The result row holds the field without the table name
             $rows[$row[$fieldName]] = $row;
         }
         return array_keys($rows);
+    }
+
+    /**
+     * Additional tables can have fields with the same name, fx. uid or pid. The table name makes the field unique.
+     */
+    private function prefixWithTableName(string $table, string $fieldName): string
+    {
+        if (str_contains($fieldName, '.')) {
+            return $fieldName;
+        }
+        return $table . '.' . $fieldName;
     }
 
     /**

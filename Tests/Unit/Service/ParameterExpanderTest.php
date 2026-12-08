@@ -229,9 +229,9 @@ class ParameterExpanderTest extends UnitTestCase
             ],
         ];
         $queryBuilder = $this->createQueryBuilder(
-            'uid',
+            'tt_content.uid',
             'tt_content',
-            'pid',
+            'tt_content.pid',
             [5],
             '',
             [[
@@ -272,9 +272,9 @@ class ParameterExpanderTest extends UnitTestCase
         $pageRepository = $this->createMock(PageRepository::class);
         $pageRepository->expects(self::once())->method('getPageIdsRecursive')->with([12], 2)->willReturn([12, 13]);
         $queryBuilder = $this->createQueryBuilder(
-            'path_segment',
+            'tx_news.path_segment',
             'tx_news',
-            'storage',
+            'tx_news.storage',
             [12, 13],
             'hidden = 0',
             [[
@@ -284,7 +284,7 @@ class ParameterExpanderTest extends UnitTestCase
             ]],
             ['sys_category', 'sys_category_record_mm']
         );
-        $queryBuilder->expects(self::once())->method('andWhere')->with('l10n_parent <= 0')->willReturnSelf();
+        $queryBuilder->expects(self::once())->method('andWhere')->with('tx_news.l10n_parent <= 0')->willReturnSelf();
         $connectionPool = $this->createConnectionPool('tx_news', $queryBuilder);
 
         self::assertSame([
@@ -301,7 +301,7 @@ class ParameterExpanderTest extends UnitTestCase
         $GLOBALS['TCA']['tx_table'] = [
             'ctrl' => [],
         ];
-        $queryBuilder = $this->createQueryBuilder('uid', 'tx_table', 'pid', [5], '', [[
+        $queryBuilder = $this->createQueryBuilder('tx_table.uid', 'tx_table', 'tx_table.pid', [5], '', [[
             'uid' => 1,
         ]]);
         $queryBuilder->expects(self::never())->method('andWhere');
@@ -311,6 +311,32 @@ class ParameterExpanderTest extends UnitTestCase
             'uid' => [1],
         ], $this->createSubject($connectionPool)->expand([
             'uid' => '[_TABLE:tx_table; _ENABLELANG:1]',
+        ], 5));
+    }
+
+    #[Test]
+    public function expandKeepsTableNameOfPidField(): void
+    {
+        $GLOBALS['TCA']['pages'] = [
+            'ctrl' => [],
+        ];
+        $queryBuilder = $this->createQueryBuilder(
+            'pages.uid',
+            'pages',
+            'pages.pid',
+            [5],
+            '',
+            [[
+                'uid' => 7,
+            ]],
+            ['sys_category']
+        );
+        $connectionPool = $this->createConnectionPool('pages', $queryBuilder);
+
+        self::assertSame([
+            'page' => [7],
+        ], $this->createSubject($connectionPool)->expand([
+            'page' => '[_TABLE:pages; _PIDFIELD:pages.pid; _ADDTABLE:sys_category]',
         ], 5));
     }
 
