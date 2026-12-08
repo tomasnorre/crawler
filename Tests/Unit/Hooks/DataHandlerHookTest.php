@@ -22,7 +22,6 @@ namespace AOE\Crawler\Tests\Unit\Hooks;
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Hooks\DataHandlerHook;
 use AOE\Crawler\Queue\PageEnqueuer;
-use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -54,13 +53,10 @@ class DataHandlerHookTest extends UnitTestCase
             ]
         );
 
-        $dataHandlerHook->addFlushedPagesToCrawlerQueue(
-            [
+        $dataHandlerHook->addFlushedPagesToCrawlerQueue([
                 'table' => 'pages',
                 'pageIdArray' => [0, 1, 2],
-            ],
-            $this->createStub(DataHandler::class)
-        );
+            ]);
 
         self::assertSame([1], $this->pagesAddedToQueue);
     }
@@ -90,8 +86,7 @@ class DataHandlerHookTest extends UnitTestCase
             [
                 'table' => 'tt_content',
                 'pageIdArray' => [0, 1, 2, 3],
-            ],
-            $this->createStub(DataHandler::class)
+            ]
         );
 
         self::assertSame([1, 3], $this->pagesAddedToQueue);
@@ -119,8 +114,7 @@ class DataHandlerHookTest extends UnitTestCase
             [
                 'table' => 'tt_content',
                 'pageIdArray' => [0, 1, 3000],
-            ],
-            $this->createStub(DataHandler::class)
+            ]
         );
 
         self::assertSame([1], $this->pagesAddedToQueue);
@@ -144,13 +138,10 @@ class DataHandlerHookTest extends UnitTestCase
             ]
         );
 
-        $dataHandlerHook->addFlushedPagesToCrawlerQueue(
-            [
+        $dataHandlerHook->addFlushedPagesToCrawlerQueue([
                 'table' => 'pages',
                 'pageIdArray' => ['0', '1', '2'],
-            ],
-            $this->createStub(DataHandler::class)
-        );
+            ]);
 
         self::assertSame([1], $this->pagesAddedToQueue);
     }
@@ -169,13 +160,10 @@ class DataHandlerHookTest extends UnitTestCase
 
         $dataHandlerHook = new DataHandlerHook($pageRepository, $queueRepository, $pageEnqueuer);
 
-        $dataHandlerHook->addFlushedPagesToCrawlerQueue(
-            [
+        $dataHandlerHook->addFlushedPagesToCrawlerQueue([
                 'table' => 'pages',
                 'pageIdArray' => [],
-            ],
-            $this->createStub(DataHandler::class)
-        );
+            ]);
     }
 
     /**

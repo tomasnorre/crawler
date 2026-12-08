@@ -32,6 +32,8 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 /**
  * Calls Guzzle / CURL (based on TYPO3 settings) for fetching a URL.
  * @internal since v12.0.0
+ *
+ * @psalm-api Created by the CrawlStrategyFactory through its service locator
  */
 class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInterface
 {

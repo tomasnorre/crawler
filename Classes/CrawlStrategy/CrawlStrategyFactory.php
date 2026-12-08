@@ -11,6 +11,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
 /**
  * @internal since v12.0.0
+ *
+ * @psalm-api Injected into the QueueExecutor by dependency injection
  */
 final readonly class CrawlStrategyFactory
 {

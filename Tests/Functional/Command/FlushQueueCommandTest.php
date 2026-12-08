@@ -20,8 +20,8 @@ namespace AOE\Crawler\Tests\Functional\Command;
  */
 
 use AOE\Crawler\Command\FlushQueueCommand;
-use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
+use AOE\Crawler\Tests\Functional\QueueTableTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -30,12 +30,11 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 class FlushQueueCommandTest extends FunctionalTestCase
 {
     use BackendRequestTestTrait;
+    use QueueTableTestTrait;
 
     protected array $coreExtensionsToLoad = ['info'];
 
     protected array $testExtensionsToLoad = ['typo3conf/ext/crawler'];
-
-    protected \AOE\Crawler\Domain\Repository\QueueRepository $queueRepository;
 
     protected \Symfony\Component\Console\Tester\CommandTester $commandTester;
 
@@ -45,7 +44,6 @@ class FlushQueueCommandTest extends FunctionalTestCase
         $this->setupBackendRequest();
 
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_crawler_queue.csv');
-        $this->queueRepository = $this->get(QueueRepository::class);
 
         $command = $this->get(FlushQueueCommand::class);
         $this->commandTester = new CommandTester($command);
@@ -65,7 +63,7 @@ class FlushQueueCommandTest extends FunctionalTestCase
         $commandOutput = $this->commandTester->getDisplay();
 
         self::assertStringContainsString($expectedOutput, $commandOutput);
-        self::assertCount($expectedCount, $this->queueRepository->findAll());
+        self::assertCount($expectedCount, $this->findAllQueueEntries());
     }
 
     public static function flushQueueDataProvider(): iterable
@@ -103,7 +101,7 @@ class FlushQueueCommandTest extends FunctionalTestCase
             self::assertSame(1794663700, $exception->getCode());
         }
 
-        self::assertCount(15, $this->queueRepository->findAll());
+        self::assertCount(15, $this->findAllQueueEntries());
     }
 
     public static function invalidModeDataProvider(): iterable

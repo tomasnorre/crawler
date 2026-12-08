@@ -20,10 +20,10 @@ namespace AOE\Crawler\Tests\Functional\Command;
  */
 
 use AOE\Crawler\Command\BuildQueueCommand;
-use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\Message\CrawlUrlMessage;
 use AOE\Crawler\Tests\Functional\BackendRequestTestTrait;
 use AOE\Crawler\Tests\Functional\LanguageServiceTestTrait;
+use AOE\Crawler\Tests\Functional\QueueTableTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -37,6 +37,7 @@ class BuildQueueCommandTest extends FunctionalTestCase
 {
     use BackendRequestTestTrait;
     use LanguageServiceTestTrait;
+    use QueueTableTestTrait;
     use SiteBasedTestTrait;
 
     /**
@@ -74,8 +75,6 @@ class BuildQueueCommandTest extends FunctionalTestCase
 
     protected array $testExtensionsToLoad = ['typo3conf/ext/crawler'];
 
-    protected QueueRepository $queueRepository;
-
     protected CommandTester $commandTester;
 
     protected function setUp(): void
@@ -99,7 +98,6 @@ class BuildQueueCommandTest extends FunctionalTestCase
             ]
         );
 
-        $this->queueRepository = $this->get(QueueRepository::class);
         $command = GeneralUtility::makeInstance(BuildQueueCommand::class);
         $this->commandTester = new CommandTester($command);
     }
@@ -116,7 +114,7 @@ class BuildQueueCommandTest extends FunctionalTestCase
         $this->commandTester->execute($arguments);
 
         self::assertStringContainsString($expectedOutput, $this->commandTester->getDisplay());
-        self::assertCount($expectedCount, $this->queueRepository->findAll());
+        self::assertCount($expectedCount, $this->findAllQueueEntries());
     }
 
     #[Test]
@@ -128,7 +126,7 @@ class BuildQueueCommandTest extends FunctionalTestCase
             '--mode' => 'queue',
         ]);
 
-        $queueEntries = $this->queueRepository->findAll();
+        $queueEntries = $this->findAllQueueEntries();
         self::assertCount(1, $queueEntries);
         self::assertSame(0, (int) $queueEntries[0]['exec_time']);
 
@@ -157,7 +155,7 @@ class BuildQueueCommandTest extends FunctionalTestCase
             '--mode' => 'exec',
         ]);
 
-        $queueEntries = $this->queueRepository->findAll();
+        $queueEntries = $this->findAllQueueEntries();
         self::assertCount(1, $queueEntries);
         self::assertGreaterThan(0, (int) $queueEntries[0]['exec_time']);
         self::assertNotSame('', $queueEntries[0]['result_data']);

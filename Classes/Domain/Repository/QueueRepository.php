@@ -23,7 +23,6 @@ use AOE\Crawler\Configuration\ExtensionConfigurationProvider;
 use AOE\Crawler\Value\CrawlResult;
 use AOE\Crawler\Value\QueueEntry;
 use AOE\Crawler\Value\QueueFilter;
-use Doctrine\DBAL\Exception;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\Database\Connection;
@@ -270,18 +269,5 @@ class QueueRepository implements LoggerAwareInterface
         if ($restriction !== null) {
             $queryBuilder->andWhere($restriction);
         }
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     * @throws Exception
-     */
-    public function findAll(): array
-    {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $queryBuilder
-            ->select('*')
-            ->from(self::TABLE_NAME);
-        return $queryBuilder->executeQuery()->fetchAllAssociative();
     }
 }

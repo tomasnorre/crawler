@@ -24,6 +24,8 @@ namespace AOE\Crawler\Value;
  * a page with one of its configurations, or with the reason why it has none
  *
  * @internal
+ *
+ * @psalm-api Read by Resources/Private/Templates/Backend/ShowCrawlerInformation.html
  */
 final readonly class QueueRow
 {

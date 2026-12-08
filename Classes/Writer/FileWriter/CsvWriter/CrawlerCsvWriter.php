@@ -24,6 +24,8 @@ use TYPO3\CMS\Core\Utility\CsvUtility;
 
 /**
  * @internal since v9.2.5
+ *
+ * @psalm-api Injected as the CsvWriterInterface by dependency injection
  */
 final class CrawlerCsvWriter implements CsvWriterInterface
 {

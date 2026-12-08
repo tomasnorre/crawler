@@ -21,7 +21,6 @@ namespace AOE\Crawler\Hooks;
 
 use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\PageEnqueuer;
-use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 
 /**
@@ -40,10 +39,8 @@ class DataHandlerHook
 
     /**
      * @param array{pageIdArray: array<int|string>, functionID: string, table?: string, uid?: int, cacheCmd?: int|string} $parameters
-     *
-     * @noRector \Rector\DeadCode\Rector\ClassMethod\RemoveUnusedParameterRector
      */
-    public function addFlushedPagesToCrawlerQueue(array $parameters, DataHandler $dataHandler): void
+    public function addFlushedPagesToCrawlerQueue(array $parameters): void
     {
         foreach ($parameters['pageIdArray'] as $pageId) {
             $pageId = (int) $pageId;
