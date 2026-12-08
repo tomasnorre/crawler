@@ -63,14 +63,24 @@ final readonly class ExpandedParameters
     }
 
     /**
-     * The number of value combinations, which is 1 if there are no parameters
+     * The number of value combinations, which is 1 if there are no parameters.
+     * A float if the number is larger than PHP_INT_MAX, so the backend module can still show it.
      */
-    public function getCombinationCount(): int
+    public function getCombinationCount(): int|float
     {
+        // Not array_product(): on PHP 8.2 it returns a negative number when the product is too large for an integer
         $combinationCount = 1;
         foreach ($this->parameters as $parameter) {
-            $combinationCount *= $parameter->getValueCount();
+            $combinationCount = $this->multiply($combinationCount, $parameter->getValueCount());
         }
         return $combinationCount;
+    }
+
+    /**
+     * Above PHP_INT_MAX, PHP continues the multiplication with a float
+     */
+    private function multiply(int|float $product, int $factor): int|float
+    {
+        return $product * $factor;
     }
 }

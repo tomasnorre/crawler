@@ -74,6 +74,17 @@ final class ExpandedParametersTest extends UnitTestCase
     }
 
     #[Test]
+    public function getCombinationCountIsAFloatIfItIsLargerThanTheIntegerRange(): void
+    {
+        $parameters = [];
+        for ($parameterNumber = 0; $parameterNumber < 64; $parameterNumber++) {
+            $parameters[] = new ExpandedParameter('p' . $parameterNumber, ['0', '1']);
+        }
+
+        self::assertSame(2.0 ** 64, (new ExpandedParameters($parameters))->getCombinationCount());
+    }
+
+    #[Test]
     public function getCombinationCountIsOneWithoutParameters(): void
     {
         self::assertSame(1, (new ExpandedParameters())->getCombinationCount());
