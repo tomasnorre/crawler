@@ -23,8 +23,7 @@ namespace AOE\Crawler\Value;
  * The parameters of a crawler configuration with the values they are expanded to,
  * every combination of these values is one URL
  *
- * It keeps the array of the configuration as it is: PHP shares it instead of copying it, so the rows of a large
- * page tree take no extra memory when nobody renders them, fx. in `crawler:buildQueue`
+ * It keeps the array of the configuration as it is, the strings for the backend module are only built when rendering
  *
  * @internal
  *

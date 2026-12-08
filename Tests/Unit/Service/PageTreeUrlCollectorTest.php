@@ -179,10 +179,26 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
 
         self::assertEquals(
             [$default, $news],
-            $pageTreeUrlCollector->getQueueRowsForPage(new CrawlRun(0, 30), [
+            $pageTreeUrlCollector->getQueueRowsForPage(new CrawlRun(0, 30, areQueueRowsRendered: true), [
                 'uid' => 5,
             ], 'Page title', '<icon/>')
         );
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function getQueueRowsForPageKeepsNoExpandedParametersIfTheRowsAreNotRendered(): void
+    {
+        $pageTreeUrlCollector = $this->createCollectorForRows([
+            'default' => $this->getConfiguration('default', expandedParameters: [
+                'L' => ['0', '1'],
+            ]),
+        ]);
+
+        $rows = $pageTreeUrlCollector->getQueueRowsForPage(new CrawlRun(0, 30), [
+            'uid' => 5,
+        ], 'Page title');
+
+        self::assertEquals(new ExpandedParameters(), $rows[0]->expandedParameters);
     }
 
     #[\PHPUnit\Framework\Attributes\Test]

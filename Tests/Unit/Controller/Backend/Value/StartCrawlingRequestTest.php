@@ -126,4 +126,27 @@ final class StartCrawlingRequestTest extends UnitTestCase
         yield 'A download' => [false, true, CrawlRunMode::CollectDownloadUrls];
         yield 'Crawling and a download' => [true, true, CrawlRunMode::AddToQueue];
     }
+
+    #[DataProvider('queueRowsRenderedDataProvider')]
+    #[Test]
+    public function areQueueRowsRenderedOnlyIfNeitherCrawlingNorADownloadIsRequested(
+        bool $isCrawlRequested,
+        bool $isDownloadRequested,
+        bool $expected
+    ): void {
+        $startCrawlingRequest = new StartCrawlingRequest(
+            isCrawlRequested: $isCrawlRequested,
+            isDownloadRequested: $isDownloadRequested,
+        );
+
+        self::assertSame($expected, $startCrawlingRequest->areQueueRowsRendered());
+    }
+
+    public static function queueRowsRenderedDataProvider(): iterable
+    {
+        yield 'Neither crawling nor a download' => [false, false, true];
+        yield 'Crawling' => [true, false, false];
+        yield 'A download' => [false, true, false];
+        yield 'Crawling and a download' => [true, true, false];
+    }
 }

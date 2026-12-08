@@ -61,6 +61,8 @@ final class CrawlRun
      * @param list<string> $processingInstructions If not empty, only URLs of these processing instructions are used
      * @param array<array-key, string> $configurationSelection If not empty, only these configuration keys are used
      * @param int|null $setId The set id of the queue entries, a new one if null
+     * @param bool $areQueueRowsRendered True if the queue rows are rendered, as in the backend module. Only then they
+     *                                   keep the expanded parameter values, which take a lot of memory on large page trees
      */
     public function __construct(
         public readonly int $scheduledTime,
@@ -69,6 +71,7 @@ final class CrawlRun
         public readonly array $processingInstructions = [],
         public readonly array $configurationSelection = [],
         ?int $setId = null,
+        public readonly bool $areQueueRowsRendered = false,
     ) {
         $this->setId = $setId ?? GeneralUtility::md5int(microtime());
     }
