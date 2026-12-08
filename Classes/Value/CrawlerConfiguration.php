@@ -19,6 +19,8 @@ namespace AOE\Crawler\Value;
  * The TYPO3 project - inspiring people to share!
  */
 
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+
 /**
  * A crawler configuration of a page, from the "tx_crawler.crawlerCfg.paramSets" of its page TSconfig
  * or from a crawler configuration record
@@ -44,6 +46,51 @@ final readonly class CrawlerConfiguration
         public array $queryStrings = [],
         public string $origin = '',
     ) {
+    }
+
+    /**
+     * Creates the configuration from a crawler configuration record (tx_crawler_configuration),
+     * without the expanded parameters and query strings, see withUrls()
+     *
+     * @param array<array-key, mixed> $record
+     * @param array<array-key, mixed> $processingInstructionParameters The parsed TypoScript of the field
+     *                                                                 "processing_instruction_parameters_ts"
+     */
+    public static function fromRecord(array $record, array $processingInstructionParameters): self
+    {
+        $fields = new TypedArray($record);
+
+        return new self(
+            // The settings have the same keys, order and types as before, so the hashes in the queue stay valid
+            settings: [
+                'procInstrFilter' => $fields->getString('processing_instruction_filter'),
+                'procInstrParams.' => $processingInstructionParameters,
+                'baseUrl' => $fields->getString('base_url'),
+                'force_ssl' => $fields->getInt('force_ssl'),
+                'userGroups' => $fields->getString('fegroups'),
+                'exclude' => $fields->getString('exclude'),
+                'key' => $fields->getString('name'),
+            ],
+            parameters: GeneralUtility::explodeUrl2Array($fields->getString('configuration')),
+            origin: 'tx_crawler_configuration_' . $fields->getInt('uid'),
+        );
+    }
+
+    /**
+     * A copy of the configuration with the values of each parameter and the query strings of the URLs
+     *
+     * @param array<array-key, array<array-key, mixed>> $expandedParameters
+     * @param list<string> $queryStrings
+     */
+    public function withUrls(array $expandedParameters, array $queryStrings): self
+    {
+        return new self(
+            settings: $this->settings,
+            parameters: $this->parameters,
+            expandedParameters: $expandedParameters,
+            queryStrings: $queryStrings,
+            origin: $this->origin,
+        );
     }
 
     /**

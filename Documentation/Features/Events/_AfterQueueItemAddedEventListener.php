@@ -8,8 +8,12 @@ use AOE\Crawler\Event\AfterQueueItemAddedEvent;
 
 final class AfterQueueItemAddedEventListener
 {
-    public function __invoke(AfterQueueItemAddedEvent $afterQueueItemAddedEvent)
+    public function __invoke(AfterQueueItemAddedEvent $afterQueueItemAddedEvent): void
     {
-        // Implement your wanted logic, you have the `$queueId` and `$fieldArray` information
+        $crawlResult = $afterQueueItemAddedEvent->getCrawlResult();
+        if ($crawlResult->getErrorLog() !== []) {
+            // Implement your wanted logic, fx. report the errors of the queue entry
+            // $afterQueueItemAddedEvent->getQueueId()
+        }
     }
 }

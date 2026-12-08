@@ -77,10 +77,8 @@ final readonly class CrawlUrlHandler
         $result = $this->queueExecutor->executeQueueEntry($queueEntry);
 
         /** @var AfterQueueItemAddedEvent $afterEvent */
-        $afterEvent = $this->eventDispatcher->dispatch(new AfterQueueItemAddedEvent($queueId, [
-            'result_data' => $result->toResultData(),
-        ]));
-        $this->queueRepository->update($queueId, $afterEvent->getFieldArray());
+        $afterEvent = $this->eventDispatcher->dispatch(new AfterQueueItemAddedEvent($queueId, $result));
+        $this->queueRepository->saveCrawlResult($queueId, $afterEvent->getCrawlResult());
 
         return $result;
     }

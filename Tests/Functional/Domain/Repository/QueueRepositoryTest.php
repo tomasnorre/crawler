@@ -78,16 +78,14 @@ class QueueRepositoryTest extends FunctionalTestCase
     #[Test]
     public function markAsCrawledSetsTheExecTimeAndKeepsTheResult(): void
     {
-        $this->subject->update(1004, [
-            'result_data' => 'result',
-        ]);
+        $this->subject->saveCrawlResult(1004, CrawlResult::error('Failed'));
 
         $this->subject->markAsCrawled(1004, 123);
 
         self::assertNull($this->subject->findPendingQueueEntry(1004));
         $queueEntry = $this->subject->findQueueEntry(1004);
         self::assertSame(123, $queueEntry?->execTime);
-        self::assertSame('result', $queueEntry->resultData);
+        self::assertSame(CrawlResult::error('Failed')->toResultData(), $queueEntry->resultData);
     }
 
     #[Test]
@@ -101,16 +99,12 @@ class QueueRepositoryTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function updateChangesFieldsOfRecord(): void
+    public function saveCrawlResultSavesTheResultAndKeepsTheEntryPending(): void
     {
-        $this->subject->update(1004, [
-            'exec_time' => 123,
-            'result_data' => 'result',
-        ]);
+        $this->subject->saveCrawlResult(1004, CrawlResult::error('Failed'));
 
-        $queueEntry = $this->subject->findQueueEntry(1004);
-        self::assertSame(123, $queueEntry?->execTime);
-        self::assertSame('result', $queueEntry->resultData);
+        $queueEntry = $this->subject->findPendingQueueEntry(1004);
+        self::assertSame(CrawlResult::error('Failed')->toResultData(), $queueEntry?->resultData);
     }
 
     #[Test]

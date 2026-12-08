@@ -138,9 +138,15 @@ say `Doktype` or SEO Priority.
 AfterQueueItemAddedEvent
 ========================
 
-The AfterQueueItemAddedEvent can be helpful if you want a given action after
-the item is added. Here you have the `queueId` and `fieldArray` information for you
-usages and checks.
+The AfterQueueItemAddedEvent is dispatched after a queue entry is crawled,
+before its result is saved. `getQueueId()` returns the uid of the queue entry
+and `getCrawlResult()` the result as `AOE\Crawler\Value\CrawlResult`. With
+`setCrawlResult()` you can replace the result that is saved.
+
+..  versionchanged:: 14.0.0
+    The event carries a `CrawlResult` instead of a field array.
+    `getFieldArray()` and `setFieldArray()` are replaced by `getCrawlResult()`
+    and `setCrawlResult()`.
 
 ..  rst-class:: bignums-xxl
 
@@ -248,6 +254,18 @@ one with the changed values. Its properties are:
     fx. `['?id=5&L=0', '?id=5&L=1']`
 *   `origin`: where the configuration comes from, `pagets` or
     `tx_crawler_configuration_<uid>`
+
+Two methods help to create configurations:
+
+*   `withUrls($expandedParameters, $queryStrings)` returns a copy of the
+    configuration with other expanded parameters and query strings. The
+    settings, parameters and origin stay the same, so the copy has the same
+    hash in the queue as the original configuration.
+*   `CrawlerConfiguration::fromRecord($record, $processingInstructionParameters)`
+    creates a configuration from a `tx_crawler_configuration` record. Pass the
+    field `processing_instruction_parameters_ts` already parsed from
+    TypoScript to an array. The expanded parameters and query strings are
+    empty, add them with `withUrls()`.
 
 The listener below adds a URL with `&campaign=winter` for each URL of the
 configuration `default`. It is registered by the :php:`#[AsEventListener]`

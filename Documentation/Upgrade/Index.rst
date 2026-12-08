@@ -93,8 +93,27 @@ Changed functionality
     consume them in that order: `messenger:consume crawler_high crawler crawler_low`.
 
 *   The result of a crawl is stored by the message handler, after the event
-    `AOE\Crawler\Event\AfterQueueItemAddedEvent` has been dispatched. Listeners
-    can still modify the stored fields with `setFieldArray()`.
+    `AOE\Crawler\Event\AfterQueueItemAddedEvent` has been dispatched. The
+    event carries the result as `AOE\Crawler\Value\CrawlResult` instead of a
+    field array: listeners replace the stored result with `setCrawlResult()`
+    instead of `setFieldArray()`, other fields of the queue entry can no longer
+    be changed.
+    Update your listeners together with the crawler:
+
+    #.  Stop the running workers (`messenger:consume`) and any
+        `crawler:buildQueue --mode exec` runs, which crawl without the
+        workers.
+    #.  Deploy the new crawler version and your updated listeners.
+    #.  Start the workers again. A worker that keeps running during the
+        update still has the old listener code in memory.
+
+    A listener that still calls `getFieldArray()` or
+    `setFieldArray()` fails after the entry is marked as crawled, and the
+    result of that entry is not saved. The same happens the other way round if
+    you go back to an older crawler version with listeners that already call
+    `getCrawlResult()` or `setCrawlResult()`. Such entries are not crawled
+    again on their own: re-crawl them from the :guilabel:`Crawler log` once
+    the listeners fit the crawler version.
 
 *   Re-crawling an entry from the :guilabel:`Crawler log` dispatches a message,
     the result is visible once the worker has processed it.

@@ -245,20 +245,16 @@ final class QueueRepositoryTest extends UnitTestCase
     }
 
     #[Test]
-    public function updateChangesTheGivenFieldsOfTheEntry(): void
+    public function saveCrawlResultSavesTheResultOfTheEntry(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects(self::once())->method('update')->with('tx_crawler_queue', [
-            'result_data' => 'result',
-            'added_by_listener' => 1,
+            'result_data' => CrawlResult::error('Failed')->toResultData(),
         ], [
             'qid' => 12,
         ]);
 
-        $this->createSubjectForConnection($connection)->update(12, [
-            'result_data' => 'result',
-            'added_by_listener' => 1,
-        ]);
+        $this->createSubjectForConnection($connection)->saveCrawlResult(12, CrawlResult::error('Failed'));
     }
 
     private function createSubjectForConnection(Connection $connection): QueueRepository

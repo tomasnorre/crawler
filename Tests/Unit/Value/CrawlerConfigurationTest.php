@@ -208,4 +208,96 @@ final class CrawlerConfigurationTest extends UnitTestCase
         self::assertSame('', $configuration->origin);
         self::assertSame(['?id=5'], $configuration->queryStrings);
     }
+
+    #[Test]
+    public function fromRecordCreatesTheConfigurationFromTheFieldsOfTheRecord(): void
+    {
+        $configuration = CrawlerConfiguration::fromRecord(self::RECORD, [
+            'foo' => 'bar',
+        ]);
+
+        self::assertSame('default', $configuration->getName());
+        self::assertSame('tx_indexedsearch_reindex', $configuration->getProcessingInstructionFilter());
+        self::assertSame([
+            'foo' => 'bar',
+        ], $configuration->getProcessingInstructionParameters());
+        self::assertSame('https://example.com/', $configuration->getBaseUrl());
+        self::assertSame(1, $configuration->getForceSsl());
+        self::assertSame('1,2', $configuration->getUserGroups());
+        self::assertSame('6', $configuration->getExclude());
+        self::assertSame([
+            'L' => '1',
+        ], $configuration->parameters);
+        self::assertSame('tx_crawler_configuration_7', $configuration->origin);
+        self::assertSame([], $configuration->expandedParameters);
+        self::assertSame([], $configuration->queryStrings);
+    }
+
+    #[Test]
+    public function fromRecordKeepsTheHashOfTheConfiguration(): void
+    {
+        // The hash is stored in the queue, so it must not change for the same record
+        $configuration = CrawlerConfiguration::fromRecord(self::RECORD, [
+            'foo' => 'bar',
+        ]);
+
+        self::assertSame('8a8e3d9f3c862da90c9177cc0797ae29', $configuration->getHash());
+    }
+
+    #[Test]
+    public function fromRecordReadsMissingFieldsAsEmpty(): void
+    {
+        $configuration = CrawlerConfiguration::fromRecord([], []);
+
+        self::assertSame([
+            'procInstrFilter' => '',
+            'procInstrParams.' => [],
+            'baseUrl' => '',
+            'force_ssl' => 0,
+            'userGroups' => '',
+            'exclude' => '',
+            'key' => '',
+        ], $configuration->settings);
+        self::assertSame([], $configuration->parameters);
+        self::assertSame('tx_crawler_configuration_0', $configuration->origin);
+    }
+
+    #[Test]
+    public function withUrlsReturnsACopyWithTheExpandedParametersAndQueryStrings(): void
+    {
+        $configuration = new CrawlerConfiguration(
+            settings: [
+                'key' => 'news',
+            ],
+            parameters: [
+                'L' => '[0|1]',
+            ],
+            origin: 'pagets',
+        );
+
+        $configurationWithUrls = $configuration->withUrls([
+            'L' => [0, 1],
+        ], ['?id=5&L=0', '?id=5&L=1']);
+
+        self::assertSame([], $configuration->queryStrings);
+        self::assertSame($configuration->settings, $configurationWithUrls->settings);
+        self::assertSame($configuration->parameters, $configurationWithUrls->parameters);
+        self::assertSame('pagets', $configurationWithUrls->origin);
+        self::assertSame([
+            'L' => [0, 1],
+        ], $configurationWithUrls->expandedParameters);
+        self::assertSame(['?id=5&L=0', '?id=5&L=1'], $configurationWithUrls->queryStrings);
+    }
+
+    private const RECORD = [
+        'uid' => 7,
+        'name' => 'default',
+        'processing_instruction_filter' => 'tx_indexedsearch_reindex',
+        'processing_instruction_parameters_ts' => 'foo = bar',
+        'base_url' => 'https://example.com/',
+        'force_ssl' => '1',
+        'fegroups' => '1,2',
+        'exclude' => '6',
+        'configuration' => '&L=1',
+    ];
 }
