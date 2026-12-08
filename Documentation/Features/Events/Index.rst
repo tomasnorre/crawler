@@ -225,6 +225,14 @@ configuration.
     :php:`AOE\Crawler\Value\CrawlerConfiguration` objects, keyed by their name
 *   `setConfigurations()` replaces the configurations
 
+..  note::
+    The configuration selector of the backend module "Start Crawling" does not
+    list the configurations a listener adds. Without a selection, they are
+    crawled with the other configurations. With a selection, they are only
+    crawled if their name is selected, fx. with
+    `crawler:buildQueue <startPageUid> <name>`. To add a configuration that editors can
+    select, use the :ref:`psr14-modify-page-tsconfig-event` instead.
+
 A :php:`CrawlerConfiguration` can not be changed. To change one, create a new
 one with the changed values. Its properties are:
 
