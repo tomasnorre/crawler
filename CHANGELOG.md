@@ -67,6 +67,10 @@
 * `QueueExecutor->executeQueueItem()` is now `QueueExecutor->executeQueueEntry()`
 * `AOE\Crawler\Value\QueueRow` is `final` and `readonly`, all its values are set in the constructor with named arguments
 * `QueueRow->urls` is a list of `AOE\Crawler\Value\UrlListEntry` instead of an HTML string
+* `QueueRow->parameterConfig` is now `QueueRow->configuredParameters`, a list of strings instead of an HTML string
+* `QueueRow->valuesExpanded` is now `QueueRow->expandedParameters`, an `AOE\Crawler\Value\ExpandedParameters` instead of an HTML string
+* `QueueRow->parameters` is now `QueueRow->processingInstructionParameters`, an array instead of an HTML string
+* The parameters and their values in "Start Crawling" are rendered by Fluid templates instead of PHP
 * `InvokeQueueChangeEvent` takes a `QueueChangeReason` and the detailed text in its constructor instead of a `Reason`. `getReasonText()` returns the same values as before
 * `QueueEntryWriter` requires the `PageUrlBuilder` instead of the `UrlService` in its constructor
 * Integer arguments and options of `crawler:buildQueue` and `crawler:flushQueue`, and integer values of backend module requests, must be numeric, otherwise their default is used, fx. `12abc` is no longer read as `12`

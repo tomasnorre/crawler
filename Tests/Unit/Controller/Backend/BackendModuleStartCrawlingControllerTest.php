@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Clock\ClockInterface;
+use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Core\Http\ResponseFactory;
@@ -145,21 +146,36 @@ final class BackendModuleStartCrawlingControllerTest extends UnitTestCase
             null,
             BackendModuleStartCrawlingController::class
         )($subject);
-        $moduleTemplate = (new \ReflectionClass(ModuleTemplate::class))->newInstanceWithoutConstructor();
-        \Closure::bind(
-            static function (ModuleTemplate $moduleTemplate) use ($view, $flashMessageQueue): void {
-                $moduleTemplate->view = $view;
-                $moduleTemplate->flashMessageQueue = $flashMessageQueue;
-            },
-            null,
-            ModuleTemplate::class
-        )($moduleTemplate);
-        (new \ReflectionProperty($subject, 'moduleTemplate'))->setValue($subject, $moduleTemplate);
+        $this->setModuleTemplate($subject, $view, $flashMessageQueue);
         $startCrawlingRequest = new StartCrawlingRequest(pageUid: 5, crawlingDepth: 2, scheduledTime: 'midnight');
 
         self::assertNull(
             (new \ReflectionMethod($subject, 'assignValues'))->invoke($subject, $startCrawlingRequest)
         );
+    }
+
+    /**
+     * A download without a selected configuration returns an empty file instead of rendering the module
+     */
+    #[Test]
+    public function assignValuesReturnsAnEmptyDownloadIfNoConfigurationIsSelected(): void
+    {
+        $GLOBALS['LANG'] = $this->createStub(LanguageService::class);
+        $backendUriBuilder = $this->createStub(UriBuilder::class);
+        $backendUriBuilder->method('buildUriFromRoute')->willReturn(new Uri('/typo3/module/web/site/crawler/log'));
+        $view = $this->createMock(ViewInterface::class);
+        $view->expects(self::never())->method('assignMultiple');
+        $subject = $this->createSubjectWithClock(new FrozenClock('2026-11-16 15:30:42'));
+        (new \ReflectionProperty($subject, 'backendUriBuilder'))->setValue($subject, $backendUriBuilder);
+        (new \ReflectionProperty($subject, 'pageUid'))->setValue($subject, 5);
+        $this->setModuleTemplate($subject, $view, $this->createStub(FlashMessageQueue::class));
+        $startCrawlingRequest = new StartCrawlingRequest(pageUid: 5, isDownloadRequested: true);
+
+        $response = (new \ReflectionMethod($subject, 'assignValues'))->invoke($subject, $startCrawlingRequest);
+
+        self::assertInstanceOf(ResponseInterface::class, $response);
+        self::assertSame('attachment; filename=CrawlerUrls.txt', $response->getHeaderLine('Content-Disposition'));
+        self::assertSame('', (string) $response->getBody());
     }
 
     /**
@@ -209,5 +225,22 @@ final class BackendModuleStartCrawlingControllerTest extends UnitTestCase
         )($subject);
 
         return $subject;
+    }
+
+    private function setModuleTemplate(
+        BackendModuleStartCrawlingController $subject,
+        ViewInterface $view,
+        FlashMessageQueue $flashMessageQueue
+    ): void {
+        $moduleTemplate = (new \ReflectionClass(ModuleTemplate::class))->newInstanceWithoutConstructor();
+        \Closure::bind(
+            static function (ModuleTemplate $moduleTemplate) use ($view, $flashMessageQueue): void {
+                $moduleTemplate->view = $view;
+                $moduleTemplate->flashMessageQueue = $flashMessageQueue;
+            },
+            null,
+            ModuleTemplate::class
+        )($moduleTemplate);
+        (new \ReflectionProperty($subject, 'moduleTemplate'))->setValue($subject, $moduleTemplate);
     }
 }

@@ -31,6 +31,8 @@ use AOE\Crawler\Service\PageTreeUrlCollector;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
 use AOE\Crawler\Value\CrawlerConfiguration;
+use AOE\Crawler\Value\ExpandedParameter;
+use AOE\Crawler\Value\ExpandedParameters;
 use AOE\Crawler\Value\QueueRow;
 use AOE\Crawler\Value\UrlListEntry;
 use Psr\Container\ContainerInterface;
@@ -42,7 +44,6 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
-use TYPO3\CMS\Core\Utility\DebugUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -165,22 +166,17 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
             pageTitle: 'Page title',
             pageTitleHTML: '<icon/>',
             configurationKey: 'default',
-            parameterConfig: '&amp;L=[0|1]<br />' . chr(10) . '&amp;S=x',
-            valuesExpanded: '<table>' . $this->getExpandedParameterRow('&amp;L=', 2, '0<br />' . chr(10) . '1')
-                . $this->getExpandedParameterRow('&amp;tx_news[news]=', 1, '&lt;b&gt;')
-                . '</table>Comb: 2*1=2',
+            configuredParameters: ['&L=[0|1]', '&S=x'],
+            expandedParameters: new ExpandedParameters([
+                new ExpandedParameter('L', ['0', '1']),
+                new ExpandedParameter('tx_news[news]', ['<b>']),
+            ]),
             urls: $this->getUrls('default'),
             options: ['User Groups: 1,2', 'ProcInstr: tx_indexedsearch_reindex'],
-            parameters: DebugUtility::viewArray($procInstrParams),
+            processingInstructionParameters: $procInstrParams,
         );
 
-        $news = new QueueRow(
-            pageTitleHTML: '<icon/>',
-            configurationKey: 'news',
-            valuesExpanded: 'Comb: =1',
-            urls: $this->getUrls('news'),
-            parameters: DebugUtility::viewArray([]),
-        );
+        $news = new QueueRow(pageTitleHTML: '<icon/>', configurationKey: 'news', urls: $this->getUrls('news'));
 
         self::assertEquals(
             [$default, $news],
@@ -188,6 +184,25 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
                 'uid' => 5,
             ], 'Page title', '<icon/>')
         );
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function getQueueRowsForPageListsNestedParametersOnePerEntry(): void
+    {
+        $pageTreeUrlCollector = $this->createCollectorForRows([
+            'default' => $this->getConfiguration('default', parameters: [
+                'tx_news' => [
+                    'news' => '[1-3]',
+                ],
+                'q' => 'a&b c',
+            ]),
+        ]);
+
+        $rows = $pageTreeUrlCollector->getQueueRowsForPage(new CrawlRun(0, 30), [
+            'uid' => 5,
+        ], 'Page title');
+
+        self::assertSame(['&tx_news[news]=[1-3]', '&q=a&b c'], $rows[0]->configuredParameters);
     }
 
     #[\PHPUnit\Framework\Attributes\Test]
@@ -493,15 +508,5 @@ final class PageTreeUrlCollectorTest extends UnitTestCase
             expandedParameters: $expandedParameters,
             queryStrings: ['config=' . $key],
         );
-    }
-
-    private function getExpandedParameterRow(string $parameter, int $count, string $values): string
-    {
-        return '
-                            <tr>
-                                <td>' . $parameter . '<br/>(' . $count . ')</td>
-                                <td nowrap="nowrap">' . $values . '</td>
-                            </tr>
-                        ';
     }
 }

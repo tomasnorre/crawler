@@ -79,8 +79,12 @@
                                 <tr>
                                     <td>{row.pageTitleHTML -> f:format.raw()} {row.pageTitle}</td>
                                     <td>{row.configurationKey}</td>
-                                    <td>{row.parameterConfig -> f:format.raw()}</td>
-                                    <td>{row.valuesExpanded -> f:format.raw()}</td>
+                                    <td>
+                                        <f:for each="{row.configuredParameters}" as="configuredParameter" iteration="parameterIteration">
+                                            {configuredParameter}<f:if condition="{parameterIteration.isLast}"><f:else><br/></f:else></f:if>
+                                        </f:for>
+                                    </td>
+                                    <td><f:render partial="Backend/ExpandedParameters" arguments="{expandedParameters: row.expandedParameters}"/></td>
                                     <td>
                                         <f:for each="{row.urls}" as="urlListEntry">
                                             <f:if condition="{urlListEntry.alreadyInRun}">
@@ -101,7 +105,7 @@
                                             {option}<br/>
                                         </f:for>
                                     </td>
-                                    <td>{row.parameters -> f:format.raw()}</td>
+                                    <td><f:debug inline="true" title="">{row.processingInstructionParameters}</f:debug></td>
                                 </tr>
                             </f:then>
                             <f:else>
