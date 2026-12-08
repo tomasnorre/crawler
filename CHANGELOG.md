@@ -153,6 +153,7 @@
 * `AfterQueueItemAddedEvent->setFieldArray()` is now `setCrawlResult()`, listeners can change the saved result, but no other fields of the queue entry
 
 ### Fixed
+* The value of a table option keeps its colons, fx. `_WHERE:title = 'a:b'` was cut to `title = 'a`
 * A table option given again without a value, fx. `_TABLE:tt_content; _WHERE:hidden = 0; _WHERE`, no longer removes the value given before, so the `_WHERE` filter is kept
 * `_ADDTABLE` in a `_TABLE` parameter works with additional tables that have a `uid`, `pid` or language field too, the query failed with "ambiguous column name"
 * Clearing the page cache no longer queues the URLs of crawler configurations whose `exclude` setting covers the page, Start Crawling and `crawler:buildQueue` already skipped them
