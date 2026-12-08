@@ -51,7 +51,8 @@ test.describe('URL list of a configuration with two URLs', () => {
         // Values: the values of each parameter, and the number of combinations
         const values = cells.nth(3);
         await expect(values.locator('td').first()).toHaveText(/&tx_acceptance=\s*\(2\)/);
-        await expect(values.locator('td').nth(1)).toHaveText(/1\s*2/);
+        // innerText collapses the whitespace of the template, so the line break can only come from the <br/>
+        await expect.poll(() => values.locator('td').nth(1).innerText()).toMatch(/^\s*1\s*\n\s*2\s*$/);
         await expect(values).toContainText('Comb: 2=2');
         await expect(values).not.toContainText('&amp;');
     });
