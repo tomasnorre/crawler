@@ -77,16 +77,18 @@ final readonly class TableParameterOptions
     }
 
     /**
-     * Parses "_TABLE:pages; _PID:123" into ['_TABLE' => 'pages', '_PID' => '123']
+     * Parses "_TABLE:pages; _PID:123; _ENABLELANG" into ['_TABLE' => 'pages', '_PID' => '123', '_ENABLELANG' => null]
      *
-     * @return array<string, string>
+     * An option without a colon has no value, so its default is used
+     *
+     * @return array<string, string|null>
      */
     private static function parseOptions(string $part): array
     {
         $options = [];
         foreach (GeneralUtility::trimExplode(';', $part) as $option) {
             $keyAndValue = GeneralUtility::trimExplode(':', $option);
-            $options[$keyAndValue[0]] = $keyAndValue[1] ?? '';
+            $options[$keyAndValue[0]] = $keyAndValue[1] ?? null;
         }
         return $options;
     }

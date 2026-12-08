@@ -97,6 +97,20 @@ final class TableParameterOptionsTest extends UnitTestCase
     }
 
     /**
+     * Options without a colon have no value: the defaults are used, not an empty value
+     */
+    #[Test]
+    public function fromStringUsesDefaultsForOptionsWithoutValue(): void
+    {
+        self::assertEquals(
+            new TableParameterOptions('tt_content'),
+            TableParameterOptions::fromString(
+                '_TABLE:tt_content; _PID; _RECURSIVE; _FIELD; _PIDFIELD; _WHERE; _ADDTABLE; _ENABLELANG'
+            )
+        );
+    }
+
+    /**
      * Only the text up to the next colon is read
      */
     #[Test]
