@@ -57,6 +57,24 @@ class ExcludeStringExpanderTest extends UnitTestCase
         ]];
     }
 
+    #[DataProvider('isPageExcludedDataProvider')]
+    #[Test]
+    public function isPageExcludedReturnsWhetherTheExcludeStringCoversThePage(
+        string $excludeString,
+        bool $expected
+    ): void {
+        self::assertSame($expected, (new ExcludeStringExpander())->isPageExcluded($excludeString, 5));
+    }
+
+    public static function isPageExcludedDataProvider(): iterable
+    {
+        yield 'Empty' => ['', false];
+        yield 'Page itself' => ['5', true];
+        yield 'Page in a list' => ['3,5,7', true];
+        yield 'Other pages only' => ['3,7', false];
+        yield 'Page id that contains the page id' => ['15,50', false];
+    }
+
     #[DataProvider('expandWithSubpagesDataProvider')]
     #[Test]
     public function expandAddsSubpagesOfDepth(string $excludeString, int $expectedPageId, int $expectedDepth): void

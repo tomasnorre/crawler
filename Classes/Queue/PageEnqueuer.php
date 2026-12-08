@@ -19,6 +19,7 @@ namespace AOE\Crawler\Queue;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -46,6 +47,7 @@ class PageEnqueuer
         private readonly QueueEntryWriter $queueEntryWriter,
         private readonly PageConfigurationResolver $pageConfigurationResolver,
         private readonly PageRepository $pageRepository,
+        private readonly ExcludeStringExpander $excludeStringExpander,
     ) {
         $this->setId = GeneralUtility::md5int(microtime());
     }
@@ -65,6 +67,10 @@ class PageEnqueuer
         );
 
         foreach ($configurations as $configuration) {
+            // Configurations from the page TSconfig or from event listeners are not filtered by their exclude yet
+            if ($this->excludeStringExpander->isPageExcluded($configuration->getExclude(), $pageUid)) {
+                continue;
+            }
             $this->queueEntryWriter->addUrlsOfConfiguration($configuration, $pageRow, $run);
         }
     }

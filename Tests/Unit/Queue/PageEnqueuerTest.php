@@ -25,6 +25,7 @@ use AOE\Crawler\Domain\Repository\QueueRepository;
 use AOE\Crawler\Queue\CrawlUrlMessageDispatcher;
 use AOE\Crawler\Queue\PageEnqueuer;
 use AOE\Crawler\Queue\QueueEntryWriter;
+use AOE\Crawler\Service\ExcludeStringExpander;
 use AOE\Crawler\Service\PageConfigurationResolver;
 use AOE\Crawler\Service\PageUrlBuilder;
 use AOE\Crawler\Tests\Unit\FrozenClock;
@@ -95,8 +96,21 @@ class PageEnqueuerTest extends UnitTestCase
         self::assertCount(1, array_unique(array_column($addedEntries, 'set_id')));
     }
 
-    private function createSubject(array &$addedEntries, int $expectedEntries, int $expectedCalls = 1): PageEnqueuer
+    #[Test]
+    public function enqueueSkipsConfigurationsThatExcludeThePage(): void
     {
+        $addedEntries = [];
+        $this->createSubject($addedEntries, 2, excludeOfIndexingConfiguration: '3,5')->enqueue(5);
+
+        self::assertSame(['default', 'other'], array_column($addedEntries, 'configuration'));
+    }
+
+    private function createSubject(
+        array &$addedEntries,
+        int $expectedEntries,
+        int $expectedCalls = 1,
+        string $excludeOfIndexingConfiguration = '',
+    ): PageEnqueuer {
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['ddmmyy'] = 'Y-m-d';
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['hhmm'] = 'H:i';
         $pageRow = [
@@ -110,7 +124,11 @@ class PageEnqueuerTest extends UnitTestCase
             ->with($pageRow)
             ->willReturn([
                 'default' => $this->getConfiguration('default', ''),
-                'indexing' => $this->getConfiguration('indexing', 'tx_indexedsearch_reindex'),
+                'indexing' => $this->getConfiguration(
+                    'indexing',
+                    'tx_indexedsearch_reindex',
+                    $excludeOfIndexingConfiguration
+                ),
                 'other' => $this->getConfiguration('other', 'tx_other'),
             ]);
 
@@ -126,16 +144,18 @@ class PageEnqueuerTest extends UnitTestCase
         return new PageEnqueuer(
             $this->createQueueEntryWriter($queueRepository),
             $pageConfigurationResolver,
-            $pageRepository
+            $pageRepository,
+            new ExcludeStringExpander(),
         );
     }
 
-    private function getConfiguration(string $key, string $procInstrFilter): CrawlerConfiguration
+    private function getConfiguration(string $key, string $procInstrFilter, string $exclude = ''): CrawlerConfiguration
     {
         return new CrawlerConfiguration(
             settings: [
                 'key' => $key,
                 'procInstrFilter' => $procInstrFilter,
+                'exclude' => $exclude,
             ],
             queryStrings: ['?id=5&config=' . $key],
         );
