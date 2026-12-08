@@ -50,7 +50,7 @@ class DataHandlerHook
             if ($pageId < 1 || empty($this->pageRepository->getPage($pageId))) {
                 continue;
             }
-            if ($this->queueRepository->isPageInQueue($pageId)) {
+            if ($this->queueRepository->hasPendingQueueEntriesForPage($pageId)) {
                 continue;
             }
             $this->pageEnqueuer->enqueue($pageId);

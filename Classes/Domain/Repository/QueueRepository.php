@@ -111,61 +111,6 @@ class QueueRepository implements LoggerAwareInterface
     }
 
     /**
-     * Determines if a page is queued
-     *
-     * @param bool $pendingOnly Only entries that are not crawled yet
-     * @param bool $scheduledOnly Only entries with a scheduled time
-     * @param int $scheduledTime Only entries scheduled at this time, 0 for any time
-     */
-    public function isPageInQueue(
-        int $pageUid,
-        bool $pendingOnly = true,
-        bool $scheduledOnly = false,
-        int $scheduledTime = 0
-    ): bool {
-        $isPageInQueue = false;
-
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-        $statement = $queryBuilder
-            ->from(self::TABLE_NAME)
-            ->count('*')
-            ->where(
-                $queryBuilder->expr()->eq(
-                    'page_id',
-                    $queryBuilder->createNamedParameter($pageUid, Connection::PARAM_INT)
-                )
-            );
-
-        if ($pendingOnly) {
-            $statement->andWhere($queryBuilder->expr()->eq('exec_time', 0));
-        }
-
-        if ($scheduledOnly) {
-            $statement->andWhere($queryBuilder->expr()->neq('scheduled', 0));
-        }
-
-        if ($scheduledTime) {
-            $statement->andWhere(
-                $queryBuilder->expr()->eq(
-                    'scheduled',
-                    $queryBuilder->createNamedParameter($scheduledTime, Connection::PARAM_INT)
-                )
-            );
-        }
-
-        // TODO: Currently it's not working if page doesn't exists. See tests
-        $count = $statement
-            ->executeQuery()
-            ->fetchOne();
-
-        if ($count !== false && $count > 0) {
-            $isPageInQueue = true;
-        }
-
-        return $isPageInQueue;
-    }
-
-    /**
      * Cleans up entries that stayed for too long in the queue. These are default:
      * - processed entries that are over 1.5 days in age
      * - scheduled entries that are over 7 days old
@@ -191,28 +136,24 @@ class QueueRepository implements LoggerAwareInterface
     }
 
     /**
-     * Whether the page has queue entries of the configuration that are not crawled yet. Without, adding URLs of the
-     * configuration needs no check for duplicates.
+     * Whether the page has queue entries that are not crawled yet. With a configuration hash, only entries of that
+     * configuration count: without them, adding URLs of the configuration needs no check for duplicates.
      */
-    public function hasPendingQueueEntriesForPage(int $pageUid, string $configurationHash): bool
+    public function hasPendingQueueEntriesForPage(int $pageUid, ?string $configurationHash = null): bool
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE_NAME);
-
-        $count = $queryBuilder
+        $queryBuilder
             ->count('*')
             ->from(self::TABLE_NAME)
-            ->where(
-                $queryBuilder->expr()->eq('page_id', $pageUid),
-                $queryBuilder->expr()->eq(
-                    'configuration_hash',
-                    $queryBuilder->createNamedParameter($configurationHash)
-                ),
-                $queryBuilder->expr()->eq('exec_time', 0)
-            )
-            ->executeQuery()
-            ->fetchOne();
+            ->where($queryBuilder->expr()->eq('page_id', $pageUid), $queryBuilder->expr()->eq('exec_time', 0));
 
-        return (int) $count > 0;
+        if ($configurationHash !== null) {
+            $queryBuilder->andWhere(
+                $queryBuilder->expr()->eq('configuration_hash', $queryBuilder->createNamedParameter($configurationHash))
+            );
+        }
+
+        return (int) $queryBuilder->executeQuery()->fetchOne() > 0;
     }
 
     /**

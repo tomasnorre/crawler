@@ -129,21 +129,6 @@ class QueueRepositoryTest extends FunctionalTestCase
         self::assertNull($this->subject->findPendingQueueEntry(999999));
     }
 
-    #[DataProvider('isPageInQueueDataProvider')]
-    #[Test]
-    public function isPageInQueue(
-        int $pageUid,
-        bool $pendingOnly,
-        bool $scheduledOnly,
-        int $scheduledTime,
-        bool $expected
-    ): void {
-        self::assertSame(
-            $expected,
-            $this->subject->isPageInQueue($pageUid, $pendingOnly, $scheduledOnly, $scheduledTime)
-        );
-    }
-
     #[Test]
     public function cleanUpOldQueueEntries(): void
     {
@@ -186,7 +171,7 @@ class QueueRepositoryTest extends FunctionalTestCase
 
     #[DataProvider('hasPendingQueueEntriesForPageDataProvider')]
     #[Test]
-    public function hasPendingQueueEntriesForPage(int $pageUid, string $configurationHash, bool $expected): void
+    public function hasPendingQueueEntriesForPage(int $pageUid, ?string $configurationHash, bool $expected): void
     {
         self::assertSame($expected, $this->subject->hasPendingQueueEntriesForPage($pageUid, $configurationHash));
     }
@@ -296,38 +281,6 @@ class QueueRepositoryTest extends FunctionalTestCase
         ];
     }
 
-    public static function isPageInQueueDataProvider(): iterable
-    {
-        yield 'Pending only' => [
-            'pageUid' => 10,
-            'pendingOnly' => true,
-            'scheduledOnly' => false,
-            'scheduledTime' => 0,
-            'expected' => true,
-        ];
-        yield 'Scheduled only' => [
-            'pageUid' => 16,
-            'pendingOnly' => false,
-            'scheduledOnly' => true,
-            'scheduledTime' => 0,
-            'expected' => true,
-        ];
-        yield 'Scheduled at a time' => [
-            'pageUid' => 17,
-            'pendingOnly' => false,
-            'scheduledOnly' => false,
-            'scheduledTime' => 4321,
-            'expected' => true,
-        ];
-        yield 'Not existing page' => [
-            'pageUid' => 40000,
-            'pendingOnly' => false,
-            'scheduledOnly' => false,
-            'scheduledTime' => 0,
-            'expected' => false,
-        ];
-    }
-
     public static function hasPendingQueueEntriesForPageDataProvider(): iterable
     {
         yield 'No record found, page not present' => [
@@ -344,6 +297,21 @@ class QueueRepositoryTest extends FunctionalTestCase
             'pageUid' => 2,
             'configurationHash' => '7b6919e533f334550b6f19034dfd2f81',
             'expected' => true,
+        ];
+        yield 'Record found - page is present, any configurationHash' => [
+            'pageUid' => 10,
+            'configurationHash' => null,
+            'expected' => true,
+        ];
+        yield 'No record found, page not present, any configurationHash' => [
+            'pageUid' => 40000,
+            'configurationHash' => null,
+            'expected' => false,
+        ];
+        yield 'Crawled record of the page is not pending, any configurationHash' => [
+            'pageUid' => 1002,
+            'configurationHash' => null,
+            'expected' => false,
         ];
         yield 'Crawled record of the page and configurationHash is not pending' => [
             'pageUid' => 1002,

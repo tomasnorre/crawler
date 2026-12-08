@@ -35,7 +35,7 @@
 * `QueueRepository->noUnprocessedQueueEntriesForPageWithConfigurationHashExist()` is now `hasPendingQueueEntriesForPage()` and returns the opposite
 * `QueueRepository->getDuplicateQueueItemsIfExists()` is now `findPendingDuplicateQueueIds()` and returns the queue ids as integers
 * `QueueRepository->getQueueEntriesForPageId()` is now `findQueueEntriesForPage()`
-* The parameters of `QueueRepository->isPageInQueue()` are named `$pageUid`, `$pendingOnly`, `$scheduledOnly` and `$scheduledTime`
+* `QueueRepository->isPageInQueue()` is now `hasPendingQueueEntriesForPage()` without a configuration hash, it only looks for entries that are not crawled yet
 * `AOE\Crawler\Service\PageService` is now `AOE\Crawler\Service\PageSkipReasonResolver`
 * `PageService->checkIfPageShouldBeSkipped()` is now `PageSkipReasonResolver->getSkipReason()` and returns `null` instead of `false` if the page is crawled
 * `PageService->getExclusionReason()` is now `PageSkipReasonResolver->getExclusionReason()` and returns `null` instead of `false` if the page is not excluded

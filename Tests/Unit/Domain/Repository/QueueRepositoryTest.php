@@ -111,7 +111,23 @@ final class QueueRepositoryTest extends UnitTestCase
         self::assertSame([
             'count(*)',
             'from(tx_crawler_queue)',
-            'where(page_id = 5, configuration_hash = :hash, exec_time = 0)',
+            'where(page_id = 5, exec_time = 0)',
+            'andWhere(configuration_hash = :hash)',
+        ], $this->queryParts);
+    }
+
+    #[Test]
+    public function hasPendingQueueEntriesForPageWithoutConfigurationHashCountsTheEntriesOfEveryConfiguration(): void
+    {
+        $result = $this->createStub(Result::class);
+        $result->method('fetchOne')->willReturn(0);
+
+        $this->createSubject($result)->hasPendingQueueEntriesForPage(5);
+
+        self::assertSame([
+            'count(*)',
+            'from(tx_crawler_queue)',
+            'where(page_id = 5, exec_time = 0)',
         ], $this->queryParts);
     }
 

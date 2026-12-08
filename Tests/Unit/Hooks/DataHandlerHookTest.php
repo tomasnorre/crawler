@@ -162,7 +162,7 @@ class DataHandlerHookTest extends UnitTestCase
         $pageEnqueuer->expects(self::never())->method('enqueue');
 
         $queueRepository = $this->createMock(QueueRepository::class);
-        $queueRepository->expects(self::never())->method('isPageInQueue');
+        $queueRepository->expects(self::never())->method('hasPendingQueueEntriesForPage');
 
         $pageRepository = $this->createMock(PageRepository::class);
         $pageRepository->expects(self::never())->method('getPage');
@@ -196,12 +196,12 @@ class DataHandlerHookTest extends UnitTestCase
         );
 
         $queueRepository = $this->createStub(QueueRepository::class);
-        $queueRepository->method('isPageInQueue')->willReturnCallback(
+        $queueRepository->method('hasPendingQueueEntriesForPage')->willReturnCallback(
             static function (int $pageId) use ($pagesInQueue): bool {
                 self::assertArrayHasKey(
                     $pageId,
                     $pagesInQueue,
-                    'Unexpected call to isPageInQueue(' . $pageId . ')'
+                    'Unexpected call to hasPendingQueueEntriesForPage(' . $pageId . ')'
                 );
                 return $pagesInQueue[$pageId];
             }
