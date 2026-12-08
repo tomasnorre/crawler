@@ -100,6 +100,10 @@ final class ParameterExpanderTest extends FunctionalTestCase
             'category' => $parameterValue,
         ], 1);
 
-        return $expandedParameters['category'];
+        // The query has no ORDER BY, so PostgreSQL may return the records in any order
+        $values = $expandedParameters['category'];
+        sort($values);
+
+        return $values;
     }
 }
