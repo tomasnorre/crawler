@@ -38,6 +38,7 @@ final class ParameterExpanderTest extends FunctionalTestCase
         parent::setUp();
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_category.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_category_record_mm.csv');
     }
 
     #[Test]
@@ -73,6 +74,17 @@ final class ParameterExpanderTest extends FunctionalTestCase
     {
         $values = $this->expand(
             '[_TABLE:sys_category; _PID:1; _ADDTABLE:sys_category_record_mm;'
+            . ' _WHERE:sys_category_record_mm.uid_local = sys_category.uid]'
+        );
+
+        self::assertSame([2], $values);
+    }
+
+    #[Test]
+    public function expandReturnsNoValuesWhenAdditionalTableHasNoMatchingRecord(): void
+    {
+        $values = $this->expand(
+            '[_TABLE:sys_category; _PID:2; _ADDTABLE:sys_category_record_mm;'
             . ' _WHERE:sys_category_record_mm.uid_local = sys_category.uid]'
         );
 
