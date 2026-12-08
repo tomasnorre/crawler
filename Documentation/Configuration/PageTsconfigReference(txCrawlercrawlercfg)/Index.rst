@@ -43,7 +43,9 @@ Page TSconfig Reference (tx\_crawler.crawlerCfg)
 
         -   Keyword " **\_ADDTABLE** ": Additional tables to fetch data from.
             This value will be appended to "\_TABLE" and used as "FROM"
-            part of SQL query.
+            part of SQL query. Join the tables with "\_WHERE" and write the
+            fields there with their table name, fx.
+            "\_TABLE:sys\_category; \_ADDTABLE:pages; \_WHERE:pages.uid = sys\_category.pid".
 
         -   Keyword " **\_PID** ": Value is optional page id to look in (default
             is current page).

@@ -1,0 +1,7 @@
+"sys_category"
+,"uid","pid","title","deleted","sys_language_uid","l10n_parent"
+,1,1,"Category 1",0,0,0
+,2,1,"Category 2",0,0,0
+,3,1,"Category 2 - translated",0,1,2
+,4,1,"Category 4 - deleted",1,0,0
+,5,2,"Category 5 - other page",0,0,0

@@ -221,12 +221,13 @@ class ParameterExpander
             ->removeAll()
             ->add(GeneralUtility::makeInstance(DeletedRestriction::class));
 
+        // The fields of the main table get its name as prefix: tables from _ADDTABLE may have fields with the same name
         $queryBuilder
-            ->select($fieldName)
+            ->select($table . '.' . $fieldName)
             ->from($table)
             ->where(
                 $queryBuilder->expr()->in(
-                    $pidField,
+                    $table . '.' . $pidField,
                     $queryBuilder->createNamedParameter(
                         $this->getPidArray($recursiveDepth, $lookUpPid),
                         ArrayParameterType::INTEGER
@@ -235,14 +236,13 @@ class ParameterExpander
                 $tableOptions['_WHERE'] ?? ''
             );
 
-        // TODO: Check if this works as intended!
         foreach (GeneralUtility::trimExplode(',', $tableOptions['_ADDTABLE'] ?? '', true) as $addTable) {
             $queryBuilder->from($addTable);
         }
 
         $transOrigPointerField = $GLOBALS['TCA'][$table]['ctrl']['transOrigPointerField'] ?? false;
         if (($tableOptions['_ENABLELANG'] ?? false) && $transOrigPointerField) {
-            $queryBuilder->andWhere($queryBuilder->expr()->lte($transOrigPointerField, 0));
+            $queryBuilder->andWhere($queryBuilder->expr()->lte($table . '.' . $transOrigPointerField, 0));
         }
 
         $statement = $queryBuilder->executeQuery();

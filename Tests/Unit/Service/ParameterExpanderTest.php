@@ -284,7 +284,7 @@ class ParameterExpanderTest extends UnitTestCase
             ]],
             ['sys_category', 'sys_category_record_mm']
         );
-        $queryBuilder->expects(self::once())->method('andWhere')->with('l10n_parent <= 0')->willReturnSelf();
+        $queryBuilder->expects(self::once())->method('andWhere')->with('tx_news.l10n_parent <= 0')->willReturnSelf();
         $connectionPool = $this->createConnectionPool('tx_news', $queryBuilder);
 
         self::assertSame([
@@ -456,7 +456,7 @@ class ParameterExpanderTest extends UnitTestCase
         $queryBuilder->expects(self::once())->method('createNamedParameter')
             ->with($pids, ArrayParameterType::INTEGER)
             ->willReturn(':pids');
-        $queryBuilder->expects(self::once())->method('select')->with($fieldName)->willReturnSelf();
+        $queryBuilder->expects(self::once())->method('select')->with($table . '.' . $fieldName)->willReturnSelf();
         $fromTables = [$table, ...$additionalTables];
         $queryBuilder->expects(self::exactly(count($fromTables)))->method('from')->willReturnCallback(
             static function (string $fromTable) use (&$fromTables, $queryBuilder): QueryBuilder {
@@ -465,7 +465,7 @@ class ParameterExpanderTest extends UnitTestCase
             }
         );
         $queryBuilder->expects(self::once())->method('where')
-            ->with($pidField . ' IN (:pids)', $where)
+            ->with($table . '.' . $pidField . ' IN (:pids)', $where)
             ->willReturnSelf();
         $queryBuilder->expects(self::once())->method('executeQuery')->willReturn($result);
 
