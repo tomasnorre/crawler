@@ -98,9 +98,16 @@ Changed functionality
     field array: listeners replace the stored result with `setCrawlResult()`
     instead of `setFieldArray()`, other fields of the queue entry can no longer
     be changed.
-    Update your listeners before anything crawls again: the workers
-    (`messenger:consume`) and `crawler:buildQueue --mode exec`, which crawls
-    without the workers. A listener that still calls `getFieldArray()` or
+    Update your listeners together with the crawler:
+
+    #.  Stop the running workers (`messenger:consume`) and any
+        `crawler:buildQueue --mode exec` runs, which crawl without the
+        workers.
+    #.  Deploy the new crawler version and your updated listeners.
+    #.  Start the workers again. A worker that keeps running during the
+        update still has the old listener code in memory.
+
+    A listener that still calls `getFieldArray()` or
     `setFieldArray()` fails after the entry is marked as crawled, and the
     result of that entry is not saved. The same happens the other way round if
     you go back to an older crawler version with listeners that already call
