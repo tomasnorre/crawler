@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AOE\Crawler\Tests\Unit\Value;
+
+/*
+ * (c) 2026 Tomas Norre Mikkelsen <tomasnorre@gmail.com>
+ *
+ * This file is part of the TYPO3 Crawler Extension.
+ *
+ * It is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, either version 2
+ * of the License, or any later version.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE.txt file that was distributed with this source code.
+ *
+ * The TYPO3 project - inspiring people to share!
+ */
+
+use AOE\Crawler\Value\TableParameterOptions;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
+
+#[CoversClass(TableParameterOptions::class)]
+final class TableParameterOptionsTest extends UnitTestCase
+{
+    #[Test]
+    public function fromStringUsesDefaultsForOptionsNotGiven(): void
+    {
+        self::assertEquals(
+            new TableParameterOptions(
+                table: 'tt_content',
+                recursiveDepth: 0,
+                fieldName: 'uid',
+                pageUidFieldName: 'pid',
+                where: '',
+                additionalTables: [],
+                onlyDefaultLanguageRecords: false,
+            ),
+            TableParameterOptions::fromString('_TABLE:tt_content')
+        );
+    }
+
+    #[Test]
+    public function fromStringReadsAllOptions(): void
+    {
+        self::assertEquals(
+            new TableParameterOptions(
+                table: 'tx_news',
+                storagePageUid: 12,
+                recursiveDepth: 2,
+                fieldName: 'path_segment',
+                pageUidFieldName: 'storage',
+                where: 'hidden = 0',
+                additionalTables: ['sys_category', 'sys_category_record_mm'],
+                onlyDefaultLanguageRecords: true,
+            ),
+            TableParameterOptions::fromString(
+                ' _TABLE: tx_news ; _FIELD:path_segment; _PID:12; _RECURSIVE:2; _PIDFIELD: storage ;'
+                . ' _WHERE:hidden = 0; _ADDTABLE:sys_category, ,sys_category_record_mm,; _ENABLELANG:1 '
+            )
+        );
+    }
+
+    #[Test]
+    public function fromStringUsesTheLastValueOfAnOptionGivenTwice(): void
+    {
+        self::assertSame(
+            'second',
+            TableParameterOptions::fromString('_TABLE:tt_content; _FIELD:first; _FIELD:second')->fieldName
+        );
+    }
+
+    #[Test]
+    public function fromStringIgnoresUnknownOptions(): void
+    {
+        self::assertEquals(
+            new TableParameterOptions('tt_content'),
+            TableParameterOptions::fromString('_TABLE:tt_content; _UNKNOWN:1; ; hidden')
+        );
+    }
+
+    #[Test]
+    public function fromStringUsesUidForAnEmptyField(): void
+    {
+        self::assertSame('uid', TableParameterOptions::fromString('_TABLE:tt_content; _FIELD:')->fieldName);
+    }
+
+    #[Test]
+    public function fromStringReadsAnEmptyPidAsRootPage(): void
+    {
+        self::assertSame(0, TableParameterOptions::fromString('_TABLE:tt_content; _PID:')->storagePageUid);
+    }
+
+    /**
+     * Options without a colon have no value: the defaults are used, not an empty value
+     */
+    #[Test]
+    public function fromStringUsesDefaultsForOptionsWithoutValue(): void
+    {
+        self::assertEquals(
+            new TableParameterOptions('tt_content'),
+            TableParameterOptions::fromString(
+                '_TABLE:tt_content; _PID; _RECURSIVE; _FIELD; _PIDFIELD; _WHERE; _ADDTABLE; _ENABLELANG'
+            )
+        );
+    }
+
+    /**
+     * Only the text up to the next colon is read
+     */
+    #[Test]
+    public function fromStringReadsTheValueUpToTheNextColon(): void
+    {
+        self::assertSame(
+            "title = 'a",
+            TableParameterOptions::fromString("_TABLE:tt_content; _WHERE:title = 'a:b'")->where
+        );
+    }
+
+    #[DataProvider('onlyDefaultLanguageRecordsDataProvider')]
+    #[Test]
+    public function fromStringReadsEnableLangAsFlag(string $part, bool $expected): void
+    {
+        self::assertSame($expected, TableParameterOptions::fromString($part)->onlyDefaultLanguageRecords);
+    }
+
+    public static function onlyDefaultLanguageRecordsDataProvider(): iterable
+    {
+        yield 'Not given' => ['_TABLE:tt_content', false];
+        yield 'Empty' => ['_TABLE:tt_content; _ENABLELANG:', false];
+        yield 'Zero' => ['_TABLE:tt_content; _ENABLELANG:0', false];
+        yield 'One' => ['_TABLE:tt_content; _ENABLELANG:1', true];
+        yield 'Any other text' => ['_TABLE:tt_content; _ENABLELANG:yes', true];
+    }
+
+    #[Test]
+    public function getStoragePageUidReturnsThePidOption(): void
+    {
+        self::assertSame(12, TableParameterOptions::fromString('_TABLE:tt_content; _PID:12')->getStoragePageUid(5));
+    }
+
+    #[Test]
+    public function getStoragePageUidReturnsTheCrawledPageWithoutPidOption(): void
+    {
+        self::assertSame(5, TableParameterOptions::fromString('_TABLE:tt_content')->getStoragePageUid(5));
+    }
+
+    #[Test]
+    public function getStoragePageUidReturnsTheRootPageForPidZero(): void
+    {
+        self::assertSame(0, TableParameterOptions::fromString('_TABLE:tt_content; _PID:0')->getStoragePageUid(5));
+    }
+}

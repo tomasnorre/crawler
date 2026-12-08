@@ -20,6 +20,7 @@ namespace AOE\Crawler\Service;
  */
 
 use AOE\Crawler\Event\ModifyParameterValuesEvent;
+use AOE\Crawler\Value\TableParameterOptions;
 use Doctrine\DBAL\ArrayParameterType;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
@@ -109,8 +110,8 @@ class ParameterExpander
         }
 
         if (str_starts_with(trim($part), '_TABLE:')) {
-            $tableOptions = $this->parseTableOptions($part);
-            if (!isset($GLOBALS['TCA'][$tableOptions['_TABLE']])) {
+            $tableOptions = TableParameterOptions::fromString($part);
+            if (!isset($GLOBALS['TCA'][$tableOptions->table])) {
                 return [];
             }
             return $this->getValuesFromTable($tableOptions, $pid);
@@ -122,21 +123,6 @@ class ParameterExpander
     private function isWrappedInSquareBrackets(string $string): bool
     {
         return str_starts_with($string, '[') && str_ends_with($string, ']');
-    }
-
-    /**
-     * Parses "_TABLE:pages; _PID:123" into ['_TABLE' => 'pages', '_PID' => '123']
-     *
-     * @return array<string, string>
-     */
-    private function parseTableOptions(string $part): array
-    {
-        $tableOptions = [];
-        foreach (GeneralUtility::trimExplode(';', $part) as $option) {
-            [$key, $value] = GeneralUtility::trimExplode(':', $option);
-            $tableOptions[$key] = $value;
-        }
-        return $tableOptions;
     }
 
     /**
@@ -200,20 +186,15 @@ class ParameterExpander
     /**
      * Returns the values of a field of the records of a table, the uids by default
      *
-     * @param array<string, string> $tableOptions
      * @return list<int|string>
      */
-    private function getValuesFromTable(array $tableOptions, int $pid): array
+    private function getValuesFromTable(TableParameterOptions $tableOptions, int $pid): array
     {
-        $table = $tableOptions['_TABLE'];
-        $fieldName = ($tableOptions['_FIELD'] ?? '') ?: 'uid';
+        $table = $tableOptions->table;
+        $fieldName = $tableOptions->fieldName;
         if ($fieldName !== 'uid' && !($GLOBALS['TCA'][$table]['columns'][$fieldName] ?? false)) {
             return [];
         }
-
-        $lookUpPid = isset($tableOptions['_PID']) ? (int) $tableOptions['_PID'] : $pid;
-        $recursiveDepth = (int) ($tableOptions['_RECURSIVE'] ?? '');
-        $pidField = $tableOptions['_PIDFIELD'] ?? 'pid';
 
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
         // Not created with new: the restriction gets the TcaSchemaFactory with makeInstance() in its constructor
@@ -226,22 +207,23 @@ class ParameterExpander
             ->from($table)
             ->where(
                 $queryBuilder->expr()->in(
-                    $pidField,
+                    $tableOptions->pageUidFieldName,
                     $queryBuilder->createNamedParameter(
-                        $this->getPidArray($recursiveDepth, $lookUpPid),
+                        $this->getPidArray($tableOptions->recursiveDepth, $tableOptions->getStoragePageUid($pid)),
                         ArrayParameterType::INTEGER
                     )
                 ),
-                $tableOptions['_WHERE'] ?? ''
+                $tableOptions->where
             );
 
-        // TODO: Check if this works as intended!
-        foreach (GeneralUtility::trimExplode(',', $tableOptions['_ADDTABLE'] ?? '', true) as $addTable) {
-            $queryBuilder->from($addTable);
+        // TODO: Fails with "ambiguous column name" when an additional table has a uid field too,
+        // because the selected field is not prefixed with the table name
+        foreach ($tableOptions->additionalTables as $additionalTable) {
+            $queryBuilder->from($additionalTable);
         }
 
         $transOrigPointerField = $GLOBALS['TCA'][$table]['ctrl']['transOrigPointerField'] ?? false;
-        if (($tableOptions['_ENABLELANG'] ?? false) && $transOrigPointerField) {
+        if ($tableOptions->onlyDefaultLanguageRecords && $transOrigPointerField) {
             $queryBuilder->andWhere($queryBuilder->expr()->lte($transOrigPointerField, 0));
         }
 
