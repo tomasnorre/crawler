@@ -47,6 +47,8 @@ Page TSconfig Reference (tx\_crawler.crawlerCfg)
             the fields with the table name, fx.
             ``[_TABLE:pages; _ADDTABLE:sys_category_record_mm, sys_category;
             _WHERE:pages.uid = sys_category_record_mm.uid_foreign AND
+            sys_category_record_mm.tablenames = 'pages' AND
+            sys_category_record_mm.fieldname = 'categories' AND
             sys_category.uid = sys_category_record_mm.uid_local AND
             sys_category.title = 'News']``.
             The fields of "\_FIELD" and "\_PIDFIELD" are taken from the
