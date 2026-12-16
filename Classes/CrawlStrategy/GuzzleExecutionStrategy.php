@@ -23,6 +23,7 @@ use AOE\Crawler\CrawlStrategy\Interface\CrawlStrategyInterface;
 use AOE\Crawler\Value\CrawlResult;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\ResponseException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerAwareInterface;
@@ -70,11 +71,16 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
                 'status' => $response->getStatusCode() . ' ' . $response->getReasonPhrase(),
             ]);
         } catch (RequestException $e) {
-            $response = $e->getResponse();
-            $message = ($response instanceof ResponseInterface ? $response->getStatusCode() : 0)
-                . chr(32)
-                . ($response instanceof ResponseInterface ? $response->getReasonPhrase() : $e->getMessage());
-
+            if ($e instanceof ResponseException) {
+                $response = $e->getResponse();
+                $message = $response->getStatusCode()
+                    . ' '
+                    . $response->getReasonPhrase();
+            } else {
+                $message = $e->getCode()
+                    . ' '
+                    . $e->getMessage();
+            }
             $this->logger->debug(
                 sprintf('Error while opening "%s" - ' . $message, $url),
                 [
