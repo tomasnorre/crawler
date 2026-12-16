@@ -23,6 +23,8 @@ use AOE\Crawler\CrawlStrategy\Interface\CrawlStrategyInterface;
 use AOE\Crawler\Value\CrawlResult;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\ResponseException;
+use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerAwareInterface;
@@ -69,24 +71,49 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
             return CrawlResult::error('Response has no X-T3Crawler-Meta header', [
                 'status' => $response->getStatusCode() . ' ' . $response->getReasonPhrase(),
             ]);
+        
         } catch (RequestException $e) {
-            $response = $e->getResponse();
-            $message = ($response instanceof ResponseInterface ? $response->getStatusCode() : 0)
-                . chr(32)
-                . ($response instanceof ResponseInterface ? $response->getReasonPhrase() : $e->getMessage());
+            $response = null;
+        
+            if ($e instanceof ResponseException) {
+                $response = $e->getResponse();
+            } elseif (method_exists($e, 'getResponse')) {
+                $response = $e->getResponse();
+            }
+        
+            if ($response instanceof ResponseInterface) {
+                $message = $response->getStatusCode()
+                    . ' '
+                    . $response->getReasonPhrase();
+            } else {
+                $message = $e->getCode()
+                    . ' '
+                    . $e->getMessage();
+            }
 
             $this->logger->debug(
-                sprintf('Error while opening "%s" - ' . $message, $url),
+                sprintf('Error while opening "%s" - %s', $url, $message),
                 [
                     'crawlerId' => $crawlerId,
                 ]
             );
             return CrawlResult::error($message);
+
         } catch (ConnectException $e) {
-            $message = $e->getCode() . chr(32) . $e->getMessage();
+            $message = $e->getCode() . ' ' . $e->getMessage();
 
             $this->logger->debug(
-                sprintf('Error while opening "%s" - ' . $message, $url),
+                sprintf('Error while opening "%s" - %s', $url, $message),
+                [
+                    'crawlerId' => $crawlerId,
+                ]
+            );
+            return CrawlResult::error($message);
+        } catch (NetworkExceptionInterface $e) {
+            $message = $e->getCode() . ' ' . $e->getMessage();
+
+            $this->logger->debug(
+                sprintf('Error while opening "%s" - %s', $url, $message),
                 [
                     'crawlerId' => $crawlerId,
                 ]

@@ -22,10 +22,12 @@ namespace AOE\Crawler\Tests\Unit\CrawlStrategy;
 use AOE\Crawler\CrawlStrategy\GuzzleExecutionStrategy;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\ServerException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use Psr\Http\Client\NetworkExceptionInterface;
 use TYPO3\CMS\Core\Http\Request;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\Response;
@@ -180,7 +182,7 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
                 'crawlerId' => 'crawler-id',
             ]
         );
-        $subject = $this->createSubjectThrowing(new RequestException(
+        $subject = $this->createSubjectThrowing(new ServerException(
             'Server error',
             new Request('https://example.com/', 'GET'),
             new Response('php://temp', 503, [], 'Service Unavailable')
@@ -232,6 +234,38 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
         return new GuzzleExecutionStrategy($requestFactory);
     }
 
+    
+    #[Test]
+    public function fetchUrlContentsHandlesNetworkException(): void
+    {
+        $url = new Uri('https://example.com/');
+        $crawlerId = 'crawler-id';
+
+        $exception = new class(
+            'Connection closed without response'
+        ) extends \RuntimeException implements NetworkExceptionInterface {
+            public function getRequest(): \Psr\Http\Message\RequestInterface
+            {
+                return new Request('https://example.com/', 'GET');
+            }
+        };
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('debug')->with(
+            'Error while opening "https://example.com/" - 0 Connection closed without response',
+            ['crawlerId' => $crawlerId]
+        );
+
+        $subject = $this->createSubjectThrowing($exception);
+        $subject->setLogger($logger);
+
+        self::assertSame([
+            'errorlog' => ['0 Connection closed without response'],
+        ], $subject->fetchUrlContents($url, $crawlerId)->getContent());
+    }
+
+ 
+    
     private function createSubjectThrowing(\Throwable $exception): GuzzleExecutionStrategy
     {
         $requestFactory = $this->createStub(RequestFactory::class);
