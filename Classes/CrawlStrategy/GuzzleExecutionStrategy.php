@@ -70,9 +70,17 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
             return CrawlResult::error('Response has no X-T3Crawler-Meta header', [
                 'status' => $response->getStatusCode() . ' ' . $response->getReasonPhrase(),
             ]);
+        
         } catch (RequestException $e) {
+            $response = null;
+        
             if ($e instanceof ResponseException) {
                 $response = $e->getResponse();
+            } elseif (method_exists($e, 'getResponse')) {
+                $response = $e->getResponse();
+            }
+        
+            if ($response instanceof ResponseInterface) {
                 $message = $response->getStatusCode()
                     . ' '
                     . $response->getReasonPhrase();
@@ -81,8 +89,9 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
                     . ' '
                     . $e->getMessage();
             }
+
             $this->logger->debug(
-                sprintf('Error while opening "%s" - ' . $message, $url),
+                sprintf('Error while opening "%s" - %s', $url, $message),
                 [
                     'crawlerId' => $crawlerId,
                 ]
@@ -92,7 +101,7 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
             $message = $e->getCode() . chr(32) . $e->getMessage();
 
             $this->logger->debug(
-                sprintf('Error while opening "%s" - ' . $message, $url),
+                sprintf('Error while opening "%s" - %s', $url, $message),
                 [
                     'crawlerId' => $crawlerId,
                 ]
