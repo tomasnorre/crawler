@@ -22,6 +22,7 @@ namespace AOE\Crawler\CrawlStrategy;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\ResponseException;
+use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerAwareInterface;
@@ -95,9 +96,10 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
             return [
                 'errorlog' => [$message],
             ];
+
         } catch (ConnectException $e) {
             $message = $e->getCode() . chr(32) . $e->getMessage();
-
+        
             $this->logger->debug(
                 sprintf('Error while opening "%s" - %s', $url, $message),
                 [
@@ -107,7 +109,21 @@ class GuzzleExecutionStrategy implements LoggerAwareInterface, CrawlStrategyInte
             return [
                 'errorlog' => [$message],
             ];
+        } catch (NetworkExceptionInterface $e) {
+            $message = $e->getCode() . ' ' . $e->getMessage();
+        
+            $this->logger->debug(
+                sprintf('Error while opening "%s" - %s', $url, $message),
+                [
+                    'crawlerId' => $crawlerId,
+                ]
+            );
+        
+            return [
+                'errorlog' => [$message],
+            ];
         }
+
     }
 
     protected function getResponse(string $url, array $options): ResponseInterface
