@@ -20,6 +20,8 @@ namespace AOE\Crawler\Tests\Unit\CrawlStrategy;
  */
 
 use AOE\Crawler\CrawlStrategy\GuzzleExecutionStrategy;
+use GuzzleHttp\Exception\ServerException;
+use GuzzleHttp\Psr7\Request;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Http\Response;
@@ -118,4 +120,47 @@ class GuzzleExecutionStrategyTest extends UnitTestCase
             $guzzleExecutionStrategy->fetchUrlContents($url, $crawlerId)['errorlog'][0]
         );
     }
+            self::assertStringContainsString(
+            'cURL error 6: Could not resolve host: not-important.tld (see https://curl.se/libcurl/c/libcurl-errors.html)',
+            $guzzleExecutionStrategy->fetchUrlContents($url, $crawlerId)['errorlog'][0]
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function fetchUrlContentsHandlesServerException(): void
+    {
+        $crawlerId = sha1('this-is-testing');
+        $url = new Uri('https://not-important.tld');
+
+        $request = new Request('GET', (string) $url);
+        $response = new Response(503, [], null, 'Service Unavailable');
+
+        $exception = new ServerException(
+            'Server error',
+            $request,
+            $response
+        );
+
+        $strategy = $this->createPartialMock(
+            GuzzleExecutionStrategy::class,
+            ['getResponse']
+        );
+
+        $strategy->method('getResponse')
+            ->willThrowException($exception);
+
+        $logger = $this->prophesize(LoggerInterface::class);
+        $logger->debug(
+            'Error while opening "https://not-important.tld" - 503 Service Unavailable',
+            ['crawlerId' => $crawlerId]
+        )->shouldBeCalledOnce();
+
+        $strategy->setLogger($logger->reveal());
+
+        self::assertSame(
+            ['errorlog' => ['503 Service Unavailable']],
+            $strategy->fetchUrlContents($url, $crawlerId)
+        );
+    }
+}
 }
