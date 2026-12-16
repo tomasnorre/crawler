@@ -7,6 +7,7 @@
 ### Changed
 
 ### Fixed
+* Add event listener to enable indexing for crawler requests [@hawkeye1909](https://github.com/hawkeye1909)
 
 ### Deprecated
 #### Classes

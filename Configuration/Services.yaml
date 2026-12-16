@@ -149,3 +149,8 @@ services:
       tags:
         - name: event.listener
           identifier: 'tx-crawler-should-use-cached-page-data-if-available'
+
+    AOE\Crawler\EventListener\EnableIndexingEventListener:
+      tags:
+        - name: event.listener
+          identifier: 'tx-crawler-enable-indexing'
