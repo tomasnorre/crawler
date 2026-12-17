@@ -55,6 +55,7 @@
         "tomasvotruba/cognitive-complexity": "1.3.0",
         "tomasvotruba/type-coverage": "2.5.1",
         "typo3/testing-framework": "9.7.0",
+        "typo3/cms-indexed-search": "^13.4 || ^14.3",
         "typo3/cms-seo": "^13.4 || ^14.3",
         "vimeo/psalm": "7.3.0"
     },
@@ -66,6 +67,7 @@
         "symfony/dependency-injection": "7.4.0"
     },
     "suggest": {
+        "typo3/cms-indexed-search": "Pages crawled with tx_indexedsearch_reindex are indexed even if indexed_search has disableFrontendIndexing set.",
         "typo3/cms-seo": "Enables the possibility to priorities your Crawler Queue + You have seo features in the CMS it self."
     },
     "minimum-stability": "dev",

@@ -6,6 +6,8 @@ services:
 
     AOE\Crawler\:
         resource: '../Classes/*'
+        # Registered in Services.php, only if EXT:indexed_search is installed
+        exclude: '../Classes/EventListener/EnableIndexingEventListener.php'
 
     AOE\Crawler\Command\BuildQueueCommand:
         tags:
