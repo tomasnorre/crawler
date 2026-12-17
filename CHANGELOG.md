@@ -7,7 +7,7 @@
 ### Changed
 
 ### Fixed
-* Add event listener to enable indexing for crawler requests [@hawkeye1909](https://github.com/hawkeye1909)
+* Enable indexing by EXT:indexed_search for crawler requests if `disableFrontendIndexing` is set, the listener is only registered if EXT:indexed_search is installed [@hawkeye1909](https://github.com/hawkeye1909)
 
 ### Deprecated
 #### Classes

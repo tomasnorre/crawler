@@ -10,6 +10,12 @@ return $config
     ->addPathToScan(__DIR__ . '/Classes', isDev: false)
     //->addPathToExclude(__DIR__ . '/samples')
     ->disableComposerAutoloadPathScan() // disable automatic scan of autoload & autoload-dev paths from composer.json
+    // EXT:indexed_search is optional, the listener is only registered if it is installed
+    ->ignoreErrorsOnPackageAndPath(
+        'typo3/cms-indexed-search',
+        __DIR__ . '/Classes/EventListener/EnableIndexingEventListener.php',
+        [ErrorType::DEV_DEPENDENCY_IN_PROD]
+    )
     ->setFileExtensions(['php']); // applies only to directory scanning, not directly listed files
 
     //// Ignoring errors

@@ -6,6 +6,13 @@ namespace AOE\Crawler\EventListener;
 
 use TYPO3\CMS\IndexedSearch\Event\EnableIndexingEvent;
 
+/**
+ * Enable indexing by EXT:indexed_search for crawler requests with
+ * forceIndexing, even if "disableFrontendIndexing" is set.
+ *
+ * @psalm-api Event listener, registered in Configuration/Services.php
+ *            only if EXT:indexed_search is installed
+ */
 final class EnableIndexingEventListener
 {
     public function __invoke(EnableIndexingEvent $event): void
