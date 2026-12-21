@@ -11,6 +11,7 @@ use Rector\Php74\Rector\If_\IfToNullCoalescingAssignRector;
 use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
 use Rector\PHPUnit\Set\PHPUnitSetList;
 use Rector\Set\ValueObject\SetList;
+use Ssch\TYPO3Rector\Notifications\Christmas2026;
 use Ssch\TYPO3Rector\Set\Typo3LevelSetList;
 use Ssch\TYPO3Rector\TYPO313\v0\MigrateTypoScriptFrontendControllerReadOnlyPropertiesRector;
 use Ssch\Typo3RectorTestingFramework\Set\NimutTestingFrameworkSetList;
@@ -33,6 +34,7 @@ return RectorConfig::configure()
             BASE_DIR . '/Classes/Service/ConfigurationService.php',
         ],
         InlineIfToExplicitIfRector::class => null,
+        Christmas2026::class
     ])
     ->withAutoloadPaths([
         BASE_DIR . '/Classes'
