@@ -1,0 +1,5 @@
+version: 3
+reviews:
+  behavior:
+    path_filters:
+      - "!**/composer.json"
