@@ -45,7 +45,7 @@
     "require-dev": {
         "infection/infection": "0.32.6",
         "phpstan/extension-installer": "1.4.4",
-        "phpstan/phpstan": "2.4.0",
+        "phpstan/phpstan": "2.4.1",
         "phpstan/phpstan-deprecation-rules": "2.0.7",
         "phpunit/phpcov": "10.0.1",
         "phpunit/phpunit": "11.5.58",
