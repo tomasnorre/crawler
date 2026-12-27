@@ -169,6 +169,7 @@
 * Install the DDEV devbox again, it upgrades PHP to the latest patch version from deb.sury.org, `roave/security-advisories` blocked the install on the outdated PHP of the DDEV image
 * The crawler log shows queue entries with the result `"ERROR"` (parameters that could not be read) instead of failing with a `TypeError`
 * Crawler configurations with a numeric name, fx. `123`, can be selected in "Start Crawling" and with `crawler:buildQueue --conf`, they were always dropped
+* The crawler log only shows the details of a queue entry, and only re-crawls it, if the backend user may see the page of the entry, like the list of log entries does
 
 ### Deprecated
 * Hook `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['crawler']['getPageTSconfigForId']`, use the PSR-14 event `AOE\Crawler\Event\ModifyPageTSconfigEvent`
