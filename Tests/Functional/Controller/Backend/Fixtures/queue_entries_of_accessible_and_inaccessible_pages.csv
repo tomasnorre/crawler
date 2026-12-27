@@ -1,0 +1,16 @@
+"pages"
+,"uid","pid","title","is_siteroot","slug","perms_everybody"
+,1,0,"Site in the web mount",1,"/",1
+,2,1,"Page the editor may see",0,"/visible",1
+,3,1,"Page the editor may not see",0,"/not-visible",0
+,4,0,"Site outside the web mount",1,"/",1
+"be_users"
+,"uid","pid","username","admin","db_mountpoints"
+,1,0,"editor",0,"1"
+,2,0,"admin",1,""
+"tx_crawler_queue"
+,"qid","page_id","parameters","result_data","configuration"
+,12,2,"{}","","default"
+,13,3,"{}","","default"
+,14,4,"{}","","default"
+,15,0,"{}","","callback"

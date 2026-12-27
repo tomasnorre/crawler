@@ -33,12 +33,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Http\ResponseFactory;
 use TYPO3\CMS\Core\Http\StreamFactory;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageQueue;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -47,7 +49,7 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
 {
     protected function tearDown(): void
     {
-        unset($GLOBALS['LANG']);
+        unset($GLOBALS['LANG'], $GLOBALS['BE_USER']);
         parent::tearDown();
     }
 
@@ -111,11 +113,29 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     #[Test]
     public function dispatchRecrawlRequestDispatchesTheEntryWithHighPriority(): void
     {
+        $this->setUpBackendUserWithAdminRights(true);
         $dispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
         $dispatcher->expects(self::once())
             ->method('dispatch')
             ->with(new CrawlUrlMessage(42, true), 0, 0, CrawlPriority::High);
-        $subject = $this->createSubjectWithDispatcher($dispatcher);
+        $subject = $this->createSubjectWithDispatcher(
+            $dispatcher,
+            $this->createQueueRepository(42, new QueueEntry(qid: 42))
+        );
+
+        (new \ReflectionMethod($subject, 'dispatchRecrawlRequest'))->invoke($subject, 42);
+    }
+
+    #[Test]
+    public function dispatchRecrawlRequestIgnoresAnEntryTheBackendUserMayNotSee(): void
+    {
+        $this->setUpBackendUserWithAdminRights(false);
+        $dispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
+        $dispatcher->expects(self::never())->method('dispatch');
+        $subject = $this->createSubjectWithDispatcher(
+            $dispatcher,
+            $this->createQueueRepository(42, new QueueEntry(qid: 42))
+        );
 
         (new \ReflectionMethod($subject, 'dispatchRecrawlRequest'))->invoke($subject, 42);
     }
@@ -125,7 +145,7 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     {
         $dispatcher = $this->createMock(CrawlUrlMessageDispatcher::class);
         $dispatcher->expects(self::never())->method('dispatch');
-        $subject = $this->createSubjectWithDispatcher($dispatcher);
+        $subject = $this->createSubjectWithDispatcher($dispatcher, $this->createStub(QueueRepository::class));
 
         (new \ReflectionMethod($subject, 'dispatchRecrawlRequest'))->invoke($subject, null);
     }
@@ -218,20 +238,50 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     #[Test]
     public function getQueueEntryReturnsDecodedQueueEntryAndItsStatus(): void
     {
+        $this->setUpBackendUserWithAdminRights(true);
         $resultData = (string) json_encode([
             'content' => json_encode([
                 'errorlog' => ['404 Not Found'],
             ]),
         ]);
         $subject = $this->createSubjectWithQueueRepository(
-            $this->createQueueRepository(12, $this->createQueueEntry($resultData))
+            $this->createQueueRepository(12, new QueueEntry(qid: 12, resultData: $resultData))
         );
 
-        self::assertSame([$this->getExpectedRow([
+        [$row, $status] = (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, 12, true);
+
+        self::assertSame(12, $row['qid']);
+        self::assertSame([
             'content' => [
                 'errorlog' => ['404 Not Found'],
             ],
-        ]), '404 Not Found'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, 12, true));
+        ], $row['result_data']);
+        self::assertSame('404 Not Found', $status);
+    }
+
+    #[Test]
+    public function getQueueEntryReturnsNoEntryIfTheBackendUserMayNotSeeIt(): void
+    {
+        $this->setUpBackendUserWithAdminRights(false);
+        $subject = $this->createSubjectWithQueueRepository(
+            $this->createQueueRepository(12, new QueueEntry(qid: 12))
+        );
+
+        self::assertSame([[], '-'], (new \ReflectionMethod($subject, 'getQueueEntry'))->invoke($subject, 12, true));
+    }
+
+    /**
+     * Only admins may see queue entries without a page, which needs no database to check
+     */
+    private function setUpBackendUserWithAdminRights(bool $isAdmin): void
+    {
+        $backendUser = $this->createMock(BackendUserAuthentication::class);
+        $backendUser->expects(self::once())
+            ->method('getPagePermsClause')
+            ->with(Permission::PAGE_SHOW)
+            ->willReturn('1=1');
+        $backendUser->method('isAdmin')->willReturn($isAdmin);
+        $GLOBALS['BE_USER'] = $backendUser;
     }
 
     private function createQueueEntry(string $resultData): QueueEntry
@@ -314,11 +364,13 @@ class BackendModuleCrawlerLogControllerTest extends UnitTestCase
     }
 
     private function createSubjectWithDispatcher(
-        CrawlUrlMessageDispatcher $dispatcher
+        CrawlUrlMessageDispatcher $dispatcher,
+        QueueRepository $queueRepository
     ): BackendModuleCrawlerLogController {
         $subject = (new \ReflectionClass(BackendModuleCrawlerLogController::class))->newInstanceWithoutConstructor();
         \Closure::bind(
-            static function (BackendModuleCrawlerLogController $subject) use ($dispatcher): void {
+            static function (BackendModuleCrawlerLogController $subject) use ($dispatcher, $queueRepository): void {
+                $subject->queueRepository = $queueRepository;
                 $subject->crawlUrlMessageDispatcher = $dispatcher;
             },
             null,
