@@ -28,12 +28,6 @@ parameters:
 			path: Classes/Controller/Backend/BackendModuleCrawlerLogController.php
 
 		-
-			message: '#^Cannot access offset ''parameters'' on array\<string, mixed\>\|false\.$#'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: Classes/Controller/Backend/BackendModuleCrawlerLogController.php
-
-		-
 			message: '#^Cannot access offset ''qid_details'' on array\|object\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
