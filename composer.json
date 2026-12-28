@@ -22,7 +22,7 @@
         "ext-json": "*",
         "ext-pdo": "*",
         "doctrine/dbal": "^3.10 || ^4.3",
-        "guzzlehttp/guzzle": "^6.4.1 || ^7.2",
+        "guzzlehttp/guzzle": "^6.4.1 || ^7.2 || ^8.0",
         "psr/clock": "^1.0",
         "psr/container": "^2.0",
         "psr/event-dispatcher": "^1.0",
