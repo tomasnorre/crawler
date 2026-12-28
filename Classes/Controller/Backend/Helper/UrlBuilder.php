@@ -31,7 +31,14 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class UrlBuilder
 {
     /**
-     * Returns the URL to the current module, including $_GET['id'].
+     * These parameters belong to the click that sent them. Repeating them in other links would run
+     * the action again, fx. flush the processes when the user clicks "Refresh".
+     */
+    private const PARAMETERS_NOT_TO_REPEAT = ['action', 'processListMode', 'qid_read'];
+
+    /**
+     * Returns the URL to the module, including the query parameters of the current request,
+     * except those that must not be repeated.
      *
      * @param array $uriParameters optional parameters to add to the URL
      *
@@ -44,8 +51,11 @@ class UrlBuilder
         $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
 
         if ($request && ApplicationType::fromRequest($request)->isBackend()) {
-            $currentQueryParams = $request->getQueryParams();
-            $uriParameters = array_merge($currentQueryParams, $uriParameters);
+            $parametersToKeep = array_diff_key(
+                $request->getQueryParams(),
+                array_flip(self::PARAMETERS_NOT_TO_REPEAT)
+            );
+            $uriParameters = array_merge($parametersToKeep, $uriParameters);
         }
 
         $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
