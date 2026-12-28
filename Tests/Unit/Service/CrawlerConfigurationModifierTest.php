@@ -116,7 +116,7 @@ class CrawlerConfigurationModifierTest extends UnitTestCase
         self::assertSame([
             'The hook $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'crawler\'][\'processUrls\'] '
             . 'is deprecated since crawler 14.0 and will be removed in crawler 15.0. '
-            . 'Use the PSR-14 event AOE\Crawler\Event\ModifyCrawlerConfigurationsEvent instead.',
+            . ('Use the PSR-14 event ' . \AOE\Crawler\Event\ModifyCrawlerConfigurationsEvent::class . ' instead.'),
         ], $deprecations);
         self::assertSame(['default', 'fromFirstHook', 'fromSecondHook'], $configurationNamesOfEvent);
         self::assertSame(['default', 'fromFirstHook', 'fromSecondHook'], array_keys($result));

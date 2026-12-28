@@ -433,7 +433,7 @@ class ParameterExpanderTest extends UnitTestCase
 
         $deprecation = 'The hook $GLOBALS[\'TYPO3_CONF_VARS\'][\'SC_OPTIONS\'][\'crawler/class.tx_crawler_lib.php\'][\'expandParameters\'] '
             . 'is deprecated since crawler 14.0 and will be removed in crawler 15.0. '
-            . 'Use the PSR-14 event AOE\Crawler\Event\ModifyParameterValuesEvent instead.';
+            . ('Use the PSR-14 event ' . \AOE\Crawler\Event\ModifyParameterValuesEvent::class . ' instead.');
         self::assertSame([$deprecation, $deprecation], $deprecations, 'One deprecation for each part');
 
         self::assertSame([['tx', '_CUSTOM', 5], ['tx', '1-2', 5]], $calls);

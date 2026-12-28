@@ -209,7 +209,7 @@ class PageSkipReasonResolverTest extends UnitTestCase
         self::assertSame([
             'The setting $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'crawler\'][\'excludeDoktype\'] '
             . 'is deprecated since crawler 14.0 and will be removed in crawler 15.0. '
-            . 'Skip the pages with a listener of the PSR-14 event AOE\Crawler\Event\ModifySkipPageEvent instead.',
+            . ('Skip the pages with a listener of the PSR-14 event ' . \AOE\Crawler\Event\ModifySkipPageEvent::class . ' instead.'),
         ], $deprecations);
         self::assertSame($expected, $result);
     }

@@ -102,7 +102,7 @@ class PageTSconfigModifierTest extends UnitTestCase
         self::assertSame([
             'The hook $GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'crawler\'][\'getPageTSconfigForId\'] '
             . 'is deprecated since crawler 14.0 and will be removed in crawler 15.0. '
-            . 'Use the PSR-14 event AOE\Crawler\Event\ModifyPageTSconfigEvent instead.',
+            . ('Use the PSR-14 event ' . \AOE\Crawler\Event\ModifyPageTSconfigEvent::class . ' instead.'),
         ], $deprecations);
         self::assertSame([
             ...self::PAGE_TSCONFIG,
