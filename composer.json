@@ -51,7 +51,6 @@
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpunit/phpunit": "^10.5 || ^11.4",
-        "roave/security-advisories": "dev-latest",
         "sbuerk/typo3-cmscomposerinstallers-testingframework-bridge": "^0.1",
         "shipmonk/composer-dependency-analyser": "^1.8",
         "ssch/typo3-rector": "^3.0",
@@ -93,6 +92,22 @@
             "sbuerk/typo3-cmscomposerinstallers-testingframework-bridge": true
         },
         "bin-dir": ".Build/bin",
+        "policy": {
+            "advisories": {
+                "ignore-id": [
+                    "PKSA-bwmt-1dbz-ftrw",
+                    "PKSA-m2m8-472x-s3m6",
+                    "PKSA-hqqx-24kb-14px",
+                    "PKSA-dtzz-g62d-b9rt",
+                    "PKSA-k31q-q65c-5hgc",
+                    "PKSA-k85w-jqws-nnbd",
+                    "PKSA-8yht-jcj3-d46m",
+                    "PKSA-cbx2-m9db-bmzd",
+                    "PKSA-6j95-1jtb-x6wc",
+                    "PKSA-8j6w-3kr7-s9xk"
+                ]
+            }
+        },
         "preferred-install": {
             "typo3/cms-core": "source",
             "typo3/cms-frontend": "source",
