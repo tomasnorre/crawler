@@ -91,6 +91,13 @@
             "typo3/cms-composer-installers": true
         },
         "bin-dir": ".Build/bin",
+        "policy": {
+            "advisories": {
+                "ignore-id": [
+                    "PKSA-m8t6-hj2n-hhkz"
+                ]
+            }
+        },
         "preferred-install": {
             "typo3/cms-core": "source",
             "typo3/cms-frontend": "source",
