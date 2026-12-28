@@ -19,6 +19,7 @@ namespace AOE\Crawler\Controller\Backend;
  * The TYPO3 project - inspiring people to share!
  */
 
+use AOE\Crawler\Controller\Backend\Helper\AccessibleQueueEntryFinder;
 use AOE\Crawler\Controller\Backend\Helper\RequestHelper;
 use AOE\Crawler\Controller\Backend\Helper\ResultHandler;
 use AOE\Crawler\Controller\Backend\Helper\UrlBuilder;
@@ -33,13 +34,10 @@ use AOE\Crawler\Writer\FileWriter\CsvWriter\CsvWriterInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
-use Symfony\Contracts\Service\Attribute\Required;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Tree\View\PageTreeView;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Imaging\Icon;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Utility\DebugUtility;
@@ -52,7 +50,6 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
 {
     public const BACKEND_MODULE = 'web_site_crawler_log';
 
-    private QueryBuilder $queryBuilder;
     private bool $CSVExport = false;
     private readonly array $backendModuleMenu;
     private int $setId;
@@ -76,16 +73,9 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
         private readonly CrawlerController $crawlerController,
         private readonly BackendModuleLogService $backendModuleLogService,
         private readonly BackendModuleScriptUrlService $backendModuleScriptUrlService,
+        private readonly AccessibleQueueEntryFinder $accessibleQueueEntryFinder,
     ) {
         $this->backendModuleMenu = $this->getModuleMenu();
-    }
-
-    #[Required]
-    public function setQueryBuilder(): void
-    {
-        $this->queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable(
-            QueueRepository::TABLE_NAME
-        );
     }
 
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
@@ -107,12 +97,10 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
 
     private function getQueueEntry(mixed $queueId): array
     {
-        $q_entry = $this->queryBuilder
-            ->from(QueueRepository::TABLE_NAME)
-            ->select('*')->where(
-                $this->queryBuilder->expr()->eq('qid', $this->queryBuilder->createNamedParameter($queueId))
-            )->executeQuery()
-            ->fetchAssociative();
+        $q_entry = $this->accessibleQueueEntryFinder->findQueueEntry((int) $queueId);
+        if ($q_entry === null) {
+            return [[], ResultHandler::getResStatus([])];
+        }
 
         // Explode values
         $q_entry['parameters'] = $this->jsonCompatibilityConverter->convert($q_entry['parameters']);
@@ -122,13 +110,22 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
             $q_entry['result_data']['content'] = $this->jsonCompatibilityConverter->convert(
                 $q_entry['result_data']['content']
             );
-            if (!$this->showResultLog) {
-                if (is_array($q_entry['result_data']['content'])) {
-                    unset($q_entry['result_data']['content']['log']);
-                }
+            if (!$this->showResultLog && is_array($q_entry['result_data']['content'])) {
+                unset($q_entry['result_data']['content']['log']);
             }
         }
         return [$q_entry, $resStatus];
+    }
+
+    /**
+     * Re-crawls an already crawled entry
+     */
+    private function recrawlQueueEntry(int $queueId): void
+    {
+        if ($this->accessibleQueueEntryFinder->findQueueEntry($queueId) === null) {
+            return;
+        }
+        $this->crawlerController->readUrl($queueId, true);
     }
 
     /**
@@ -144,7 +141,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
 
         $quidRead = RequestHelper::getIntFromRequest($request, 'qid_read');
         if ($quidRead) {
-            $this->crawlerController->readUrl($quidRead, true);
+            $this->recrawlQueueEntry($quidRead);
         }
 
         if ($this->queueId) {

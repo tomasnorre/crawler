@@ -10,6 +10,7 @@
 * Switch to GroupResolver for beGroups [@tomasnorre](https://github.com/tomasnorre)
 * Add missing class for checkboxes for LogModule
 * Do not repeat actions, fx. flushing the processes, when clicking other links in the backend module
+* The crawler log only shows the details of a queue entry, and only re-crawls it, if the backend user may see the page of the entry, like the list of log entries does [@tomasnorre](https://github.com/tomasnorre)
 
 ### Deprecated
 #### Classes
