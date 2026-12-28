@@ -39,6 +39,8 @@ use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\DebugUtility;
 
@@ -94,11 +96,26 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
      */
     private function getQueueEntry(int $queueId, bool $showResultLog): array
     {
-        $queueEntry = $this->queueRepository->findQueueEntry($queueId);
+        $queueEntry = $this->findAccessibleQueueEntry($queueId);
         if (!$queueEntry instanceof QueueEntry) {
             return [[], CrawlerLogRowBuilder::STATUS_NOT_CRAWLED];
         }
         return $this->decodeQueueEntry($queueEntry, $showResultLog);
+    }
+
+    /**
+     * Returns the queue entry only if the backend user may see its page, like the list of log entries does.
+     * Entries without a page are only accessible to admins.
+     */
+    private function findAccessibleQueueEntry(int $queueId): ?QueueEntry
+    {
+        $queueEntry = $this->queueRepository->findQueueEntry($queueId);
+        if (!$queueEntry instanceof QueueEntry) {
+            return null;
+        }
+        $permissionClause = $this->getBackendUserAuthentication()->getPagePermsClause(Permission::PAGE_SHOW);
+        $isPageAccessible = BackendUtility::readPageAccess($queueEntry->pageId, $permissionClause) !== false;
+        return $isPageAccessible ? $queueEntry : null;
     }
 
     /**
@@ -132,7 +149,7 @@ final class BackendModuleCrawlerLogController extends AbstractBackendModuleContr
      */
     private function dispatchRecrawlRequest(?int $queueId): void
     {
-        if ($queueId === null) {
+        if ($queueId === null || !$this->findAccessibleQueueEntry($queueId) instanceof QueueEntry) {
             return;
         }
         $this->crawlUrlMessageDispatcher->dispatch(new CrawlUrlMessage($queueId, true), priority: CrawlPriority::High);
