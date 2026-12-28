@@ -7,6 +7,7 @@
 ### Changed
 
 ### Fixed
+* Do not repeat actions, fx. flushing the processes, when clicking other links in the backend module
 
 ### Deprecated
 #### Classes
