@@ -16,8 +16,7 @@ use PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer;
 use Symplify\CodingStandard\Fixer\LineLength\LineLengthFixer;
 use Symplify\EasyCodingStandard\Config\ECSConfig;
 
-const BASE_DIR = __DIR__ . '/../..';
-
+defined('BASE_DIR') || define('BASE_DIR', __DIR__ . '/../..');
 
 return ECSConfig::configure()
     ->withPaths(
